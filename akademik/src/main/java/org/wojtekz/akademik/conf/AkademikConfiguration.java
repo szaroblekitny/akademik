@@ -7,7 +7,6 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.annotation.PersistenceExceptionTranslationPostProcessor;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.wojtekz.akademik.util.DaneTestowe;
 
 /**
  * Klasa konfiguracyjna aplikacji. Zawiera definicje beanów springa w formie klasy,
@@ -35,12 +34,6 @@ public class AkademikConfiguration {
 	public static PersistenceExceptionTranslationPostProcessor exceptionTranslation() {
 		logg.debug("----->>> PersistenceExceptionTranslationPostProcessor bean configuration");
 		return new PersistenceExceptionTranslationPostProcessor();
-	}
-	
-	@Bean
-	public DaneTestowe daneTestowe() {
-		logg.debug("----->>> daneTestowe bean configuration");
-		return new DaneTestowe();
 	}
 	
 }

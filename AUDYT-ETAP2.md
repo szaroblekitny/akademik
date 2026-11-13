@@ -121,8 +121,11 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - **Problem:** klasa wrzucająca dane testowe do bazy jedzie razem z WAR-em i jest beanem
   w produkcyjnym kontekście Springa.
 - **Propozycja:** przenieść `DaneTestowe` do `src/test`, a bean do `TestConfiguration`.
-- **Decyzja:**
-- **Status:** otwarty.
+- **Decyzja:** zrobić teraz (13.11.2026), według propozycji.
+- **Status:** zrobione: `DaneTestowe` (z `package-info.java` pakietu `util`) przeniesione do
+  `src/test` w tym samym pakiecie, więc testy jej używające się nie zmieniają; bean `daneTestowe`
+  przeniesiony z `AkademikConfiguration` do `TestConfiguration`. W `src/main` nie ma już pakietu
+  `util`. Testy: 78/78 zielonych. Sprawdzone w Tomcacie.
 
 ### B6. Atomikos (JTA) przy jednym źródle danych
 

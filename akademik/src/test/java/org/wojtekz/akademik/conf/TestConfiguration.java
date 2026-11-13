@@ -11,6 +11,7 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.wojtekz.akademik.util.DaneTestowe;
 
 @Configuration
 @EnableTransactionManagement
@@ -80,6 +81,18 @@ public class TestConfiguration {
 		JpaTransactionManager transactionManager = new JpaTransactionManager();
 
 		return transactionManager;
+	}
+	
+	/**
+	 * Dane testowe: 3 pokoje i 6 studentów. Do punktu B5 audytu po Etapie 2 ten bean
+	 * był w {@link AkademikConfiguration}, czyli także w kontekście aplikacji w Tomcacie.
+	 *
+	 * @return dane testowe, z repozytoriami wstrzykniętymi przez Springa
+	 */
+	@Bean
+	public DaneTestowe daneTestowe() {
+		logg.debug("----->>> daneTestowe TEST configuration");
+		return new DaneTestowe();
 	}
 	
 }
