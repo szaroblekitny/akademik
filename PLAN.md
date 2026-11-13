@@ -301,7 +301,7 @@ Cel: projekt wygląda jak typowa aplikacja Springa z 2026 roku. Ten etap daje na
 | `log4j2.xml` + kilka zależności logowania | domyślnie Logback, konfiguracja w `application.properties` |
 
 - *Objaśnienie JTA:* Atomikos jest potrzebny tylko wtedy, gdy jedna transakcja obejmuje kilka zasobów naraz (np. dwie bazy albo bazę i kolejkę JMS, czyli Jakarta Messaging, standard kolejek komunikatów). Akademik ma jedną bazę, więc wystarczy zwykły `JpaTransactionManager`. Jeśli chcesz ćwiczyć JTA, zostawimy go świadomie.
-- *Decyzja do podjęcia:* usuwamy Atomikos, czy zostawiamy go do ćwiczenia transakcji rozproszonych?
+- *Decyzja do podjęcia:* usuwamy Atomikos, czy zostawiamy go do ćwiczenia transakcji rozproszonych? Ten sam wniosek ma punkt B6 audytu po Etapie 2 (`AUDYT-ETAP2.md`, 13.11.2026).
 - *Do sprawdzenia przed startem:* zgodność JoinFaces 6.1 i PrimeFaces 15 z Bootem 4.1.
 - *Issues:* [#22](https://github.com/szaroblekitny/akademik/issues/22) (closes). Ustawienia Hibernate'a z `MainConfiguration.hibernateProperties()` trafią do `application.properties` jako `spring.jpa.properties.hibernate.*`. Gdyby Etap 4 miał poczekać, da się to zrobić wcześniej bez Boota: plik `hibernate.properties` w zasobach i `@PropertySource` w konfiguracji.
 

@@ -130,8 +130,9 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - **Problem:** transakcje rozproszone nie są tu potrzebne; wystarczy `JpaTransactionManager`,
   jak w testach. Atomikos to dodatkowe jary, konfiguracja i szum w logu.
 - **Propozycja:** usunąć przy przejściu na Spring Boot.
-- **Decyzja:** (propozycja: do planu, krok 4.2; to już otwarta decyzja z planu)
-- **Status:** otwarty.
+- **Decyzja:** do planu, krok 4.2 (13.11.2026). Plan ma tam już otwartą decyzję „usuwamy
+  Atomikos, czy zostawiamy go do ćwiczenia transakcji rozproszonych?”; zapadnie przy tym kroku.
+- **Status:** zamknięte w audycie, sprawa prowadzona w kroku 4.2 planu (z odnośnikiem do B6).
 
 ---
 
@@ -223,7 +224,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - **Decyzja:** zrobić teraz (13.11.2026), README po angielsku.
 - **Status:** zrobione: README opisuje aplikację, wymagania, przygotowanie bazy, zasób JNDI
   (z hasłem `CHANGE_ME`), budowę i wdrożenie (`akademik##<wersja>.war`, adres `/akademik/`
-  dzięki równoległemu wdrażaniu w Tomcacie) oraz miejsce logu.
+  dzięki równoległemu wdrażaniu w Tomcacie) oraz miejsce logu. Commit `6aa9fa2`.
 
 ### D3. Nieaktualne komentarze w kodzie
 
