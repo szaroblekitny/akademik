@@ -105,15 +105,25 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - **Decyzja:**
 - **Status:** otwarty.
 
-### B4. `MainConfiguration` połyka błąd JNDI (propozycja: teraz)
+### B4. Martwa obsługa błędu JNDI w `MainConfiguration` (propozycja: teraz)
 
 - **Gdzie:** `MainConfiguration.entityManagerFactory()`.
-- **Problem:** gdy nie ma zasobu `jdbc/akademik`, aplikacja tylko loguje „Błąd szukania bazy danych”
-  i startuje dalej bez bazy; błąd wychodzi dopiero przy pierwszym kliknięciu.
-- **Propozycja:** „fail fast”: nie łapać `NamingException` (albo opakować i rzucić dalej), żeby
-  aplikacja bez bazy nie wystartowała, a przyczyna była od razu w logu Tomcata.
-- **Decyzja:**
-- **Status:** otwarty.
+- **Problem:** `try { em.setJtaDataSource(dataSource()); } catch (NamingException ne)` udaje obsługę
+  braku zasobu `jdbc/akademik`, ale ten `catch` nigdy się nie wykonuje.
+- **Sprostowanie (13.11.2026):** pierwsza wersja punktu twierdziła, że bez zasobu aplikacja tylko
+  loguje „Błąd szukania bazy danych” i startuje dalej bez bazy. To nieprawda. `dataSource()` jest
+  metodą `@Bean` w klasie `@Configuration`, więc jej wywołanie przechodzi przez proxy CGLIB (Code
+  Generation Library): Spring tworzy bean i przy błędzie owija przyczynę w niekontrolowany
+  `BeanCreationException`. `NamingException` do `catch` nie dociera, a start aplikacji i tak się
+  zatrzymuje.
+- **Propozycja:** usunąć martwy `try`/`catch`; `DataSource` jako parametr metody
+  `entityManagerFactory(DataSource dataSource)`, Spring sam go wstawia.
+- **Decyzja:** zrobić teraz (13.11.2026), według propozycji.
+- **Status:** zrobione: `entityManagerFactory` dostaje `DataSource` jako parametr, bez `try`/`catch`,
+  z opisem w javadoc. Działanie bez zmian (`MainConfiguration` nie jest ładowana w testach).
+  Sprawdzone w Tomcacie z celowo zepsutą nazwą zasobu: aplikacja nie startuje, w logu
+  `UnsatisfiedDependencyException` (podklasa `BeanCreationException`: zależność `dataSource`
+  się nie utworzyła), a w przyczynach `NameNotFoundException`. Testy: 78/78 zielonych.
 
 ### B5. Kod testowy w produkcji (propozycja: teraz)
 
@@ -125,7 +135,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - **Status:** zrobione: `DaneTestowe` (z `package-info.java` pakietu `util`) przeniesione do
   `src/test` w tym samym pakiecie, więc testy jej używające się nie zmieniają; bean `daneTestowe`
   przeniesiony z `AkademikConfiguration` do `TestConfiguration`. W `src/main` nie ma już pakietu
-  `util`. Testy: 78/78 zielonych. Sprawdzone w Tomcacie.
+  `util`. Testy: 78/78 zielonych. Sprawdzone w Tomcacie. Commit `a26a1ef`.
 
 ### B6. Atomikos (JTA) przy jednym źródle danych
 

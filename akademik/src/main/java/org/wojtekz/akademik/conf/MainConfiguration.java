@@ -93,21 +93,26 @@ public class MainConfiguration {
 	/**
 	 * Obstługa bazy danych przez uniwersalny kontener. Być może trzeba będzie zmienić,
 	 * ale na razie to działa.
-	 * 
+	 * <p>
+	 * Źródło danych Spring podaje jako parametr (bean {@link #dataSource()}). Gdy w Tomcacie
+	 * nie ma zasobu {@code jdbc/akademik}, Spring zatrzymuje start aplikacji
+	 * z {@code UnsatisfiedDependencyException} (niespełniona zależność; w przyczynach
+	 * {@code BeanCreationException} beana {@code dataSource} i {@code NameNotFoundException}),
+	 * a przyczyna jest w logu Tomcata (punkt B4 audytu
+	 * po Etapie 2; wcześniejszy {@code catch (NamingException)} był martwym kodem, bo przez
+	 * proxy konfiguracji ten wyjątek nigdy do niego nie docierał).
+	 *
+	 * @param dataSource źródło danych z JNDI
 	 * @return LocalContainerEntityManagerFactoryBean z włączonym Hibernejtem
 	 *         i szukaniem źródła danych przez JNDI
 	 */
     @Bean
-	public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
+	public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
     	logg.debug("----->>> LocalContainerEntityManagerFactoryBean bean configuration");
     	LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
-	  
+
     	em.setPackagesToScan("org.wojtekz.akademik.entity");
-    	try {
-    		em.setJtaDataSource(dataSource());
-    	} catch (NamingException ne) {
-    		logg.error("=====>> Błąd szukania bazy danych!");
-    	}
+    	em.setJtaDataSource(dataSource);
 	  
     	JpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
     	em.setJpaVendorAdapter(vendorAdapter);
