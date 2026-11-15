@@ -211,7 +211,9 @@ public class Akademik {
 			String kto = String.join(", ", bezPlci.stream()
 					.map(student -> student.getImie() + " " + student.getNazwisko())
 					.toList());
-			logg.warn("----->>> studenci bez określonej płci, bez pokoju: {}", kto);
+			// w logu same ID: imiona i nazwiska to dane osobowe (punkt B3 audytu po Etapie 2)
+			logg.warn("----->>> studenci bez określonej płci, bez pokoju, ID: {}",
+					bezPlci.stream().map(Student::getId).toList());
 			String brak = "Bez określonej płci: " + kto;
 			meldunek = "Kwaterowanie udane".equals(meldunek) ? brak : meldunek + ". " + brak;
 		}

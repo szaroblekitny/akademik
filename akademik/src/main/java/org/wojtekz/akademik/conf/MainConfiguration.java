@@ -69,9 +69,9 @@ public class MainConfiguration {
 	    properties.setProperty("hibernate.jta.allowTransactionAccess", "true");
 	    properties.setProperty("hibernate.generate_statistics", "false");
 	    properties.setProperty("hibernate.default_batch_fetch_size", "2");
-	    properties.setProperty("hibernate.show_sql", "true");
-	    properties.setProperty("hibernate.format_sql", "true");
-	    properties.setProperty("hibernate.use_sql_comments", "true");
+	    // bez show_sql, format_sql i use_sql_comments (punkt B3 audytu po Etapie 2): show_sql
+	    // pisał każde zapytanie prosto na System.out, z pominięciem Log4j; zapytania można
+	    // włączyć w log4j2.xml loggerem org.hibernate.SQL
 	    
 	    return properties;
 	}

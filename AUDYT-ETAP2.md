@@ -102,8 +102,23 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - **Propozycja:** produkcja na poziomie `info` i bez SQL; szczegółowe logi tylko w testach,
   w osobnym `src/test/resources/log4j2-test.xml` (Log4j sam wybiera go przed `log4j2.xml`).
   Uwaga: dopóki projekt jest w rozwoju, debug może się przydawać; można go włączać ręcznie.
-- **Decyzja:**
-- **Status:** otwarty.
+- **Uzupełnienie (13.11.2026):** po przejściu na `info` zostałyby trzy wpisy WARN z imionami
+  i nazwiskami: `Akademik.zakwateruj()` (studenci bez płci) oraz `EksportBean` i `RaportBean`
+  (treść `NiekompletneDaneException`, przeznaczona dla użytkownika). `show_sql` pisał zapytania
+  prosto na `System.out` (z `?` zamiast wartości), z pominięciem Log4j.
+- **Decyzja:** zrobić teraz, wariant 1: `info` od razu, debug włączany ręcznie (13.11.2026);
+  wpisy WARN bez danych osobowych też teraz.
+- **Status:** zrobione:
+  - `log4j2.xml`: `Root level="info"`, zakomentowane gotowe loggery `org.wojtekz.akademik`
+    (debug) i `org.hibernate.SQL` (zapytania przez Log4j); usunięty martwy logger
+    `log4j.test.Log4jTest` i atrybut `package`;
+  - nowy `src/test/resources/log4j2-test.xml`: ta sama konfiguracja z `Root level="debug"`;
+  - `MainConfiguration`: bez `show_sql`, `format_sql`, `use_sql_comments`;
+  - `NiekompletneDaneException.getIdStudentow()`: ID studentów do logu; `Akademik`,
+    `EksportBean` i `RaportBean` logują ID zamiast imion i nazwisk (na ekranie bez zmian);
+  - test `NiekompletneDaneExceptionTest` (2 testy): czerwona 1 porażka na 80, zgodnie
+    z przewidywaniem; zielona 80/80. Sprawdzone w Tomcacie
+    (w logu tylko INFO i wyżej, bez SQL w konsoli, ID zamiast nazwiska w wpisie WARN).
 
 ### B4. Martwa obsługa błędu JNDI w `MainConfiguration` (propozycja: teraz)
 
@@ -124,6 +139,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   Sprawdzone w Tomcacie z celowo zepsutą nazwą zasobu: aplikacja nie startuje, w logu
   `UnsatisfiedDependencyException` (podklasa `BeanCreationException`: zależność `dataSource`
   się nie utworzyła), a w przyczynach `NameNotFoundException`. Testy: 78/78 zielonych.
+  Commit `7668b04`.
 
 ### B5. Kod testowy w produkcji (propozycja: teraz)
 

@@ -74,7 +74,8 @@ public class EksportBean implements Serializable {
 		} catch (NiekompletneDaneException nde) {
 			// błąd w danych zamiast strony błędu: komunikat i brak pliku (null),
 			// wtedy <p:fileDownload> niczego nie wysyła
-			logg.warn("Eksport niemożliwy: {}", nde.getMessage());
+			// w logu same ID studentów, bez imion i nazwisk z komunikatu (punkt B3 audytu)
+			logg.warn("Eksport niemożliwy: niekompletne dane, studenci o ID {}", nde.getIdStudentow());
 			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, EKSPORT, nde.getMessage(), null);
 			return null;
 		}

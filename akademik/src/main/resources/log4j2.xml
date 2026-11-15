@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration package="log4j.test" 
-               status="info">
+<!-- Konfiguracja logów aplikacji w Tomcacie. Testy mają własną, src/test/resources/log4j2-test.xml -->
+<!-- (Log4j szuka najpierw plików log4j2-test.*), z poziomem debug. -->
+<Configuration status="info">
     <Properties>
         <!-- Katalog logów: w Tomcacie jego katalog logs (właściwość systemowa catalina.base -->
         <!-- ustawia Tomcat). Poza Tomcatem, np. w testach Mavena, tej właściwości nie ma, -->
@@ -35,10 +36,6 @@
     </Appenders>
     
     <Loggers>
-        <Logger name="log4j.test.Log4jTest" level="info">
-            <AppenderRef ref="Console"/>
-        </Logger>
-        
         <logger name="org.springframework" level="info">
 		</logger>
 	
@@ -49,7 +46,16 @@
 		<logger name="org.jboss.weld" level="info">
 		</logger>
         
-        <Root level="debug">
+        <!-- Szczegóły do szukania błędów: odkomentować i wdrożyć ponownie. Poziom debug -->
+        <!-- naszego kodu wypisuje m.in. dane studentów, czyli dane osobowe (RODO), -->
+        <!-- więc nie zostawiamy go włączonego na stałe (punkt B3 audytu po Etapie 2). -->
+        <!-- <Logger name="org.wojtekz.akademik" level="debug"/> -->
+
+        <!-- Zapytania SQL Hibernate'a przez Log4j (zamiast dawnego show_sql, które pisało -->
+        <!-- prosto na System.out); wartości parametrów są tu jako "?". -->
+        <!-- <Logger name="org.hibernate.SQL" level="debug"/> -->
+
+        <Root level="info">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="Plik"/>
         </Root>
