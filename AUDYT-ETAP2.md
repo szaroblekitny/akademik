@@ -74,8 +74,16 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   liczbie studentów będzie też wolno.
 - **Propozycja:** kwaterowanie w usłudze z `@Transactional` (np. `KwaterunekService`), razem
   z opróżnieniem przed kwaterowaniem.
-- **Decyzja:** (propozycja: do planu, krok 3.2)
-- **Status:** otwarty.
+- **Sprawdzone w kodzie (15.11.2026):** opis się zgadza. `Akademik` nie ma `@Transactional`,
+  a każde `studentRepo.save` (z własnym `@Transactional` Spring Data) zatwierdza się od razu;
+  opróżnienie i kwaterowanie są do tego wołane z beana osobno.
+- **Decyzja:** zrobić teraz, w małym zakresie (15.11.2026): bez nowej usługi, którą łatwiej
+  zaprojektować przy nowym algorytmie w kroku 3.2.
+- **Status:** zrobione: `Akademik.zakwaterujOdNowa()` z `@Transactional` (opróżnienie
+  i kwaterowanie razem), `@Transactional` też na `oproznij()`; `ZakwaterujBean.zakwateruj()`
+  woła nową metodę. Test `AkademikTest.testKwaterowaniaWJednejTransakcji`: atrapa repozytorium
+  zawodzi przy trzecim zapisie, a baza ma zostać w stanie sprzed wywołania. Czerwona: 1 porażka
+  na 81, zgodnie z przewidywaniem; zielona 81/81. Sprawdzone w Tomcacie.
 
 ### B2. `PokojBean`: brak walidacji i dwa błędy
 
@@ -119,6 +127,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   - test `NiekompletneDaneExceptionTest` (2 testy): czerwona 1 porażka na 80, zgodnie
     z przewidywaniem; zielona 80/80. Sprawdzone w Tomcacie
     (w logu tylko INFO i wyżej, bez SQL w konsoli, ID zamiast nazwiska w wpisie WARN).
+    Commit `f7c5aa7`.
 
 ### B4. Martwa obsługa błędu JNDI w `MainConfiguration` (propozycja: teraz)
 

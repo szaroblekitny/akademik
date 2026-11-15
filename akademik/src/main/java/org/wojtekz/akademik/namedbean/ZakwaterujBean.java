@@ -114,17 +114,13 @@ public class ZakwaterujBean implements Serializable {
 	}
 	
 	/**
-	 * Wywołuje metodę {@link org.wojtekz.akademik.core.Akademik#zakwateruj}
-	 * i wyświetla stosowny komunikat. Najpierw jednak usuwa znaczniki
-	 * kwaterowania w tabeli studentów.
+	 * Wywołuje metodę {@link org.wojtekz.akademik.core.Akademik#zakwaterujOdNowa}
+	 * (opróżnienie i kwaterowanie w jednej transakcji) i wyświetla stosowny komunikat.
 	 * 
 	 */
 	public void zakwateruj() {
 		logg.debug("------> zakwateruj w Beanie");
-		// rozkwaterowanie - usunięcie wpisów w polu zakwaterowani tabeli studentów
-		akademik.oproznij();
-		
-		String meldunek = akademik.zakwateruj();
+		String meldunek = akademik.zakwaterujOdNowa();
 		Severity poziom = "Kwaterowanie udane".equals(meldunek) ? FacesMessage.SEVERITY_INFO : FacesMessage.SEVERITY_ERROR;
 		komunikaty.addMessage(poziom, "Kwaterowanie", meldunek, null);
 	}

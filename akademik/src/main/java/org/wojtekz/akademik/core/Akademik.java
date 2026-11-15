@@ -10,6 +10,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
@@ -221,8 +222,27 @@ public class Akademik {
 	}
 	
 	/**
-	 * Opróżnienie akademika. Po prostu wymazuje numery pokoi z tebeli studentów.
+	 * Opróżnia akademik i kwateruje wszystkich od nowa, w jednej transakcji: albo zapisuje się
+	 * cały nowy kwaterunek, albo, przy błędzie, nic i każdy zostaje w swoim pokoju
+	 * (punkt B1 audytu po Etapie 2; wcześniej każdy zapis studenta był osobną transakcją).
+	 * <p>
+	 * {@code @Transactional} działa przez proxy Springa, więc tylko przy wywołaniu z zewnątrz,
+	 * np. z {@code ZakwaterujBean}. Wywołania {@link #oproznij()} i {@link #zakwateruj()}
+	 * wewnątrz tej metody omijają proxy, ale wykonują się już w otwartej transakcji.
+	 *
+	 * @return meldunek z {@link #zakwateruj()}
 	 */
+	@Transactional
+	public String zakwaterujOdNowa() {
+		oproznij();
+		return zakwateruj();
+	}
+
+	/**
+	 * Opróżnienie akademika. Po prostu wymazuje numery pokoi z tebeli studentów,
+	 * w jednej transakcji (punkt B1 audytu po Etapie 2).
+	 */
+	@Transactional
 	public void oproznij() {
 		logg.info("-------- OPRÓŻNIENIE ---------");
 

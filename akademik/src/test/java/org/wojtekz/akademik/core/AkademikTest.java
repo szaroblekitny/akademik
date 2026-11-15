@@ -7,6 +7,7 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
@@ -15,7 +16,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -361,6 +365,48 @@ public class AkademikTest {
 		
 	}
 	
+	/**
+	 * Punkt B1 audytu po Etapie 2: opróżnienie i kwaterowanie to jedna transakcja.
+	 * Gdy trzeci zapis studenta się nie uda, baza ma zostać w stanie sprzed wywołania:
+	 * każdy student w tym samym pokoju co przed nim.
+	 */
+	@Test
+	public void testKwaterowaniaWJednejTransakcji() {
+		daneTestowe.wrzucTrocheDanychDoBazy();
+		akademik.zakwateruj();
+		Map<Long, String> przed = pokojeStudentow();
+		Assertions.assertFalse(przed.containsValue("brak"), "Po kwaterowaniu każdy powinien mieć pokój");
+
+		// atrapa przekazuje wszystko do prawdziwego repozytorium, ale trzeci save() się nie udaje
+		AtomicInteger zapisy = new AtomicInteger();
+		StudentRepository zawodneRepo = org.mockito.Mockito.mock(StudentRepository.class, wywolanie -> {
+			if ("save".equals(wywolanie.getMethod().getName()) && zapisy.incrementAndGet() == 3) {
+				throw new IllegalStateException("Awaria testowa przy trzecim zapisie");
+			}
+			try {
+				return wywolanie.getMethod().invoke(studentRepo, wywolanie.getArguments());
+			} catch (InvocationTargetException ite) {
+				throw ite.getCause();
+			}
+		});
+
+		akademik.setStudentRepo(zawodneRepo);
+		try {
+			Assertions.assertThrows(IllegalStateException.class, () -> akademik.zakwaterujOdNowa());
+		} finally {
+			akademik.setStudentRepo(studentRepo);
+		}
+
+		Assertions.assertEquals(przed, pokojeStudentow(),
+				"Po awarii każdy student powinien zostać w swoim pokoju (wycofana transakcja)");
+	}
+
+	/** ID studenta → numer pokoju albo "brak", prosto z bazy. */
+	private Map<Long, String> pokojeStudentow() {
+		return studentRepo.findAll().stream().collect(Collectors.toMap(Student::getId,
+				student -> student.getPokoj() != null ? student.getPokoj().getNumerPokoju() : "brak"));
+	}
+
 	@AfterEach
 	public void poTescie() throws Exception {
 		logg.debug("== == == == ==>>> poTescie");
