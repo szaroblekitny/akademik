@@ -58,7 +58,9 @@
 
 	        		<!-- guzik edycji -->
 	        		<p:column class="kolumnaedycji">
-	            		<p:rowEditor />
+	            		<!-- zajętego pokoju nie edytujemy (punkt B2 audytu); bean sprawdza to też sam, -->
+	            		<!-- bo lista na ekranie mogła się zestarzeć -->
+	            		<p:rowEditor rendered="#{empty pokoj.zakwaterowani}" />
 	        		</p:column>
 	        		
 	        		<!-- guzik kasowania -->

@@ -249,6 +249,27 @@ public class PokojBeanTest {
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("5 znaków"), isNull());
 	}
 
+	/**
+	 * Zajętego pokoju nie da się edytować (dopisane do punktu B2 15.11.2026): zmniejszenie
+	 * liczby miejsc mogłoby zostawić więcej mieszkańców niż miejsc. Dawniej edycja
+	 * po cichu wykwaterowywała wszystkich mieszkańców.
+	 */
+	@Test
+	void testEdycjiZajetegoPokoju() {
+		student.setPokoj(pokoik500);
+		studentRepo.save(student);
+		Pokoj edytowany = pokojRepository.findById(500L).get();
+		edytowany.setLiczbaMiejsc(1);
+
+		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, edytowany));
+
+		Assertions.assertEquals(500, pokojRepository.findById(500L).get().getLiczbaMiejsc(),
+				"Zmiana zajętego pokoju nie może trafić do bazy");
+		Assertions.assertNotNull(studentRepo.findById(1L).get().getPokoj(),
+				"Mieszkaniec ma zostać w pokoju");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("mieszka"), isNull());
+	}
+
 	/** Pokój z mieszkańcami: komunikat zamiast błędu klucza obcego, pokój zostaje. */
 	@Test
 	void testUsunieciaPokojuZMieszkancami() {

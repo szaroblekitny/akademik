@@ -104,8 +104,9 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   tekst; w testach (`JpaTransactionManager`) ten sam błąd to `DataIntegrityViolationException`.
   Unikalności numeru pokoju baza nie pilnuje wcale (brak ograniczenia), tylko schemat pliku.
 - **Decyzja:** zrobić teraz (15.11.2026): walidacja, pierwszy rekord w pustej bazie, sprawdzenie
-  mieszkańców przed kasowaniem; ograniczenia w bazie dopisane do kroku 3.3, edycja wiersza
-  (wykwaterowanie wszystkich przy każdej zmianie) zostaje do kroku 3.5.
+  mieszkańców przed kasowaniem; ograniczenia w bazie dopisane do kroku 3.3. Edycja wiersza
+  (wykwaterowanie wszystkich przy każdej zmianie) miała zostać do kroku 3.5, ale tego samego dnia
+  decyzja się zmieniła: zajętego pokoju w ogóle nie da się edytować (uzupełnienie niżej).
 - **Status:** zrobione:
   - `PokojBean`: wspólne sprawdzenie numeru (niepusty, najwyżej 5 znaków, unikalny) i liczby
     miejsc (co najmniej 1) przy dodaniu i edycji wiersza, z komunikatem zamiast zapisu;
@@ -118,6 +119,13 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   - `PLAN.md`, krok 3.3: `UNIQUE` na numerze pokoju i `CHECK (liczba_miejsc >= 1)`;
   - 8 nowych testów (7 w `PokojBeanTest`, 1 w `StudentBeanTest`): czerwona 4 porażki
     i 4 błędy na 89, zgodnie z przewidywaniem; zielona 89/89. Sprawdzone w Tomcacie.
+    Commit `04e28e8`.
+- **Uzupełnienie (15.11.2026), zrobione:** zajętego pokoju nie da się edytować, zwłaszcza zmniejszyć
+  liczby miejsc. `onRowEdit` sprawdza w bazie mieszkańców i przy zajętym pokoju daje komunikat
+  bez zapisu; usunięte dawne wykwaterowywanie wszystkich mieszkańców przy edycji. Na stronie
+  ołówek edycji (`p:rowEditor`) tylko przy pustych pokojach. Test
+  `PokojBeanTest.testEdycjiZajetegoPokoju`: czerwona 1 porażka na 90, zgodnie z przewidywaniem;
+  zielona 90/90. Sprawdzone w Tomcacie.
 
 ### B3. Logi produkcyjne za szczegółowe, z danymi osobowymi (propozycja: teraz)
 

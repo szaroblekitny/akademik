@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.entity.Pokoj;
-import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
 
@@ -128,15 +127,23 @@ public class PokojBean implements Serializable {
 	
 	/**
 	 * Reakcja na zdarzenie edycji rekordu. Wyświetla komunikat i zapisuje rekord do bazy.
-	 * Jeśli istniało powiązanie pomiędzy pokojem a studentami, jest ono odwiązywane.
-	 * 
+	 * <p>
+	 * Pokoju, w którym ktoś mieszka, nie zmieniamy: zmniejszenie liczby miejsc mogłoby
+	 * zostawić w nim więcej mieszkańców niż miejsc. Dawniej edycja po cichu wykwaterowywała
+	 * wszystkich mieszkańców (dopisane do punktu B2 audytu po Etapie 2, 15.11.2026).
+	 *
 	 * @param event zdarzenie edycji z komponentu p:cellEditor
 	 */
 	public void onRowEdit(RowEditEvent<Pokoj> event) {
 		logg.debug("---> początek onRowEdit dla zdarzenia {}", event);
 		Pokoj pokoj = event.getObject();
 
-		String blad = bladDanychPokoju(pokoj.getNumerPokoju(), pokoj.getLiczbaMiejsc(), pokoj.getId());
+		// stan z bazy, a nie z listy na ekranie, która mogła się zestarzeć
+		int mieszkancow = studentRepository.findByPokoj(pokoj).size();
+		String blad = mieszkancow > 0
+				? "Nie można zmienić tego pokoju, bo ktoś w nim mieszka (liczba mieszkańców: "
+						+ mieszkancow + "). Najpierw opróżnij akademik."
+				: bladDanychPokoju(pokoj.getNumerPokoju(), pokoj.getLiczbaMiejsc(), pokoj.getId());
 		if (blad != null) {
 			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null);
 			// obiekt w liście ma już błędny wpis z formularza; przy następnym
@@ -146,16 +153,6 @@ public class PokojBean implements Serializable {
 		}
 		pokoj.setNumerPokoju(pokoj.getNumerPokoju().strip());
 
-        // rozwiązujemy powiązania pokoju ze studentem, jeśli były
-        if (!pokoj.getZakwaterowani().isEmpty()) {
-        	List<Student> odwolani = studentRepository.findByPokoj(pokoj);
-        	for (Student odwo : odwolani) {
-        		pokoj.wykwateruj(odwo);
-        		logg.debug("------> rozwiązujemy dla pokoju {}, studenta {}", pokoj.getNumerPokoju(), odwo.getId());
-        		studentRepository.save(odwo);
-        	}
-        }
-        
         logg.debug("---> przed zapisaniem pokoju {}", pokoj);
         pokojRepository.save(pokoj);
         komunikaty.addMessage("Edycja", "Zapisany " + pokoj.toString());
