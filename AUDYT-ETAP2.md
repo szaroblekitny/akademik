@@ -262,6 +262,11 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   albo usunąć, jeśli nie są używane.
 - Reguła JaCoCo wymaga zera klas bez pokrycia, a `MainConfiguration` i `FacesCdiActivator` działają
   tylko w Tomcacie (`haltOnFailure=false`, więc tylko ostrzega). Zapisane też w wyniku kroku 2.6.
+  - *Reguła JaCoCo, zrobione (15.11.2026):* obie klasy wyłączone tylko z oceny reguł (`excludes`
+    w wykonaniu `default-check`), w raporcie zostają; `haltOnFailure=true`, więc spadek poniżej 80%
+    instrukcji albo nowa klasa bez testów przerywa `mvn verify`. Przed zmianą: 87,6% instrukcji,
+    jedyne niepokryte klasy to te dwie. `mvn verify`: 90/90 testów, „All coverage checks
+    have been met”. Pozostałe sprawy C7 (wersje bibliotek, stare wtyczki) otwarte.
 - **Decyzja:**
 - **Status:** otwarty.
 

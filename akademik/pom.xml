@@ -429,7 +429,9 @@
     						</limits>
   						</rule>
 					</rules>
-					<haltOnFailure>false</haltOnFailure>
+					<!-- reguły przerywają budowanie (punkt C7 audytu po Etapie 2); check działa w fazie
+					     verify, więc mvn test i mvn package go nie uruchamiają -->
+					<haltOnFailure>true</haltOnFailure>
       			</configuration>
 				<executions>
         			<execution>
@@ -450,6 +452,15 @@
             			<goals>
                 			<goal>check</goal>
             			</goals>
+            			<configuration>
+            				<!-- działają tylko w Tomcacie: testy używają TestConfiguration, a CDI nie
+            				     startuje (punkt C7 audytu po Etapie 2); w raporcie zostają, żeby było
+            				     je widać, wyłączone są tylko z oceny reguł -->
+            				<excludes>
+            					<exclude>org/wojtekz/akademik/conf/MainConfiguration.class</exclude>
+            					<exclude>org/wojtekz/akademik/conf/FacesCdiActivator.class</exclude>
+            				</excludes>
+            			</configuration>
         			</execution>
     			</executions>
     		</plugin>
