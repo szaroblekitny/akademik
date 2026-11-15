@@ -83,7 +83,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   i kwaterowanie razem), `@Transactional` też na `oproznij()`; `ZakwaterujBean.zakwateruj()`
   woła nową metodę. Test `AkademikTest.testKwaterowaniaWJednejTransakcji`: atrapa repozytorium
   zawodzi przy trzecim zapisie, a baza ma zostać w stanie sprzed wywołania. Czerwona: 1 porażka
-  na 81, zgodnie z przewidywaniem; zielona 81/81. Sprawdzone w Tomcacie.
+  na 81, zgodnie z przewidywaniem; zielona 81/81. Sprawdzone w Tomcacie. Commit `58c269f`.
 
 ### B2. `PokojBean`: brak walidacji i dwa błędy
 
@@ -98,8 +98,26 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
     strona błędu.
 - **Propozycja:** walidacja jak przy studentach (komunikat + `required`), poprawne łapanie błędu
   kasowania, ID z sekwencji.
-- **Decyzja:** (propozycja: do planu, kroki 3.3, 3.4, 3.5)
-- **Status:** otwarty.
+- **Sprostowanie (15.11.2026):** kasowanie pokoju z mieszkańcami zależy od menedżera transakcji.
+  W Tomcacie (JTA, Atomikos) błąd klucza obcego wychodzi przy zatwierdzaniu jako
+  `UnexpectedRollbackException`, więc dawny `catch` najpewniej działał, ale pokazywał techniczny
+  tekst; w testach (`JpaTransactionManager`) ten sam błąd to `DataIntegrityViolationException`.
+  Unikalności numeru pokoju baza nie pilnuje wcale (brak ograniczenia), tylko schemat pliku.
+- **Decyzja:** zrobić teraz (15.11.2026): walidacja, pierwszy rekord w pustej bazie, sprawdzenie
+  mieszkańców przed kasowaniem; ograniczenia w bazie dopisane do kroku 3.3, edycja wiersza
+  (wykwaterowanie wszystkich przy każdej zmianie) zostaje do kroku 3.5.
+- **Status:** zrobione:
+  - `PokojBean`: wspólne sprawdzenie numeru (niepusty, najwyżej 5 znaków, unikalny) i liczby
+    miejsc (co najmniej 1) przy dodaniu i edycji wiersza, z komunikatem zamiast zapisu;
+  - `PokojBean` i `StudentBean`: przy pustej tabeli pierwszy rekord dostaje ID 1;
+  - `deletePokoj()`: pokój z mieszkańcami daje komunikat i zostaje; bez `catch`
+    (`UnexpectedRollbackException`) i bez `PrimeFaces.current()`, odświeżanie przez `update`
+    przycisku na stronie;
+  - `pokoj.xhtml`: `required`, `maxlength="5"`, `f:validateLongRange minimum="1"`, przypis
+    o gwiazdkach; „Zapisz” odświeża tabelę zamiast `addRow()`;
+  - `PLAN.md`, krok 3.3: `UNIQUE` na numerze pokoju i `CHECK (liczba_miejsc >= 1)`;
+  - 8 nowych testów (7 w `PokojBeanTest`, 1 w `StudentBeanTest`): czerwona 4 porażki
+    i 4 błędy na 89, zgodnie z przewidywaniem; zielona 89/89. Sprawdzone w Tomcacie.
 
 ### B3. Logi produkcyjne za szczegółowe, z danymi osobowymi (propozycja: teraz)
 

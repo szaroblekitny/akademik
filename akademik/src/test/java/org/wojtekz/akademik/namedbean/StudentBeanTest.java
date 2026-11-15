@@ -182,6 +182,23 @@ public class StudentBeanTest {
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("nazwisko"), isNull());
 	}
 
+	/**
+	 * Punkt B2 audytu po Etapie 2: w pustej bazie {@code MAX(id)} to {@code null};
+	 * pierwszy student ma dostać ID 1, a nie {@code NullPointerException}.
+	 */
+	@Test
+	void testDodaniaPierwszegoStudentaDoPustejBazy() {
+		studentRepo.deleteAll();
+		studentBean.wczytaj();
+		studentBean.setImie("Gerwazy");
+		studentBean.setNazwisko("Kapuściński");
+		studentBean.setPlec(Plec.MEZCZYZNA);
+
+		studentBean.onAddNew();
+
+		Assertions.assertTrue(studentRepo.findById(1L).isPresent(), "Pierwszy student powinien mieć ID 1");
+	}
+
 	/** To samo przy edycji wiersza: pusty wpis nie nadpisuje danych w bazie. */
 	@Test
 	public void testEdycjiStudentaBezNazwiska() {

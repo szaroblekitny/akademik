@@ -40,14 +40,19 @@
 	        		<p:column headerText="Nr pokoju">
 	            		<p:cellEditor>
 	                		<f:facet name="output"><h:outputText value="#{pokoj.numerPokoju}" /></f:facet>
-	                		<f:facet name="input"><p:inputText value="#{pokoj.numerPokoju}" class="szerokosc100procent" /></f:facet>
+	                		<f:facet name="input"><p:inputText value="#{pokoj.numerPokoju}" class="szerokosc100procent" maxlength="5"
+	                				required="true" requiredMessage="Podaj numer pokoju" /></f:facet>
 	            		</p:cellEditor>
 	        		</p:column>
 
 	        		<p:column headerText="Liczba miejsc">
 	            		<p:cellEditor>
 	                		<f:facet name="output"><h:outputText value="#{pokoj.liczbaMiejsc}" /></f:facet>
-							<f:facet name="input"><p:inputText value="#{pokoj.liczbaMiejsc}" class="szerokosc100procent"/></f:facet>
+							<f:facet name="input"><p:inputText value="#{pokoj.liczbaMiejsc}" class="szerokosc100procent"
+								required="true" requiredMessage="Podaj liczbę miejsc"
+								validatorMessage="Liczba miejsc musi wynosić co najmniej 1">
+								<f:validateLongRange minimum="1" />
+							</p:inputText></f:facet>
 	            		</p:cellEditor>
 	        		</p:column>
 
@@ -67,7 +72,10 @@
 
 				<!-- potwierdzenie kasowania i wywołanie metody pokojBean.deletePokoj -->
 	        	<p:confirmDialog widgetVar="deletePokojDialog" showEffect="fade" width="300" message="Usunąć wybrany pokój ze spisu?" severity="info">
-					<p:commandButton value="Tak" icon="pi pi-check" actionListener="#{pokojBean.deletePokoj}" process="@this" oncomplete="PF('deletePokojDialog').hide()"/>
+					<!-- update: komunikat i tabela po kasowaniu; wcześniej robił to bean przez -->
+					<!-- PrimeFaces.current(), czego nie dało się przetestować (punkt B2 audytu) -->
+					<p:commandButton value="Tak" icon="pi pi-check" actionListener="#{pokojBean.deletePokoj}" process="@this"
+						update=":form:msgs :form:pokojTab" oncomplete="PF('deletePokojDialog').hide()"/>
 					<p:commandButton value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deletePokojDialog').hide()"/>
 				</p:confirmDialog>
 
@@ -79,16 +87,25 @@
 					<h:panelGrid columns="3">
 						<div>
 							<p:outputLabel for="numerPok" value="Numer pokoju" />
-							<p:inputText id="numerPok" value="#{pokojBean.numerPokoju}" />
+							<p:inputText id="numerPok" value="#{pokojBean.numerPokoju}" maxlength="5"
+								required="true" requiredMessage="Podaj numer pokoju" />
 						</div>
 						<div>
 							<p:outputLabel for="liczbaMiejsc" value="Liczba miejsc" />
-							<p:inputText id="liczbaMiejsc" value="#{pokojBean.liczbaMiejsc}"/>
+							<p:inputText id="liczbaMiejsc" value="#{pokojBean.liczbaMiejsc}"
+								required="true" requiredMessage="Podaj liczbę miejsc"
+								validatorMessage="Liczba miejsc musi wynosić co najmniej 1">
+								<f:validateLongRange minimum="1" />
+							</p:inputText>
 						</div>
 					</h:panelGrid>
+					<!-- p:outputLabel sam dopisuje gwiazdkę przy polu z required="true" -->
+					<p class="przypis">Pola oznaczone gwiazdką (*) są wymagane.</p>
 
-					<p:commandButton value="Zapisz" styleClass="ui-priority-primary" process="@parent" update=":form:msgs"
-                            action="#{pokojBean.onAddNew()}" oncomplete="PF('pokoje').addRow();"/>
+					<!-- update całej tabeli zamiast addRow(): przy błędzie wykrytym w beanie -->
+					<!-- (np. powtórzony numer) addRow() dorysowałby wiersz, którego nie ma -->
+					<p:commandButton value="Zapisz" styleClass="ui-priority-primary" process="@parent"
+                            update=":form:msgs :form:pokojTab" action="#{pokojBean.onAddNew()}"/>
 				</p:panel>
 				<!-- koniec nowego pokoju -->
 			</h:form>

@@ -141,7 +141,10 @@ public class StudentBean implements Serializable {
     		return;
     	}
     	Student nowy = new Student();
-    	nowy.setId(studentRepository.findLastId() + 1L);
+    	// MAX(id) z pustej tabeli to null, więc pierwszy student dostaje 1 (punkt B2 audytu);
+    	// rozwiązanie tymczasowe, w kroku 3.3 ID nada sekwencja bazy
+    	Long ostatnieId = studentRepository.findLastId();
+    	nowy.setId(ostatnieId == null ? 1L : ostatnieId + 1L);
     	nowy.setImie(this.imie.strip());
     	nowy.setNazwisko(this.nazwisko.strip());
     	nowy.setPlec(this.plec);

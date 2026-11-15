@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import jakarta.faces.application.FacesMessage;
 import jakarta.faces.component.UIComponent;
 import jakarta.faces.component.UIComponentBase;
 import jakarta.faces.component.behavior.Behavior;
@@ -185,8 +186,102 @@ public class PokojBeanTest {
 		Assertions.assertEquals(4, pokojRepository.count());
 	}
 	
-	// Próbowałem napisać testDeletePokoj, ale wtedy trzeba zastosować zaawansowane
-	// metody mockowania różnych aspektów PrimeFaces i w końcu dałem spokój.
+	// --- punkt B2 audytu po Etapie 2: walidacja, pierwszy pokój, kasowanie ---
+
+	/** W pustej bazie {@code MAX(id)} to {@code null}; pierwszy pokój ma dostać ID 1. */
+	@Test
+	void testDodaniaPierwszegoPokojuDoPustejBazy() {
+		studentRepo.deleteAll();
+		pokojRepository.deleteAll();
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("101");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertTrue(pokojRepository.findById(1L).isPresent(), "Pierwszy pokój powinien mieć ID 1");
+	}
+
+	@Test
+	void testDodaniaPokojuZaDlugiegoNumeru() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("123456");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertEquals(3, pokojRepository.count(), "Pokój z numerem dłuższym niż 5 znaków nie może trafić do bazy");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("5 znaków"), isNull());
+	}
+
+	@Test
+	void testDodaniaPokojuBezMiejsc() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("102");
+		testowanyBean.setLiczbaMiejsc(0);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertEquals(3, pokojRepository.count(), "Pokój z 0 miejsc nie może trafić do bazy");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("miejsc"), isNull());
+	}
+
+	@Test
+	void testDodaniaPokojuZPowtorzonymNumerem() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("200");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertEquals(3, pokojRepository.count(), "Drugi pokój o tym samym numerze nie może trafić do bazy");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("już"), isNull());
+	}
+
+	@Test
+	void testEdycjiPokojuZaDlugiegoNumeru() {
+		pokoik200.setNumerPokoju("123456");
+
+		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, pokoik200));
+
+		Assertions.assertEquals("200", pokojRepository.findById(200L).get().getNumerPokoju(),
+				"Za długi numer nie może nadpisać pokoju w bazie");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("5 znaków"), isNull());
+	}
+
+	/** Pokój z mieszkańcami: komunikat zamiast błędu klucza obcego, pokój zostaje. */
+	@Test
+	void testUsunieciaPokojuZMieszkancami() {
+		student.setPokoj(pokoik500);
+		studentRepo.save(student);
+		testowanyBean.wczytaj();
+		testowanyBean.setWybranyPokoj(zListy("500"));
+
+		testowanyBean.deletePokoj();
+
+		Assertions.assertTrue(pokojRepository.findById(500L).isPresent(), "Pokój z mieszkańcami nie może zniknąć");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Usunięcie"), contains("mieszka"), isNull());
+	}
+
+	/** Pokój z listy beana, tak jak wybiera go strona (ten sam obiekt, nie kopia z bazy). */
+	private Pokoj zListy(String numer) {
+		return testowanyBean.getPokoje().stream()
+				.filter(pokoj -> numer.equals(pokoj.getNumerPokoju()))
+				.findFirst().orElseThrow();
+	}
+
+	/** Pusty pokój znika z bazy i z listy na ekranie. */
+	@Test
+	void testUsunieciaPustegoPokoju() {
+		testowanyBean.wczytaj();
+		testowanyBean.setWybranyPokoj(zListy("100"));
+
+		testowanyBean.deletePokoj();
+
+		Assertions.assertTrue(pokojRepository.findById(100L).isEmpty(), "Pusty pokój powinien zniknąć z bazy");
+		Assertions.assertEquals(2, testowanyBean.getPokoje().size(), "Pusty pokój powinien zniknąć z listy");
+		verify(komunikaty).addMessage("Usunięcie", "Usunięto pokój 100");
+	}
 
 
 	// --------------------------------------------

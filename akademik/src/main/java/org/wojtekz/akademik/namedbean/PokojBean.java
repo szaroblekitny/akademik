@@ -4,14 +4,14 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.faces.application.FacesMessage;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.primefaces.PrimeFaces;
 import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.UnexpectedRollbackException;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.PokojRepository;
@@ -19,7 +19,12 @@ import org.wojtekz.akademik.repo.StudentRepository;
 
 /**
  * Obsługa strony pokoi w JSF.
- * 
+ * <p>
+ * Dane pokoju (numer i liczbę miejsc) sprawdzamy na serwerze przed każdym zapisem, także
+ * gdy formularz ma już {@code required}: przeglądarce nie można ufać. Błędne dane dają
+ * komunikat, a nie stronę błędu, bo użytkownik może je poprawić (zasada z kroku 2.6,
+ * punkt B2 audytu po Etapie 2).
+ *
  * @author Wojciech Zaręba
  *
  */
@@ -38,8 +43,11 @@ public class PokojBean implements Serializable {
 	private transient PokojRepository pokojRepository;
 	private transient StudentRepository studentRepository;
 	private transient Messagesy komunikaty;
-	
-	
+
+	/** Najdłuższy numer pokoju: tyle przyjmuje kolumna w bazie i schemat pliku danych. */
+	static final int MAKS_DLUGOSC_NUMERU = 5;
+
+
 	public Pokoj getWybranyPokoj() {
 		return wybranyPokoj;
 	}
@@ -127,7 +135,17 @@ public class PokojBean implements Serializable {
 	public void onRowEdit(RowEditEvent<Pokoj> event) {
 		logg.debug("---> początek onRowEdit dla zdarzenia {}", event);
 		Pokoj pokoj = event.getObject();
-		
+
+		String blad = bladDanychPokoju(pokoj.getNumerPokoju(), pokoj.getLiczbaMiejsc(), pokoj.getId());
+		if (blad != null) {
+			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null);
+			// obiekt w liście ma już błędny wpis z formularza; przy następnym
+			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
+			pokoje = null;
+			return;
+		}
+		pokoj.setNumerPokoju(pokoj.getNumerPokoju().strip());
+
         // rozwiązujemy powiązania pokoju ze studentem, jeśli były
         if (!pokoj.getZakwaterowani().isEmpty()) {
         	List<Student> odwolani = studentRepository.findByPokoj(pokoj);
@@ -161,11 +179,18 @@ public class PokojBean implements Serializable {
 	 */
     public void onAddNew() {
     	logg.debug("-----> dodanie nowego pokoju");
-    	// Student nowy = new Student();
+    	String blad = bladDanychPokoju(this.numerPokoju, this.liczbaMiejsc, null);
+    	if (blad != null) {
+    		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null);
+    		return;
+    	}
     	Pokoj nowyPokoj = new Pokoj();
-    	nowyPokoj.setId(pokojRepository.findLastId() + 1L);
+    	// MAX(id) z pustej tabeli to null, więc pierwszy pokój dostaje 1 (punkt B2 audytu);
+    	// rozwiązanie tymczasowe, w kroku 3.3 ID nada sekwencja bazy
+    	Long ostatnieId = pokojRepository.findLastId();
+    	nowyPokoj.setId(ostatnieId == null ? 1L : ostatnieId + 1L);
     	nowyPokoj.setLiczbaMiejsc(this.liczbaMiejsc);
-    	nowyPokoj.setNumerPokoju(this.numerPokoju);
+    	nowyPokoj.setNumerPokoju(this.numerPokoju.strip());
     	pokoje.add(nowyPokoj);
         komunikaty.addMessage("Tworzenie", "Nowy pokój " + nowyPokoj.toString());
         // zapis do bazy
@@ -178,27 +203,56 @@ public class PokojBean implements Serializable {
 
     /**
      * Usuwa pokój przez kliknięcie przycisku. Usuwa pokój z listy pokoi utworzonej na potrzeby
-     * obsługi formatki oraz z bazy danych, z tabeli pokoi. Zadaje pytanie o potwierdzenie
-     * i wyświetla komunikat z potwierdzeniem usunięcia pokoju.
-     * 
+     * obsługi formatki oraz z bazy danych, z tabeli pokoi. Pytanie o potwierdzenie zadaje strona,
+     * a metoda wyświetla komunikat z wynikiem.
+     * <p>
+     * Pokoju, w którym ktoś mieszka, nie kasujemy: zamiast błędu klucza obcego z bazy jest
+     * komunikat (punkt B2 audytu po Etapie 2). Inny błąd kasowania to gruby błąd i trafia
+     * na stronę błędu. Komunikaty i tabelę odświeża atrybut {@code update} przycisku na stronie.
      */
     public void deletePokoj() {
     	logg.debug("-----> usunięcie pokoju");
-    	
-    	try {
-    		pokojRepository.delete(this.wybranyPokoj);
-    		komunikaty.addMessage("Usunięcie", "Usunięto pokój " + this.wybranyPokoj.getNumerPokoju());
-    		this.pokoje.remove(this.wybranyPokoj);
-    		this.wybranyPokoj = null;
-
-    	} catch (UnexpectedRollbackException ue) {
-    		komunikaty.addMessage("Usunięcie", "Nie można usunąć pokoju "
-    	                         + this.wybranyPokoj.getNumerPokoju()
-    		                     + ": " + ue.getLocalizedMessage());
-		}
-    	logg.debug("-----> Uaktualnienie komunikatów PrimeFaces");
-        PrimeFaces.current().ajax().update("form:msgs", "form:pokojTab");
+    	int mieszkancow = studentRepository.findByPokoj(this.wybranyPokoj).size();
+    	if (mieszkancow > 0) {
+    		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
+    				"Nie można usunąć pokoju " + this.wybranyPokoj.getNumerPokoju()
+    				+ ", bo ktoś w nim mieszka (liczba mieszkańców: " + mieszkancow
+    				+ "). Najpierw opróżnij akademik.", null);
+    		return;
+    	}
+    	pokojRepository.delete(this.wybranyPokoj);
+    	komunikaty.addMessage("Usunięcie", "Usunięto pokój " + this.wybranyPokoj.getNumerPokoju());
+    	this.pokoje.remove(this.wybranyPokoj);
+    	this.wybranyPokoj = null;
     }
+
+	/**
+	 * Sprawdza numer i liczbę miejsc pokoju przed zapisem.
+	 *
+	 * @param numer numer z formularza; liczy się bez spacji na początku i końcu
+	 * @param miejsca liczba miejsc z formularza
+	 * @param idPokoju ID edytowanego pokoju, żeby nie uznać go za duplikat samego siebie;
+	 *        {@code null} dla nowego pokoju
+	 * @return komunikat dla użytkownika albo {@code null}, gdy dane są poprawne
+	 */
+	private String bladDanychPokoju(String numer, int miejsca, Long idPokoju) {
+		if (numer == null || numer.isBlank()) {
+			return "Podaj numer pokoju";
+		}
+		String bezSpacji = numer.strip();
+		if (bezSpacji.length() > MAKS_DLUGOSC_NUMERU) {
+			return "Numer pokoju może mieć najwyżej " + MAKS_DLUGOSC_NUMERU + " znaków";
+		}
+		boolean zajety = pokojRepository.findByNumerPokoju(bezSpacji).stream()
+				.anyMatch(inny -> idPokoju == null || inny.getId() != idPokoju);
+		if (zajety) {
+			return "Pokój o numerze " + bezSpacji + " już jest";
+		}
+		if (miejsca < 1) {
+			return "Liczba miejsc musi wynosić co najmniej 1";
+		}
+		return null;
+	}
 
 
 	/**
