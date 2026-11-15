@@ -125,7 +125,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   bez zapisu; usunięte dawne wykwaterowywanie wszystkich mieszkańców przy edycji. Na stronie
   ołówek edycji (`p:rowEditor`) tylko przy pustych pokojach. Test
   `PokojBeanTest.testEdycjiZajetegoPokoju`: czerwona 1 porażka na 90, zgodnie z przewidywaniem;
-  zielona 90/90. Sprawdzone w Tomcacie.
+  zielona 90/90. Sprawdzone w Tomcacie. Commit `89e345b`.
 
 ### B3. Logi produkcyjne za szczegółowe, z danymi osobowymi (propozycja: teraz)
 
@@ -206,8 +206,9 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 
 - **Gdzie:** `Akademik`, `ZakwaterujBean`.
 - **Propozycja:** stała albo rekord z wynikiem kwaterowania (np. `WynikKwaterowania(boolean udane, String meldunek)`).
-- **Decyzja:** (propozycja: do planu, krok 3.2)
-- **Status:** otwarty.
+- **Decyzja:** do planu, krok 3.2 (15.11.2026). Plan ma tam już rekord `WynikKwaterowania` zamiast
+  porównywania napisów.
+- **Status:** zamknięte w audycie, sprawa prowadzona w kroku 3.2 planu (z odnośnikiem do C1).
 
 ### C2. Pozostałości wersji z wiersza poleceń
 
@@ -215,8 +216,9 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - **Problem:** `akademik()` łapie `Exception` i tylko loguje (wbrew zasadzie z kroku 2.6); obie
   metody są używane już tylko przez test.
 - **Propozycja:** usunąć razem z testem albo zastąpić raportem z kroku 2.4.
-- **Decyzja:** (propozycja: do planu, Etap 3)
-- **Status:** otwarty.
+- **Decyzja:** do planu, Etap 3 (15.11.2026), konkretnie krok 3.2, bo on przepisuje `Akademik`.
+- **Status:** zamknięte w audycie, sprawa prowadzona w kroku 3.2 planu (nowy punkt z odnośnikiem
+  do C2).
 
 ### C3. Powtórzony komparator z polskim `Collator`
 
@@ -250,8 +252,8 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - **Problem:** zapytanie do zewnętrznego serwera przy każdym wejściu (prywatność) i brak czcionki
   bez internetu.
 - **Propozycja:** czcionka w `resources` aplikacji albo czcionka systemowa.
-- **Decyzja:** (propozycja: do planu, krok 3.5, wygląd ekranów)
-- **Status:** otwarty.
+- **Decyzja:** do planu, krok 3.5, wygląd ekranów (15.11.2026).
+- **Status:** zamknięte w audycie, sprawa prowadzona w kroku 3.5 planu (z odnośnikiem do C6).
 
 ### C7. Wersje bibliotek i narzędzi
 

@@ -247,7 +247,8 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 **3.2 Nowy algorytm.** Propozycja prostej heurystyki: dla każdej płci policz liczbę osób, a potem przydzielaj pokoje tak, żeby suma miejsc była jak najbliższa potrzebom (najpierw grupa liczniejsza, największe pokoje najpierw). Jeśli się nie zmieszczą, komunikat poda, ilu osób zabrakło.
 
 - *Nowość (Java 8+):* strumienie (`stream()`, `filter`, `sorted`, `collect`) i `Comparator.comparingInt(Pokoj::getLiczbaMiejsc).reversed()` zamiast ręcznych pętli z iteratorami.
-- *Nowość (Java 16/21):* zamiast zwracać tekst „Kwaterowanie udane” i porównywać go w `ZakwaterujBean`, zwrócimy `record WynikKwaterowania(boolean udane, int niezakwaterowani, String komunikat)`. Porównywanie napisów jest kruche: literówka psuje logikę bez błędu kompilacji.
+- *Nowość (Java 16/21):* zamiast zwracać tekst „Kwaterowanie udane” i porównywać go w `ZakwaterujBean`, zwrócimy `record WynikKwaterowania(boolean udane, int niezakwaterowani, String komunikat)`. Porównywanie napisów jest kruche: literówka psuje logikę bez błędu kompilacji. Ten sam wniosek ma punkt C1 audytu po Etapie 2 (`AUDYT-ETAP2.md`, 15.11.2026).
+- *Pozostałości wersji z wiersza poleceń (punkt C2 audytu po Etapie 2, 15.11.2026):* `Akademik.akademik()` i `Akademik.podajStanAkademika()` używa już tylko `AkademikTest`, a `akademik()` łapie `Exception` i tylko loguje, wbrew zasadzie z kroku 2.6. Skoro ten krok przepisuje `Akademik`, usuniemy je razem z ich testami albo zastąpimy raportem z kroku 2.4.
 
 **3.3 ID z sekwencji bazy (P8).** `@Id @GeneratedValue(strategy = GenerationType.SEQUENCE)` w encjach i usunięcie `findLastId()`.
 
@@ -260,11 +261,11 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 
 **3.5 Ręczne dodawanie, edycja i kasowanie rekordów.** Ekrany pokoi i studentów dostaną pełną obsługę: dodaj, popraw, usuń. To, co jest dziś na ekranach, sprawdzimy w kroku 1.6 i tu uzupełnimy braki.
 
-- *Ustalenia z 1.6 (8.11.2026):* ekran studentów nie ma przycisku kasowania (pokoje mają). W tym kroku poprawimy też wygląd i zachowanie ekranów: obecny wygląd jest do przemyślenia, a szczegóły ustalimy przed startem kroku. Przy okazji znikną martwe znaczniki `<link href="akademik.css">` z nagłówków stron.
+- *Ustalenia z 1.6 (8.11.2026):* ekran studentów nie ma przycisku kasowania (pokoje mają). W tym kroku poprawimy też wygląd i zachowanie ekranów: obecny wygląd jest do przemyślenia, a szczegóły ustalimy przed startem kroku. Przy okazji znikną martwe znaczniki `<link href="akademik.css">` z nagłówków stron. Do wyglądu należy też czcionka z Google Fonts w `template/template.xhtml` (punkt C6 audytu po Etapie 2, 15.11.2026): każde wejście na stronę to zapytanie do zewnętrznego serwera (prywatność), a bez internetu czcionki nie ma. Zamiast niej czcionka w `resources` aplikacji albo systemowa.
 
 - *Issues:* [#12](https://github.com/szaroblekitny/akademik/issues/12) (closes).
 - *Objaśnienie:* w PrimeFaces wygodne są `p:dataTable` z edycją w wierszu (`editable="true"`) i `p:dialog` z formularzem dla nowego rekordu. Walidacja z 3.4 zadziała w obu miejscach bez dodatkowego kodu, a ID nada sekwencja z 3.3, dlatego ten krok jest po nich.
-- *Do przemyślenia:* co ma się stać przy kasowaniu pokoju, w którym ktoś mieszka? Proponuję odmowę z komunikatem, bo klucz obcy `student.zakwaterowani` i tak nie pozwoli usunąć takiego pokoju.
+- *Rozstrzygnięte wcześniej (punkt B2 audytu po Etapie 2, 15.11.2026):* pokoju, w którym ktoś mieszka, nie da się ani skasować, ani edytować; jest komunikat „Najpierw opróżnij akademik”. Ten krok tego nie zmienia.
 
 **3.6 Generator danych (opcjonalny).** Program pomocniczy tworzy pliki XML z losowymi pokojami i studentami w zadanej liczbie, np. 50 pokoi i 150 studentów.
 
