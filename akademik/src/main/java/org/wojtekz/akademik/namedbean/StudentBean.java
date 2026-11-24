@@ -152,6 +152,7 @@ public class StudentBean implements Serializable {
         komunikaty.addMessage("Tworzenie", "Nowy student " + nowy.toString());
         // zapis do bazy
         studentRepository.save(nowy);
+        logg.info("-----> Nowy student {} zapisany", nowy.getId());
         this.imie = null;
         this.nazwisko = null;
         this.plec = null;

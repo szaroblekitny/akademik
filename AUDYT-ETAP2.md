@@ -230,7 +230,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   wielowątkowo); używają jej `ZakwaterujBean.getStudenci()` i `RaportService.utworzRaport()`
   (raport dostał przy okazji `nullsLast`). Pakiet `core`, bo `util` to od B5 pakiet testowy.
   Test `PolskaKolejnoscTest` (2 testy): czerwona 1 porażka na 92, zgodnie z przewidywaniem;
-  zielona 92/92. Sprawdzone w Tomcacie.
+  zielona 92/92. Sprawdzone w Tomcacie. Commit `af4ce08`.
 
 ### C4. `getStudenci()` wywoływane kilka razy przy jednym rysowaniu strony
 

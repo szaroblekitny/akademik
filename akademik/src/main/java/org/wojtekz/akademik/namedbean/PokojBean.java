@@ -193,6 +193,7 @@ public class PokojBean implements Serializable {
         // zapis do bazy
         logg.debug("-----> zapis pokoju {} do bazy", nowyPokoj.getNumerPokoju());
         pokojRepository.save(nowyPokoj);
+        logg.info("-----> Dodany pokój {}", nowyPokoj.getNumerPokoju());
         this.numerPokoju = null;
         this.liczbaMiejsc = 0;
     }
