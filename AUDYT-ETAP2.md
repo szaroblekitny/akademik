@@ -224,8 +224,13 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 
 - **Gdzie:** `RaportService.utworzRaport()`, `ZakwaterujBean.getStudenci()`.
 - **Propozycja:** jedna klasa pomocnicza z kolejnością polską.
-- **Decyzja:**
-- **Status:** otwarty.
+- **Decyzja:** zrobić teraz, według propozycji (24.11.2026).
+- **Status:** zrobione: nowa klasa `core.PolskaKolejnosc` z metodą `napisow()` (polski `Collator`,
+  `null` na końcu, nowy komparator przy każdym wywołaniu, bo `Collator` nie jest bezpieczny
+  wielowątkowo); używają jej `ZakwaterujBean.getStudenci()` i `RaportService.utworzRaport()`
+  (raport dostał przy okazji `nullsLast`). Pakiet `core`, bo `util` to od B5 pakiet testowy.
+  Test `PolskaKolejnoscTest` (2 testy): czerwona 1 porażka na 92, zgodnie z przewidywaniem;
+  zielona 92/92. Sprawdzone w Tomcacie.
 
 ### C4. `getStudenci()` wywoływane kilka razy przy jednym rysowaniu strony
 
@@ -282,7 +287,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   (ostrzeżenie o braku „blame” dla niezacommitowanego `pom.xml` zniknie po commicie). Jedyne zgłoszenie
   o wadze Blocker, `java:S1845` (stała `WERSJA` i pole `wersja` w `AkademikXml`), poprawione: stała
   nazywa się `WERSJA_FORMATU`. Ponowna analiza: SonarQube nie zgłasza żadnych uwag. W tym samym
-  commicie wersja aplikacji 0.70-SNAPSHOT → 0.80-SNAPSHOT. Sprawdzone w Tomcacie.
+  commicie wersja aplikacji 0.70-SNAPSHOT → 0.80-SNAPSHOT. Sprawdzone w Tomcacie. Commit `0d637cc`.
 
 ---
 

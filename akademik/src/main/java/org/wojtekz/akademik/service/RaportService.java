@@ -5,7 +5,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.text.Collator;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -13,7 +12,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import javax.xml.XMLConstants;
@@ -30,6 +28,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.raport.PokojRaportu;
@@ -106,10 +105,8 @@ public class RaportService {
 	 * @return raport kwaterunku
 	 */
 	public RaportKwaterunku utworzRaport() {
-		// Collator porównuje napisy według zasad języka: „Ś” stoi po „S”, a nie za „Z”,
-		// jak przy zwykłym compareTo, które porównuje kody znaków. Collator nie jest
-		// bezpieczny wielowątkowo, więc tworzymy go przy każdym raporcie.
-		Collator polski = Collator.getInstance(Locale.forLanguageTag("pl"));
+		// polska kolejność („Ś” po „S”), nowy komparator przy każdym raporcie
+		Comparator<String> polski = PolskaKolejnosc.napisow();
 		Comparator<StudentRaportu> poNazwisku = Comparator
 				.comparing(StudentRaportu::nazwisko, polski)
 				.thenComparing(StudentRaportu::imie, polski);

@@ -1,11 +1,9 @@
 package org.wojtekz.akademik.namedbean;
 
 import java.io.Serializable;
-import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.application.FacesMessage.Severity;
@@ -16,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.core.Akademik;
+import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.StudentRepository;
 
@@ -73,7 +72,7 @@ public class ZakwaterujBean implements Serializable {
 	 * Lista studentów dla strony głównej akademika (krok 2.7, issue #16): według numerów
 	 * pokoi, w pokoju według nazwisk i imion, a studenci bez pokoju na końcu.
 	 * <p>
-	 * Sortuje Java, a nie baza ({@code ORDER BY}): {@link Collator} dla języka polskiego
+	 * Sortuje Java, a nie baza ({@code ORDER BY}): {@link PolskaKolejnosc} (polski {@code Collator})
 	 * daje tę samą kolejność liter w testach (HSQLDB), w Tomcacie (PostgreSQL) i w raporcie
 	 * kwaterunku, niezależnie od ustawień bazy. Przy kilkuset studentach sortowanie
 	 * w pamięci nic nie kosztuje.
@@ -82,12 +81,9 @@ public class ZakwaterujBean implements Serializable {
 	 */
 	public List<Student> getStudenci() {
 		logg.debug("-----------> pobieram studentów do wyświetlenia");
-		// Collator nie jest bezpieczny wielowątkowo, a bean jest sesyjny, więc
-		// tworzymy go przy każdym wywołaniu
-		Collator polski = Collator.getInstance(Locale.forLanguageTag("pl"));
-		// nullsLast: student bez pokoju (numer null) idzie na koniec, a nie powoduje
-		// NullPointerException przy porównaniu
-		Comparator<String> napisy = Comparator.nullsLast(polski::compare);
+		// nowy komparator przy każdym wywołaniu (Collator nie jest bezpieczny wielowątkowo,
+		// a bean jest sesyjny); student bez pokoju (numer null) idzie na koniec
+		Comparator<String> napisy = PolskaKolejnosc.napisow();
 		Comparator<Student> kolejnosc = Comparator
 				.comparing(ZakwaterujBean::numerPokoju, napisy)
 				.thenComparing(Student::getNazwisko, napisy)
