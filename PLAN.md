@@ -242,7 +242,9 @@ Cel: aplikacja robi wszystko, co zapowiada `opis.html`. Większość klocków ju
 
 Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robimy ściśle metodą TDD: najpierw test, który pada, potem kod.
 
-**3.1 Test pokazujący słabość algorytmu (P9).** Przykład: pokoje 4-osobowy i 1-osobowy, jedna kobieta i czterech mężczyzn. Obecny algorytm daje kobietę do pokoju 4-osobowego i trzech mężczyzn zostaje bez miejsca. Test będzie wymagał, żeby wszyscy się zmieścili.
+**3.1 Test pokazujący słabość algorytmu (P9).**
+- *Pierwszy przykład:* pokoje 4-osobowy i 1-osobowy, jedna kobieta i czterech mężczyzn. Obecny algorytm daje kobietę do pokoju 4-osobowego i trzech mężczyzn zostaje bez miejsca. Test będzie wymagał, żeby wszyscy się zmieścili.
+- *Drugi przykład, z danych użytkownika (dopisane 24.11.2026):* 11 pokoi z miejscami 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1 (razem 20), 10 mężczyzn i 9 kobiet. Wszyscy się mieszczą: mężczyźni w pokojach 3 + 3 + 2 + 2, kobiety w pozostałych (10 miejsc na 9 osób). Obecny algorytm kwateruje najpierw kobiety po kolei według ID pokoi; ostatnia kobieta zajmuje pokój częściowo, a wolnych tam miejsc nie dostanie żaden mężczyzna. Zapas to tylko 1 miejsce, więc przy niekorzystnej kolejności pokoi ktoś zostaje bez miejsca. Test powinien sprawdzić kilka kolejności pokoi (np. 1-osobowe pierwsze), bo wynik obecnego algorytmu zależy od kolejności w bazie.
 
 **3.2 Nowy algorytm.** Propozycja prostej heurystyki: dla każdej płci policz liczbę osób, a potem przydzielaj pokoje tak, żeby suma miejsc była jak najbliższa potrzebom (najpierw grupa liczniejsza, największe pokoje najpierw). Jeśli się nie zmieszczą, komunikat poda, ilu osób zabrakło.
 
