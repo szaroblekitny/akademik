@@ -267,8 +267,22 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
     instrukcji albo nowa klasa bez testów przerywa `mvn verify`. Przed zmianą: 87,6% instrukcji,
     jedyne niepokryte klasy to te dwie. `mvn verify`: 90/90 testów, „All coverage checks
     have been met”. Pozostałe sprawy C7 (wersje bibliotek, stare wtyczki) otwarte.
-- **Decyzja:**
-- **Status:** otwarty.
+- **Uzupełnienie (15.11.2026):** stary jest też `maven-pmd-plugin` 3.13.0 (2020). Serwer użytkownika
+  był w wersji SonarQube 9.7 (2022, bez wsparcia), która nie startuje na JDK 25 (Elasticsearch włącza
+  Security Manager, usunięty w Javie 24). 24.11.2026 użytkownik przeszedł na SonarQube 26.11, który
+  działa na JDK 25 i zna składnię Javy 21+, więc skaner z najnowszej linii 5.
+- **Decyzja:** zrobić teraz (15.11.2026): biblioteki do najnowszych wersji zgodnych ze Springiem 6.2
+  i Javą 21, wtyczki analizy podbić, jxr usunąć (`mvn site` nieużywany).
+- **Status:** zrobione: Hibernate 6.6.59.Final, Spring Data JPA 3.5.13 (zbudowane na Springu 6.2.19),
+  JUnit Jupiter 5.14.4, HSQLDB 2.7.4; `sonar-maven-plugin` 5.8.0.7211 (pod SonarQube 26.11, z `sonar.projectKey=Akademik`
+  w `pom.xml`, bo taki projekt założono na serwerze), `spotbugs-maven-plugin`
+  4.10.5.0 ze SpotBugs 4.10.5, `maven-pmd-plugin` 3.28.0 (z `linkXRef=false`, bo bez jxr);
+  `maven-jxr-plugin` usunięty. Kompilacja przechodzi. Sprawdzone (24.11.2026): `mvn verify`
+  (90/90, reguły JaCoCo spełnione), `spotbugs:spotbugs`, `pmd:pmd` i `sonar:sonar` z SonarQube 26.11
+  (ostrzeżenie o braku „blame” dla niezacommitowanego `pom.xml` zniknie po commicie). Jedyne zgłoszenie
+  o wadze Blocker, `java:S1845` (stała `WERSJA` i pole `wersja` w `AkademikXml`), poprawione: stała
+  nazywa się `WERSJA_FORMATU`. Ponowna analiza: SonarQube nie zgłasza żadnych uwag. W tym samym
+  commicie wersja aplikacji 0.70-SNAPSHOT → 0.80-SNAPSHOT. Sprawdzone w Tomcacie.
 
 ---
 

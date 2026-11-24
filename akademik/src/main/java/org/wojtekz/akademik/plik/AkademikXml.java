@@ -27,11 +27,15 @@ public class AkademikXml {
 	/** Przestrzeń nazw z {@code akademik.xsd}. */
 	public static final String PRZESTRZEN_NAZW = "urn:wojtekz:akademik:dane:1";
 
-	/** Wersja formatu zapisywana w atrybucie {@code wersja}. */
-	public static final String WERSJA = "1";
+	/**
+	 * Wersja formatu, którą zapisujemy w atrybucie {@code wersja}. Nazwa inna niż pole
+	 * {@code wersja}, żeby ich nie pomylić (reguła Sonara java:S1845, punkt C7 audytu po Etapie 2);
+	 * pole zostaje, bo od jego nazwy JAXB bierze nazwę atrybutu w pliku.
+	 */
+	public static final String WERSJA_FORMATU = "1";
 
 	@XmlAttribute
-	private String wersja = WERSJA;
+	private String wersja = WERSJA_FORMATU;
 
 	// @XmlElementWrapper tworzy element-opakowanie <pokoje>, a @XmlElement nazywa
 	// każdy element listy <pokoj>. Lista null = brak całej sekcji w pliku.
