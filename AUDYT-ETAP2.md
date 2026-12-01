@@ -238,8 +238,24 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - **Problem:** JSF woła getter tabeli kilka razy, więc zapytanie i sortowanie robią się kilka razy.
   Przy obecnej liczbie danych bez znaczenia.
 - **Propozycja:** zostawić; ewentualnie lista liczona raz na żądanie.
-- **Decyzja:**
-- **Status:** otwarty.
+- **Pomiar w Tomcacie (1.12.2026):** przy jednym wejściu na stronę główną getter wołany 2 razy.
+  Gorsze okazało się co innego: `Student.pokoj` i `Pokoj.zakwaterowani` mają `FetchType.EAGER`,
+  a `hibernate.default_batch_fetch_size` wynosiło 2, więc po każdym `select ... from Student`
+  Hibernate dociągał pokoje (razem z mieszkańcami) paczkami po dwa, czyli osobnym zapytaniem
+  `where p1_0.id = any (?)` na każde dwa pokoje. Przy 11 pokojach wychodziło około 14 zapytań
+  na jedno wyświetlenie strony.
+- **Decyzja (1.12.2026):** optymalizujemy.
+  1. `ZakwaterujBean` w zakresie żądania (`@Scope("request")`; bean nie ma stanu do pamiętania
+     między żądaniami) z listą wczytywaną przy pierwszym wywołaniu gettera; `zakwateruj()`
+     i `oproznij()` ją zerują.
+  2. `hibernate.default_batch_fetch_size = 32`: akademik do 32 pokoi dociąga wszystkie jednym
+     zapytaniem; działa w całej aplikacji (strony studentów i pokoi, raport, eksport).
+  3. `LAZY` zamiast `EAGER` to większa przebudowa, więc trafia do planu, krok 3.3.
+
+  Testy: `testJednegoPobraniaStudentowNaZadanie` (jedno `findAll()` na dwa wywołania gettera)
+  i `testSwiezejListyPoKwaterowaniu` (po kwaterowaniu lista nie jest stara). Po zmianie
+  w Tomcacie: jedno wywołanie gettera, jedno zapytanie o studentów i jedno o pokoje.
+- **Status:** zrobione.
 
 ### C5. Drobiazgi w kodzie
 

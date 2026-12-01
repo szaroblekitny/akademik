@@ -68,7 +68,11 @@ public class MainConfiguration {
 	    properties.setProperty("hibernate.transaction.jta.platform", "Atomikos");
 	    properties.setProperty("hibernate.jta.allowTransactionAccess", "true");
 	    properties.setProperty("hibernate.generate_statistics", "false");
-	    properties.setProperty("hibernate.default_batch_fetch_size", "2");
+	    // Pokój studenta (EAGER) Hibernate dociąga osobnym zapytaniem "where id = any (?)",
+	    // po tyle pokoi naraz, ile mówi ta liczba. Przy 2 jedno wejście na stronę główną
+	    // dawało zapytanie na każde dwa pokoje (punkt C4 audytu po Etapie 2); przy 32
+	    // akademik do 32 pokoi dociąga wszystkie jednym zapytaniem
+	    properties.setProperty("hibernate.default_batch_fetch_size", "32");
 	    // bez show_sql, format_sql i use_sql_comments (punkt B3 audytu po Etapie 2): show_sql
 	    // pisał każde zapytanie prosto na System.out, z pominięciem Log4j; zapytania można
 	    // włączyć w log4j2.xml loggerem org.hibernate.SQL

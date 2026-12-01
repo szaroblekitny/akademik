@@ -27,11 +27,17 @@ import org.wojtekz.akademik.repo.StudentRepository;
  *
  */
 @Component
-@Scope("session")
+// Zakres żądania, a nie sesji (punkt C4 audytu po Etapie 2): bean nie ma stanu, który
+// trzeba pamiętać między żądaniami, a lista studentów ma być świeża przy każdym
+// wyświetleniu strony, liczona raz na żądanie
+@Scope("request")
 public class ZakwaterujBean implements Serializable {
 	private static final long serialVersionUID = 1L;
 	private static Logger logg = LogManager.getLogger();
-	
+
+	/** Lista dla tabeli na stronie głównej, wczytana przy pierwszym wywołaniu gettera. */
+	private transient List<Student> studenci;
+
 	private transient StudentRepository studentRepository;
 	private transient Messagesy komunikaty;
 	private transient Akademik akademik;
@@ -80,6 +86,15 @@ public class ZakwaterujBean implements Serializable {
 	 * @return wszyscy studenci w kolejności do wyświetlenia
 	 */
 	public List<Student> getStudenci() {
+		// JSF woła ten getter kilka razy przy jednym rysowaniu strony (punkt C4 audytu),
+		// a bean żyje jedno żądanie, więc lista idzie z bazy raz na wyświetlenie strony
+		if (studenci == null) {
+			studenci = wczytajStudentow();
+		}
+		return studenci;
+	}
+
+	private List<Student> wczytajStudentow() {
 		logg.debug("-----------> pobieram studentów do wyświetlenia");
 		// nowy komparator przy każdym wywołaniu (Collator nie jest bezpieczny wielowątkowo,
 		// a bean jest sesyjny); student bez pokoju (numer null) idzie na koniec
@@ -90,9 +105,9 @@ public class ZakwaterujBean implements Serializable {
 				.thenComparing(Student::getImie, napisy);
 
 		// findAll może zwrócić listę, której nie wolno zmieniać, więc sortujemy kopię
-		List<Student> studenci = new ArrayList<>(studentRepository.findAll());
-		studenci.sort(kolejnosc);
-		return studenci;
+		List<Student> wynik = new ArrayList<>(studentRepository.findAll());
+		wynik.sort(kolejnosc);
+		return wynik;
 	}
 
 	/** @return numer pokoju studenta albo {@code null}, gdy student nie ma pokoju */
@@ -117,6 +132,8 @@ public class ZakwaterujBean implements Serializable {
 	public void zakwateruj() {
 		logg.debug("------> zakwateruj w Beanie");
 		String meldunek = akademik.zakwaterujOdNowa();
+		// przydziały się zmieniły, więc lista wczytana wcześniej w tym żądaniu jest nieaktualna
+		studenci = null;
 		Severity poziom = "Kwaterowanie udane".equals(meldunek) ? FacesMessage.SEVERITY_INFO : FacesMessage.SEVERITY_ERROR;
 		komunikaty.addMessage(poziom, "Kwaterowanie", meldunek, null);
 	}
@@ -128,6 +145,7 @@ public class ZakwaterujBean implements Serializable {
 	public void oproznij() {
 		logg.debug("------> oproznij w Beanie");
 		akademik.oproznij();
+		studenci = null;
 		komunikaty.addMessage("Opróżnianie", "Akademik opróżniony");
 	}
 
