@@ -17,6 +17,13 @@ public enum Plec {
         this.code = code;
     }
 
+    /**
+     * Zamienia napis z bazy na wartość enumeracji.
+     *
+     * @param code napis z bazy: "Kobieta" albo "Mezczyzna"
+     * @return płeć odpowiadająca napisowi
+     * @throws IllegalArgumentException gdy napis nie jest żadnym ze znanych kodów
+     */
     public static Plec fromCode(String code) {
         if ( "Mezczyzna".equals(code) ) {
             return MEZCZYZNA;
@@ -24,7 +31,8 @@ public enum Plec {
         if ( "Kobieta".equals(code) ) {
             return KOBIETA;
         }
-        throw new UnsupportedOperationException("----->> Takiej pci brak");
+        // zły argument, a nie nieobsługiwana operacja (punkt C5 audytu po Etapie 2)
+        throw new IllegalArgumentException("Nieznana płeć: " + code);
     }
 
     public String getCode() {
