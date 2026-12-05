@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.core.Akademik;
 import org.wojtekz.akademik.core.PolskaKolejnosc;
+import org.wojtekz.akademik.core.WynikKwaterowania;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.StudentRepository;
 
@@ -126,16 +127,16 @@ public class ZakwaterujBean implements Serializable {
 	
 	/**
 	 * Wywołuje metodę {@link org.wojtekz.akademik.core.Akademik#zakwaterujOdNowa}
-	 * (opróżnienie i kwaterowanie w jednej transakcji) i wyświetla stosowny komunikat.
-	 * 
+	 * (opróżnienie i kwaterowanie w jednej transakcji) i wyświetla meldunek z wyniku:
+	 * jako informację, gdy każdy student dostał pokój, a jako błąd, gdy ktoś został bez pokoju.
 	 */
 	public void zakwateruj() {
 		logg.debug("------> zakwateruj w Beanie");
-		String meldunek = akademik.zakwaterujOdNowa();
+		WynikKwaterowania wynik = akademik.zakwaterujOdNowa();
 		// przydziały się zmieniły, więc lista wczytana wcześniej w tym żądaniu jest nieaktualna
 		studenci = null;
-		Severity poziom = "Kwaterowanie udane".equals(meldunek) ? FacesMessage.SEVERITY_INFO : FacesMessage.SEVERITY_ERROR;
-		komunikaty.addMessage(poziom, "Kwaterowanie", meldunek, null);
+		Severity poziom = wynik.udane() ? FacesMessage.SEVERITY_INFO : FacesMessage.SEVERITY_ERROR;
+		komunikaty.addMessage(poziom, "Kwaterowanie", wynik.komunikat(), null);
 	}
 
 	/**

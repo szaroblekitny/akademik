@@ -193,10 +193,11 @@ class AkademikTest {
 		Assertions.assertEquals(5, studentRepo.findAll().size());
 		
 		logg.trace("-----> pokoje i studenci w bazie");
-		String komunikat = akademik.zakwateruj();
+		WynikKwaterowania wynik = akademik.zakwateruj();
 		Assertions.assertNotEquals(studentRepo.findAll(), studenci);
-		Assertions.assertEquals("Bez miejsca zostało osób: 1 (kobiet: 0, mężczyzn: 1)", komunikat,
-				"Kwaterowanie nie powinno się udać");
+		Assertions.assertFalse(wynik.udane(), "Kwaterowanie nie powinno się udać");
+		Assertions.assertEquals(1, wynik.niezakwaterowani());
+		Assertions.assertEquals("Bez miejsca zostało osób: 1 (kobiet: 0, mężczyzn: 1)", wynik.komunikat());
 		
 		List<Pokoj> wszystkiePokBaza = pokojRepo.findAll();
 		long ileBaza = pokojRepo.count();
@@ -286,11 +287,12 @@ class AkademikTest {
 		gerwazy.setPlec(null);
 		studentRepo.saveAll(List.of(kowalski, gerwazy));
 
-		String meldunek = akademik.zakwateruj();
+		WynikKwaterowania wynik = akademik.zakwateruj();
 
-		Assertions.assertNotEquals("Kwaterowanie udane", meldunek, "Ktoś został bez pokoju, więc to nie jest sukces");
-		Assertions.assertTrue(meldunek.contains("Bez określonej płci: Gerwazy Kapuściński"),
-				"Meldunek powinien wskazać studenta bez płci, jest: " + meldunek);
+		Assertions.assertFalse(wynik.udane(), "Ktoś został bez pokoju, więc to nie jest sukces");
+		Assertions.assertEquals(1, wynik.niezakwaterowani(), "Student bez płci też liczy się jako bez pokoju");
+		Assertions.assertTrue(wynik.komunikat().contains("Bez określonej płci: Gerwazy Kapuściński"),
+				"Meldunek powinien wskazać studenta bez płci, jest: " + wynik.komunikat());
 		Assertions.assertNull(studentRepo.findById(2L).get().getPokoj());
 		Assertions.assertNotNull(studentRepo.findById(1L).get().getPokoj(), "Pozostali dostają pokoje jak zwykle");
 	}

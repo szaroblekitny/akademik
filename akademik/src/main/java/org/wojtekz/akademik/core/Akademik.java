@@ -102,8 +102,7 @@ public class Akademik {
 			
 			// import sam kasuje stare dane (krok 2.3)
 			daneService.importuj(dane);
-			String meldunek = zakwateruj();
-			podajStanAkademika(outputWriter, meldunek);
+			podajStanAkademika(outputWriter, zakwateruj().komunikat());
 			outputWriter.flush();
 			
 		} catch (NieprawidlowyPlikException npe) {
@@ -124,10 +123,10 @@ public class Akademik {
 	 * przydział się nie liczy; ci, dla których zabrakło miejsca, zachowują jednak stary pokój,
 	 * dlatego aplikacja woła {@link #zakwaterujOdNowa()}, które najpierw opróżnia akademik.
 	 *
-	 * @return {@value #UDANE} albo meldunek, ile osób zostało bez miejsca, i lista studentów
-	 *         bez określonej płci, jeśli tacy są
+	 * @return wynik z liczbą studentów bez pokoju i meldunkiem: {@value #UDANE} albo ile osób
+	 *         zostało bez miejsca, oraz lista studentów bez określonej płci, jeśli tacy są
 	 */
-	public String zakwateruj() {
+	public WynikKwaterowania zakwateruj() {
 		logg.info("------------------>>> KWATERUNEK <<<-------------------");
 
 		// pokoje w stałej kolejności: największe pierwsze, potem według numeru
@@ -136,7 +135,8 @@ public class Akademik {
 				.thenComparing(Pokoj::getNumerPokoju, PolskaKolejnosc.napisow()));
 		List<Student> kobiety = wedlugId(studentRepo.findByPlec(Plec.KOBIETA));
 		List<Student> mezczyzni = wedlugId(studentRepo.findByPlec(Plec.MEZCZYZNA));
-		logg.debug("----->>> pokoi {}, kobiet {}, mężczyzn {}", pokoje.size(), kobiety.size(), mezczyzni.size());
+		logg.info("----->>> pokoi {}, kobiet {}, mężczyzn {}", pokoje.size(), kobiety.size(), mezczyzni.size());
+		logg.debug("----->>> pokoje w kolejności algorytmu (numer/miejsca): {}", opis(pokoje));
 
 		boolean[] dlaKobiet = pokojeDlaKobiet(pokoje, kobiety.size(), mezczyzni.size());
 		List<Pokoj> pokojeKobiet = new ArrayList<>();
@@ -153,8 +153,13 @@ public class Akademik {
 				.thenComparing(Pokoj::getNumerPokoju, PolskaKolejnosc.napisow());
 		pokojeKobiet.sort(najmniejszePierwsze);
 		pokojeMezczyzn.sort(najmniejszePierwsze);
+		logg.debug("----->>> pokoje dla kobiet: {}; dla mężczyzn: {}", opis(pokojeKobiet), opis(pokojeMezczyzn));
+
+		logg.debug("----->>> kwaterowanie kobiet, ID {}", kobiety.stream().map(Student::getId).toList());
 		int bezMiejscaKobiet = zakwaterujGrupe(pokojeKobiet, kobiety);
+		logg.debug("----->>> kwaterowanie mężczyzn, ID {}", mezczyzni.stream().map(Student::getId).toList());
 		int bezMiejscaMezczyzn = zakwaterujGrupe(pokojeMezczyzn, mezczyzni);
+		logg.debug("----->>> bez miejsca: kobiet {}, mężczyzn {}", bezMiejscaKobiet, bezMiejscaMezczyzn);
 
 		String meldunek;
 		if (bezMiejscaKobiet + bezMiejscaMezczyzn == 0) {
@@ -180,7 +185,8 @@ public class Akademik {
 			String brak = "Bez określonej płci: " + kto;
 			meldunek = UDANE.equals(meldunek) ? brak : meldunek + ". " + brak;
 		}
-		return meldunek;
+		int niezakwaterowani = bezMiejscaKobiet + bezMiejscaMezczyzn + bezPlci.size();
+		return new WynikKwaterowania(niezakwaterowani == 0, niezakwaterowani, meldunek);
 	}
 
 	/**
@@ -208,8 +214,9 @@ public class Akademik {
 	 *
 	 * <h4>2. Wybór sumy</h4>
 	 * Dla każdej osiągalnej sumy kobiet w pokojach jest {@code min(kobiet, suma)}, a mężczyzn
-	 * {@code min(mezczyzn, razem − suma)}. Wybieramy sumę, przy której razem jest ich najwięcej. Przy remisie wygrywa suma, przy której mniej osób bez miejsca ma mniej
-	 * liczna grupa (bez miejsca zostaje więc ktoś z liczniejszej), a przy dalszym remisie
+	 * {@code min(mezczyzn, razem − suma)}. Wybieramy sumę, przy której razem jest ich najwięcej.
+	 * Przy remisie wygrywa suma, przy której mniej osób bez miejsca ma mniej liczna grupa
+	 * (bez miejsca zostaje więc ktoś z liczniejszej), a przy dalszym remisie
 	 * suma najmniejsza, bo pętla idzie rosnąco i zamienia wybór tylko na lepszy. Gdy wszyscy
 	 * się mieszczą, wychodzi najmniejsza suma nie mniejsza niż liczba kobiet, więc mężczyznom
 	 * zostaje jak najwięcej miejsc.
@@ -267,6 +274,15 @@ public class Akademik {
 				}
 			}
 		}
+		if (logg.isDebugEnabled()) {
+			List<Integer> osiagalne = new ArrayList<>();
+			for (int suma = 0; suma <= razem; suma++) {
+				if (skad[suma] != NIEOSIAGALNA) {
+					osiagalne.add(suma);
+				}
+			}
+			logg.debug("----->>> osiągalne sumy miejsc ({} z {}): {}", osiagalne.size(), razem + 1, osiagalne);
+		}
 
 		// najwięcej zakwaterowanych; przy remisie mniej osób bez miejsca w mniej licznej
 		// grupie; przy dalszym remisie mniejsza suma (pierwsza znaleziona)
@@ -294,11 +310,14 @@ public class Akademik {
 				najmniejBezMiejscaWMniejszej = bezMiejscaWMniejszej;
 			}
 		}
-		logg.debug("----->>> suma miejsc dla kobiet {} z {}", najlepszaSuma, razem);
+		logg.debug("----->>> suma miejsc dla kobiet {} z {}: zakwaterowanych {} z {}, bez miejsca w mniej licznej grupie {}",
+				najlepszaSuma, razem, najwiecejZakwaterowanych, kobiet + mezczyzn, najmniejBezMiejscaWMniejszej);
 
 		// odtworzenie zestawu: idziemy wstecz po pokojach, które złożyły sumę
 		boolean[] dlaKobiet = new boolean[pokoje.size()];
 		for (int suma = najlepszaSuma; suma > 0; suma -= pokoje.get(skad[suma]).getLiczbaMiejsc()) {
+			logg.debug("----->>> odtworzenie: suma {} złożona przez pokój {} ({} miejsc)", suma,
+					pokoje.get(skad[suma]).getNumerPokoju(), pokoje.get(skad[suma]).getLiczbaMiejsc());
 			dlaKobiet[skad[suma]] = true;
 		}
 		return dlaKobiet;
@@ -314,13 +333,29 @@ public class Akademik {
 	private int zakwaterujGrupe(List<Pokoj> pokoje, List<Student> studenci) {
 		int nastepny = 0;
 		for (Pokoj pokoj : pokoje) {
+			int pierwszy = nastepny;
 			for (int miejsce = 0; miejsce < pokoj.getLiczbaMiejsc() && nastepny < studenci.size(); miejsce++) {
 				Student student = studenci.get(nastepny++);
 				pokoj.zakwateruj(student);
 				studentRepo.save(student);
 			}
+			// w logu same ID: imiona i nazwiska to dane osobowe
+			List<Student> mieszkancy = studenci.subList(pierwszy, nastepny);
+			logg.debug("----->>> pokój {} ({} miejsc): ID studentów {}", pokoj.getNumerPokoju(),
+					pokoj.getLiczbaMiejsc(), mieszkancy.stream().map(Student::getId).toList());
+		}
+		if (nastepny < studenci.size()) {
+			logg.debug("----->>> bez miejsca, ID studentów {}",
+					studenci.subList(nastepny, studenci.size()).stream().map(Student::getId).toList());
 		}
 		return studenci.size() - nastepny;
+	}
+
+	/** @return pokoje do logu, np. „103/4, 102/3” (numer/liczba miejsc) */
+	private static String opis(List<Pokoj> pokoje) {
+		return String.join(", ", pokoje.stream()
+				.map(pokoj -> pokoj.getNumerPokoju() + "/" + pokoj.getLiczbaMiejsc())
+				.toList());
 	}
 
 	/** @return kopia listy posortowana według ID */
@@ -338,10 +373,10 @@ public class Akademik {
 	 * np. z {@code ZakwaterujBean}. Wywołania {@link #oproznij()} i {@link #zakwateruj()}
 	 * wewnątrz tej metody omijają proxy, ale wykonują się już w otwartej transakcji.
 	 *
-	 * @return meldunek z {@link #zakwateruj()}
+	 * @return wynik z {@link #zakwateruj()}
 	 */
 	@Transactional
-	public String zakwaterujOdNowa() {
+	public WynikKwaterowania zakwaterujOdNowa() {
 		oproznij();
 		return zakwateruj();
 	}

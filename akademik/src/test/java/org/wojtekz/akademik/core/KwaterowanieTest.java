@@ -97,15 +97,15 @@ class KwaterowanieTest {
 	}
 
 	/**
-	 * Krok 3.2: gdy miejsc brakuje, bez pokoju zostaje jak najmniej osób, bez względu na płeć
-	 * (decyzja użytkownika, 5.12.2026). Jeden pokój 2-osobowy, jedna kobieta i dwóch mężczyzn:
-	 * pokój dostają mężczyźni, a meldunek mówi, ile osób zostało bez miejsca.
+	 * Gdy miejsc brakuje, bez pokoju zostaje jak najmniej osób, bez względu na płeć. Jeden pokój
+	 * 2-osobowy, jedna kobieta i dwóch mężczyzn: pokój dostają mężczyźni, a wynik mówi, ile osób
+	 * zostało bez miejsca.
 	 */
 	@Test
 	void testJakNajmniejOsobBezMiejsca() {
 		zapiszDane(new Przypadek("brak miejsc", List.of(2), 1, 2));
 
-		String meldunek = akademik.zakwateruj();
+		WynikKwaterowania wynik = akademik.zakwateruj();
 
 		List<Student> studenci = studentRepo.findAll();
 		long kobietWPokojach = studenci.stream()
@@ -115,7 +115,10 @@ class KwaterowanieTest {
 		Assertions.assertAll(
 				() -> Assertions.assertEquals(2, mezczyznWPokojach, "----> mężczyzn w pokojach"),
 				() -> Assertions.assertEquals(0, kobietWPokojach, "----> kobiet w pokojach"),
-				() -> Assertions.assertEquals("Bez miejsca zostało osób: 1 (kobiet: 1, mężczyzn: 0)", meldunek));
+				() -> Assertions.assertFalse(wynik.udane(), "----> nie wszyscy mają pokój"),
+				() -> Assertions.assertEquals(1, wynik.niezakwaterowani(), "----> bez pokoju"),
+				() -> Assertions.assertEquals("Bez miejsca zostało osób: 1 (kobiet: 1, mężczyzn: 0)",
+						wynik.komunikat()));
 	}
 
 	@BeforeEach
@@ -130,11 +133,13 @@ class KwaterowanieTest {
 	void testWszyscySieMieszcza(Przypadek przypadek) {
 		zapiszDane(przypadek);
 
-		String meldunek = akademik.zakwateruj();
+		WynikKwaterowania wynik = akademik.zakwateruj();
 
 		// stan czytany na nowo z bazy: liczy się to, co algorytm zapisał
 		List<Executable> sprawdzenia = new ArrayList<>();
-		sprawdzenia.add(() -> Assertions.assertEquals("Kwaterowanie udane", meldunek));
+		sprawdzenia.add(() -> Assertions.assertTrue(wynik.udane(), "----> " + wynik.komunikat()));
+		sprawdzenia.add(() -> Assertions.assertEquals(0, wynik.niezakwaterowani(), "----> bez pokoju"));
+		sprawdzenia.add(() -> Assertions.assertEquals("Kwaterowanie udane", wynik.komunikat()));
 		for (Student student : studentRepo.findAll()) {
 			sprawdzenia.add(() -> Assertions.assertNotNull(student.getPokoj(),
 					"----> bez pokoju: " + student.getImie()));

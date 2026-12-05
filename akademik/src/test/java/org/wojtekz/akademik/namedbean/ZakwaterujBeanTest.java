@@ -5,6 +5,8 @@ import static org.mockito.Mockito.mock;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.faces.application.FacesMessage;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.AfterEach;
@@ -175,6 +177,31 @@ class ZakwaterujBeanTest {
 
 		Assertions.assertTrue(zakwaterujBean.getStudenci().stream().anyMatch(student -> student.getPokoj() != null),
 				"----> po kwaterowaniu lista powinna pokazać przydziały");
+	}
+
+	/** Wszyscy mają pokój (dane testowe: 9 miejsc na 6 osób): komunikat informacyjny. */
+	@Test
+	void testKomunikatuUdanegoKwaterowania() {
+		zakwaterujBean.zakwateruj();
+
+		Mockito.verify(komunikaty).addMessage(Mockito.eq(FacesMessage.SEVERITY_INFO), Mockito.eq("Kwaterowanie"),
+				Mockito.eq("Kwaterowanie udane"), Mockito.isNull());
+	}
+
+	/**
+	 * Ktoś został bez pokoju (czterech dodatkowych mężczyzn: 10 osób na 9 miejsc): komunikat
+	 * jest błędem, żeby użytkownik go nie przeoczył.
+	 */
+	@Test
+	void testKomunikatuNieudanegoKwaterowania() {
+		for (long id = 101; id <= 104; id++) {
+			studentRepo.save(student(id, "Dodatkowy", "Student" + id, null));
+		}
+
+		zakwaterujBean.zakwateruj();
+
+		Mockito.verify(komunikaty).addMessage(Mockito.eq(FacesMessage.SEVERITY_ERROR), Mockito.eq("Kwaterowanie"),
+				Mockito.startsWith("Bez miejsca zostało osób: 1"), Mockito.isNull());
 	}
 
 	private static Pokoj pokoj(long id, String numer) {

@@ -252,6 +252,7 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 **3.2 Nowy algorytm.** Propozycja prostej heurystyki: dla każdej płci policz liczbę osób, a potem przydzielaj pokoje tak, żeby suma miejsc była jak najbliższa potrzebom (najpierw grupa liczniejsza, największe pokoje najpierw). Jeśli się nie zmieszczą, komunikat poda, ilu osób zabrakło.
 
 - *Wynik (5.12.2026):* zamiast heurystyki algorytm dokładny (programowanie dynamiczne po sumach miejsc, problem sumy podzbioru), bo heurystyka zawodzi np. dla pokoi 5, 4, 3, 3 oraz 7 kobiet i 7 mężczyzn. Decyzje użytkownika: gdy miejsc brakuje, bez miejsca zostaje jak najmniej osób bez względu na płeć (przy remisie osoba z liczniejszej grupy); w obrębie grupy najpierw najmniejsze pokoje. Meldunek: „Kwaterowanie udane” albo „Bez miejsca zostało osób: N (kobiet: a, mężczyzn: b)”. Opis algorytmu w Javadoc klasy `Akademik`. Trzy starsze testy z konkretnymi przydziałami (`testKwaterowania`, `testPlciowy`, `RaportServiceTest.testRaportuPoKwaterowaniu`) sprawdzone repliką algorytmu i dostosowane. Przy okazji zasady dla kodu: Javadoc bez historii (kroki, audyt, decyzje), zmienne bez jednoliterowych nazw.
+- *C1 (5.12.2026):* `zakwateruj()` i `zakwaterujOdNowa()` zwracają `record WynikKwaterowania(boolean udane, int niezakwaterowani, String komunikat)`; do niezakwaterowanych liczą się też studenci bez płci. `ZakwaterujBean` dobiera poziom komunikatu po `udane()` zamiast porównywać napis; pilnują tego dwa testy w `ZakwaterujBeanTest` (INFO i ERROR). Do tego logi DEBUG w każdym kroku algorytmu (same numery pokoi i ID studentów).
 
 - *Nowość (Java 8+):* strumienie (`stream()`, `filter`, `sorted`, `collect`) i `Comparator.comparingInt(Pokoj::getLiczbaMiejsc).reversed()` zamiast ręcznych pętli z iteratorami.
 - *Nowość (Java 16/21):* zamiast zwracać tekst „Kwaterowanie udane” i porównywać go w `ZakwaterujBean`, zwrócimy `record WynikKwaterowania(boolean udane, int niezakwaterowani, String komunikat)`. Porównywanie napisów jest kruche: literówka psuje logikę bez błędu kompilacji. Ten sam wniosek ma punkt C1 audytu po Etapie 2 (`AUDYT-ETAP2.md`, 15.11.2026).
@@ -374,7 +375,7 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 2.6 | Testy importu, eksportu i raportu |  | zrobione (przegląd JaCoCo, 6 testów charakteryzujących, zasada obsługi błędów; 75/75) | e198a07 |
 | 2.7 | Sortowanie strony głównej | #16 | zrobione (TDD: czerwona 1 porażka, zielona 76/76) | d61c690 |
 | 3.1 | Test słabości algorytmu |  | zrobione (6 przypadków, 3 niezaliczone; do 3.2 `@Disabled`) | 8b10397 |
-| 3.2 | Nowy algorytm kwaterowania |  | w toku: algorytm zrobiony (TDD: czerwona 6 porażek na 105, zielona 105/105); zostały C1 i C2 | |
+| 3.2 | Nowy algorytm kwaterowania |  | w toku: algorytm zrobiony (TDD: czerwona 6 porażek na 105, zielona 105/105); `WynikKwaterowania` (C1; czerwona 3 porażki na 107, zielona 107/107); zostało C2 | 7dc83ae (algorytm) |
 | 3.3 | ID z sekwencji | #3 | do zrobienia | |
 | 3.4 | Walidacja danych |  | do zrobienia | |
 | 3.5 | Dodawanie, edycja, kasowanie rekordów | #12 | do zrobienia | |
