@@ -261,6 +261,12 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 
 **3.3 ID z sekwencji bazy (P8).** `@Id @GeneratedValue(strategy = GenerationType.SEQUENCE)` w encjach i usunięcie `findLastId()`.
 
+- *Podział (5.12.2026):* krok zebrał kilka dopisków, które zmieniają różne rzeczy (zapis rekordów, schemat, dane w bazie, wydajność), więc robimy go w czterech częściach, każda z własnym cyklem TDD i commitem. Gdy coś się zepsuje, łatwiej wtedy wskazać przyczynę.
+  - *3.3a ID z sekwencji (P8, #3):* `@GeneratedValue(strategy = SEQUENCE)` z `@SequenceGenerator` w `Pokoj` i `Student`, osobna sekwencja dla każdej tabeli, `allocationSize = 1` (domyślne 50 rezerwuje numery paczkami, co przy naszym ruchu daje tylko dziury w numeracji po restarcie). Pole `id` zostaje typu `long`: Spring Data uznaje encję z `id = 0` za nową. Znikają `findLastId()` z obu repozytoriów, ich użycie w `StudentBean` i `PokojBean` oraz ręczne numerowanie w `DaneService.importuj`. W `src/main/sql` skrypt przejścia dla bazy w Tomcacie (sekwencje od `MAX(id) + 1`) i poprawione skrypty `create_*.sql`. Testy przestają ustawiać ID (około 50 wywołań `setId`) i biorą je z zapisanych obiektów, bo sekwencja nie wraca do 1 po `deleteAll()`, a Hibernate 6.6 może odrzucić zapis encji z ręcznie nadanym ID, którego nie ma w bazie (do sprawdzenia w czerwonej fazie). Czerwona faza: testy repozytoriów zapisują dwa nowe obiekty bez `setId` i oczekują dwóch rekordów o różnych ID.
+  - *3.3b Ograniczenia w bazie:* punkt *Ograniczenia w bazie* niżej, czyli `NOT NULL` na `student.imie`, `student.nazwisko` i `student.plec`, `UNIQUE` na `pokoj.numer_pokoju`, `CHECK (liczba_miejsc >= 1)` i jedna długość imienia i nazwiska. Ograniczenia zapisane w adnotacjach encji, żeby baza testowa (HSQLDB, schemat z encji) miała je tak samo jak PostgreSQL.
+  - *3.3c Kody płci K i M:* punkt *Krótkie kody płci* niżej, razem z przepisaniem istniejących wierszy.
+  - *3.3d LAZY zamiast EAGER:* punkt *Pobieranie powiązań* niżej. Do rozważenia: najpierw sprawdzimy, które strony czytają powiązania po zamknięciu transakcji, i dopiero wtedy zdecydujemy, czy zmiana się opłaca.
+
 - *Dlaczego:* dwóch użytkowników naraz może odczytać ten sam ostatni ID i obaj zapiszą `ID + 1`. Sekwencja w bazie wydaje numery atomowo.
 - *Uwaga:* od kroku 2.1a pliki XML z importu nie zawierają ID (format `akademik.xsd` ich nie dopuszcza), więc import zawsze nadaje nowe. Dziś robi to `DaneService.importuj` (od 1, po skasowaniu starych danych); po tym kroku zrobi to sekwencja.
 - *Issues:* [#3](https://github.com/szaroblekitny/akademik/issues/3) (closes). Po tym kroku ID w plikach wejściowych nie są już potrzebne do niczego. Issue chce, żeby program nadawał je sam, więc to przemawia za nadawaniem nowych.
@@ -376,8 +382,11 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 2.6 | Testy importu, eksportu i raportu |  | zrobione (przegląd JaCoCo, 6 testów charakteryzujących, zasada obsługi błędów; 75/75) | e198a07 |
 | 2.7 | Sortowanie strony głównej | #16 | zrobione (TDD: czerwona 1 porażka, zielona 76/76) | d61c690 |
 | 3.1 | Test słabości algorytmu |  | zrobione (6 przypadków, 3 niezaliczone; do 3.2 `@Disabled`) | 8b10397 |
-| 3.2 | Nowy algorytm kwaterowania |  | zrobione: algorytm (TDD: czerwona 6 porażek na 105, zielona 105/105); `WynikKwaterowania` (C1; czerwona 3 porażki na 107, zielona 107/107); C2 (2 testy mniej, 105/105) | 7dc83ae (algorytm), 3ea2894 (C1) |
-| 3.3 | ID z sekwencji | #3 | do zrobienia | |
+| 3.2 | Nowy algorytm kwaterowania |  | zrobione: algorytm (TDD: czerwona 6 porażek na 105, zielona 105/105); `WynikKwaterowania` (C1; czerwona 3 porażki na 107, zielona 107/107); C2 (2 testy mniej, 105/105; sprawdzone w Tomcacie) | 7dc83ae (algorytm), 3ea2894 (C1), cc5e8e9 (C2) |
+| 3.3a | ID z sekwencji | #3 | do zrobienia | |
+| 3.3b | Ograniczenia w bazie |  | do zrobienia | |
+| 3.3c | Kody płci K i M |  | do zrobienia | |
+| 3.3d | LAZY zamiast EAGER (do rozważenia) |  | do zrobienia | |
 | 3.4 | Walidacja danych |  | do zrobienia | |
 | 3.5 | Dodawanie, edycja, kasowanie rekordów | #12 | do zrobienia | |
 | 3.6 | Generator danych (opcjonalny) | #21 | do zrobienia | |
