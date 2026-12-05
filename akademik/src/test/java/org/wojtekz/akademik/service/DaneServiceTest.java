@@ -259,12 +259,12 @@ class DaneServiceTest {
 
 	/** Pokoje jako napisy "numer/miejsca", żeby porównać listy jednym assertEquals. */
 	private static List<String> opisPokoi(DaneZPliku dane) {
-		return dane.pokoje().stream().map(p -> p.getNumerPokoju() + "/" + p.getLiczbaMiejsc()).toList();
+		return dane.pokoje().stream().map(pokoj -> pokoj.getNumerPokoju() + "/" + pokoj.getLiczbaMiejsc()).toList();
 	}
 
 	/** Studenci jako napisy "imię nazwisko płeć". */
 	private static List<String> opisStudentow(DaneZPliku dane) {
-		return dane.studenci().stream().map(s -> s.getImie() + " " + s.getNazwisko() + " " + s.getPlec()).toList();
+		return dane.studenci().stream().map(student -> student.getImie() + " " + student.getNazwisko() + " " + student.getPlec()).toList();
 	}
 
 	/** Student bez płci, jak Gerwazy z błędu zgłoszonego 11.11.2026. */

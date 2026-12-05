@@ -178,8 +178,10 @@ class AkademikTest {
 	 * a nie z klasy {@link org.wojtekz.akademik.util.DaneTestowe}.
 	 * 
 	 * Testuje zapis pokoi i studentów do bazy, wykonuje metodę zakwateruj(),
-	 * sprawdza spójność danych i czy kwaterowanie jest udane: nie powinno być,
-	 * bo mamy za dużo mężczyzn - kobieta zajmuje 1 pokój, a mężczyzn jest czterech.
+	 * sprawdza spójność danych i czy kwaterowanie jest udane: nie powinno być.
+	 * Pokoje mają 2 i 3 miejsca, czyli 5 miejsc na 5 osób, ale kobieta jest jedna i nie ma
+	 * pokoju 1-osobowego, więc ktoś zostaje bez miejsca. Przy remisie (kobieta albo jeden
+	 * z czterech mężczyzn) bez miejsca zostaje osoba z liczniejszej grupy (krok 3.2).
 	 */
 	@Test
 	void testKwaterowania() {
@@ -193,7 +195,8 @@ class AkademikTest {
 		logg.trace("-----> pokoje i studenci w bazie");
 		String komunikat = akademik.zakwateruj();
 		Assertions.assertNotEquals(studentRepo.findAll(), studenci);
-		Assertions.assertEquals("Brakuje pokoi dla mężczyzn", komunikat, "Kwaterowanie nie powinno się udać");
+		Assertions.assertEquals("Bez miejsca zostało osób: 1 (kobiet: 0, mężczyzn: 1)", komunikat,
+				"Kwaterowanie nie powinno się udać");
 		
 		List<Pokoj> wszystkiePokBaza = pokojRepo.findAll();
 		long ileBaza = pokojRepo.count();
@@ -337,7 +340,7 @@ class AkademikTest {
 			logg.trace("--------+> mieszkańcy pok. 103");
 			wyswietlMieszkancow(mieszkancy);
 		}
-		
+
 		Assertions.assertEquals("Ignacy", mieszkancy.get(0).getImie(), "Oczekuję Ignacego w pok. 3");
 	}
 	

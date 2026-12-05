@@ -72,11 +72,18 @@ class RaportServiceTest {
 
 		Assertions.assertEquals(List.of("101", "102", "103", "104"),
 				raport.pokoje().stream().map(PokojRaportu::numer).toList());
+		// algorytm z kroku 3.2: obie kobiety w pokoju 102 (2 miejsca); mężczyźni w pozostałych,
+		// najpierw najmniejsze (101, 103, potem 104 z jednym mieszkańcem)
 		PokojRaportu pokoj102 = raport.pokoje().get(1);
-		Assertions.assertEquals(List.of(new StudentRaportu("Janina", "Kaptur", Plec.KOBIETA)), pokoj102.mieszkancy());
-		Assertions.assertEquals(1, pokoj102.wolne(), "Mężczyźni nie mieszkają z kobietami, więc jedno miejsce zostaje");
-		Assertions.assertEquals(List.of("Kapucyn", "Kowal", "Kowalski"),
+		Assertions.assertEquals(List.of(new StudentRaportu("Janina", "Kaptur", Plec.KOBIETA),
+				new StudentRaportu("Joanna", "Kowalska", Plec.KOBIETA)), pokoj102.mieszkancy());
+		Assertions.assertEquals(0, pokoj102.wolne());
+		Assertions.assertEquals(List.of("Kowalski"),
+				raport.pokoje().get(0).mieszkancy().stream().map(StudentRaportu::nazwisko).toList());
+		Assertions.assertEquals(List.of("Kapucyn", "Kowal", "Kulka"),
 				raport.pokoje().get(2).mieszkancy().stream().map(StudentRaportu::nazwisko).toList());
+		Assertions.assertEquals(List.of("Kaleta"),
+				raport.pokoje().get(3).mieszkancy().stream().map(StudentRaportu::nazwisko).toList());
 		Assertions.assertTrue(raport.niezakwaterowani().isEmpty());
 		Assertions.assertEquals(4, raport.pokoi());
 		Assertions.assertEquals(10, raport.miejsc());

@@ -7,7 +7,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -21,10 +21,10 @@ import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
 
 /**
- * Krok 3.1 planu: przypadki, w których miejsc wystarcza dla wszystkich, a obecny algorytm
- * {@link Akademik#zakwateruj()} części studentów nie kwateruje. Algorytm bierze pokoje
- * w kolejności z bazy: najpierw kwateruje kobiety, potem mężczyzn w kolejnych pokojach,
- * więc wynik zależy od kolejności pokoi.
+ * Kroki 3.1 i 3.2 planu: przypadki, w których miejsc wystarcza dla wszystkich, a algorytm
+ * sprzed kroku 3.2 części studentów nie kwaterował. Brał pokoje w kolejności z bazy: najpierw
+ * kwaterował kobiety, potem mężczyzn w kolejnych pokojach, więc wynik zależał od kolejności
+ * pokoi. Przypadki z dopiskiem „(padał)” nie przechodziły przy starym algorytmie.
  * <p>
  * Każdy przypadek podaje pojemności pokoi w kolejności ID (pokoje dostają ID 1, 2, 3...,
  * a {@code findAll()} bez {@code ORDER BY} zwraca je w HSQLDB w praktyce według ID).
@@ -32,9 +32,6 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * jest przepełniony i nie mieszkają w nim razem kobiety i mężczyźni.
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
-// 5.12.2026: bez tej adnotacji 6 przypadków, 3 niezaliczone (sprawdzone); wyłączone, żeby
-// budowanie zostało zielone. Usunięcie adnotacji to faza czerwona kroku 3.2.
-@Disabled("czeka na nowy algorytm, krok 3.2")
 class KwaterowanieTest {
 
 	/**
@@ -72,16 +69,16 @@ class KwaterowanieTest {
 	}
 
 	/**
-	 * Przypadki z kroku 3.1. Przy obecnym algorytmie trzy z dopiskiem „(pada)” w opisie
-	 * nie przechodzą (sprawdzone symulacją: przykład 2 pada w 730 z 6930 różnych kolejności
-	 * pokoi); pozostałe przechodzą i pilnują, żeby nowy algorytm nie zepsuł tego, co działa.
+	 * Przypadki z kroków 3.1 i 3.2. Przy starym algorytmie te z dopiskiem „(padał)” w opisie
+	 * nie przechodziły (sprawdzone symulacją: przykład 2 padał w 730 z 6930 różnych kolejności
+	 * pokoi); pozostałe przechodziły i pilnują, żeby nowy algorytm nie zepsuł tego, co działało.
 	 *
 	 * @return przypadki testu
 	 */
 	static Stream<Przypadek> przypadki() {
 		return Stream.of(
 				// przykład 1: kobieta zajmuje duży pokój, trzech mężczyzn zostaje bez miejsca
-				new Przypadek("przykład 1, duży pokój pierwszy (pada)", List.of(4, 1), 1, 4),
+				new Przypadek("przykład 1, duży pokój pierwszy (padał)", List.of(4, 1), 1, 4),
 				new Przypadek("przykład 1, mały pokój pierwszy", List.of(1, 4), 1, 4),
 				// przykład 2 (dane użytkownika, 24.11.2026): 20 miejsc na 19 osób
 				new Przypadek("przykład 2, kolejność z planu",
@@ -89,10 +86,36 @@ class KwaterowanieTest {
 				new Przypadek("przykład 2, jedynki pierwsze",
 						List.of(1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3), 9, 10),
 				// dziewiąta kobieta zajmuje sama pokój 3-osobowy, dla mężczyzn brakuje miejsca
-				new Przypadek("przykład 2, dwójki, potem trójka (pada)",
+				new Przypadek("przykład 2, dwójki, potem trójka (padał)",
 						List.of(2, 2, 2, 2, 3, 2, 3, 1, 1, 1, 1), 9, 10),
-				new Przypadek("przykład 2, jedynki, dwójki, trójka (pada)",
-						List.of(1, 1, 1, 1, 2, 2, 3, 2, 2, 2, 3), 9, 10));
+				new Przypadek("przykład 2, jedynki, dwójki, trójka (padał)",
+						List.of(1, 1, 1, 1, 2, 2, 3, 2, 2, 2, 3), 9, 10),
+				// krok 3.2: tu zawodzi też heurystyka „liczniejsza grupa i największe pokoje
+				// pierwsze” (5 + 4 dla jednej grupy, 3 + 3 = 6 miejsc na 7 osób);
+				// mieszczą się wszyscy przy podziale 4 + 3 i 5 + 3
+				new Przypadek("przykład 3, heurystyka zawodzi (padał)", List.of(5, 4, 3, 3), 7, 7));
+	}
+
+	/**
+	 * Krok 3.2: gdy miejsc brakuje, bez pokoju zostaje jak najmniej osób, bez względu na płeć
+	 * (decyzja użytkownika, 5.12.2026). Jeden pokój 2-osobowy, jedna kobieta i dwóch mężczyzn:
+	 * pokój dostają mężczyźni, a meldunek mówi, ile osób zostało bez miejsca.
+	 */
+	@Test
+	void testJakNajmniejOsobBezMiejsca() {
+		zapiszDane(new Przypadek("brak miejsc", List.of(2), 1, 2));
+
+		String meldunek = akademik.zakwateruj();
+
+		List<Student> studenci = studentRepo.findAll();
+		long kobietWPokojach = studenci.stream()
+				.filter(student -> student.getPlec() == Plec.KOBIETA && student.getPokoj() != null).count();
+		long mezczyznWPokojach = studenci.stream()
+				.filter(student -> student.getPlec() == Plec.MEZCZYZNA && student.getPokoj() != null).count();
+		Assertions.assertAll(
+				() -> Assertions.assertEquals(2, mezczyznWPokojach, "----> mężczyzn w pokojach"),
+				() -> Assertions.assertEquals(0, kobietWPokojach, "----> kobiet w pokojach"),
+				() -> Assertions.assertEquals("Bez miejsca zostało osób: 1 (kobiet: 1, mężczyzn: 0)", meldunek));
 	}
 
 	@BeforeEach

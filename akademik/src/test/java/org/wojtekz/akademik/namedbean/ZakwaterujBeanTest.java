@@ -168,12 +168,12 @@ class ZakwaterujBeanTest {
 	 */
 	@Test
 	void testSwiezejListyPoKwaterowaniu() {
-		Assertions.assertTrue(zakwaterujBean.getStudenci().stream().allMatch(s -> s.getPokoj() == null),
+		Assertions.assertTrue(zakwaterujBean.getStudenci().stream().allMatch(student -> student.getPokoj() == null),
 				"----> przed kwaterowaniem nikt nie powinien mieć pokoju");
 
 		zakwaterujBean.zakwateruj();
 
-		Assertions.assertTrue(zakwaterujBean.getStudenci().stream().anyMatch(s -> s.getPokoj() != null),
+		Assertions.assertTrue(zakwaterujBean.getStudenci().stream().anyMatch(student -> student.getPokoj() != null),
 				"----> po kwaterowaniu lista powinna pokazać przydziały");
 	}
 

@@ -251,6 +251,8 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 
 **3.2 Nowy algorytm.** Propozycja prostej heurystyki: dla każdej płci policz liczbę osób, a potem przydzielaj pokoje tak, żeby suma miejsc była jak najbliższa potrzebom (najpierw grupa liczniejsza, największe pokoje najpierw). Jeśli się nie zmieszczą, komunikat poda, ilu osób zabrakło.
 
+- *Wynik (5.12.2026):* zamiast heurystyki algorytm dokładny (programowanie dynamiczne po sumach miejsc, problem sumy podzbioru), bo heurystyka zawodzi np. dla pokoi 5, 4, 3, 3 oraz 7 kobiet i 7 mężczyzn. Decyzje użytkownika: gdy miejsc brakuje, bez miejsca zostaje jak najmniej osób bez względu na płeć (przy remisie osoba z liczniejszej grupy); w obrębie grupy najpierw najmniejsze pokoje. Meldunek: „Kwaterowanie udane” albo „Bez miejsca zostało osób: N (kobiet: a, mężczyzn: b)”. Opis algorytmu w Javadoc klasy `Akademik`. Trzy starsze testy z konkretnymi przydziałami (`testKwaterowania`, `testPlciowy`, `RaportServiceTest.testRaportuPoKwaterowaniu`) sprawdzone repliką algorytmu i dostosowane. Przy okazji zasady dla kodu: Javadoc bez historii (kroki, audyt, decyzje), zmienne bez jednoliterowych nazw.
+
 - *Nowość (Java 8+):* strumienie (`stream()`, `filter`, `sorted`, `collect`) i `Comparator.comparingInt(Pokoj::getLiczbaMiejsc).reversed()` zamiast ręcznych pętli z iteratorami.
 - *Nowość (Java 16/21):* zamiast zwracać tekst „Kwaterowanie udane” i porównywać go w `ZakwaterujBean`, zwrócimy `record WynikKwaterowania(boolean udane, int niezakwaterowani, String komunikat)`. Porównywanie napisów jest kruche: literówka psuje logikę bez błędu kompilacji. Ten sam wniosek ma punkt C1 audytu po Etapie 2 (`AUDYT-ETAP2.md`, 15.11.2026).
 - *Pozostałości wersji z wiersza poleceń (punkt C2 audytu po Etapie 2, 15.11.2026):* `Akademik.akademik()` i `Akademik.podajStanAkademika()` używa już tylko `AkademikTest`, a `akademik()` łapie `Exception` i tylko loguje, wbrew zasadzie z kroku 2.6. Skoro ten krok przepisuje `Akademik`, usuniemy je razem z ich testami albo zastąpimy raportem z kroku 2.4. Te testy zapisują pliki w katalogu roboczym; jeśli któryś zostanie, dostanie `@TempDir` (punkt C5 audytu, 5.12.2026).
@@ -292,7 +294,7 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 
 **3.8 Przegląd dokumentacji Javadoc (dopisane 5.12.2026).** Użytkownik przejrzał wygenerowaną dokumentację i widzi w niej sporo niejasności do doprecyzowania.
 
-- *Zakres:* opisy klas i metod w `src/main/java` (także `package-info.java`): czy mówią, co metoda robi i po co, a nie tylko powtarzają jej nazwę; czy `@param`, `@return` i `@throws` zgadzają się z kodem; czy nie zostały opisy nieaktualne po zmianach z Etapów 1–3 (np. javadoc `StudentBean.onRowEdit` wspomina `p:cellEditor`); literówki i brakujące polskie znaki (np. „właściwosci”, „podaczas”, „wyswietlająca”); jednolity zapis autora (`Wojciech Zaręba` i `Wojtek Zaręba`).
+- *Zakres:* opisy klas i metod w `src/main/java` (także `package-info.java`): czy mówią, co metoda robi i po co, a nie tylko powtarzają jej nazwę; czy `@param`, `@return` i `@throws` zgadzają się z kodem; czy nie zostały opisy nieaktualne po zmianach z Etapów 1–3 (np. javadoc `StudentBean.onRowEdit` wspomina `p:cellEditor`); wzmianki o historii (kroki planu, punkty audytu, issues, decyzje użytkownika, daty zgłoszeń) do usunięcia, bo Javadoc opisuje działający program, a historia jest w planie, audycie i commitach (zasada użytkownika z 5.12.2026; od kroku 3.2 nowy Javadoc pisany już bez nich); literówki i brakujące polskie znaki (np. „właściwosci”, „podaczas”, „wyswietlająca”); jednolity zapis autora (`Wojciech Zaręba` i `Wojtek Zaręba`).
 - *Jak:* najpierw lista niejasności zauważonych przez użytkownika, potem `mvn javadoc:javadoc` z ostrzeżeniami doclint (brakujące opisy, złe odnośniki `{@link}`, błędny HTML) jako lista kontrolna. Poprawki tylko w komentarzach, bez zmian w działaniu kodu.
 - *Kolejność:* ostatni krok etapu, bo 3.2–3.7 zmieniają `Akademik`, encje i beany, więc wcześniejszy przegląd trzeba by powtarzać.
 
@@ -371,8 +373,8 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 2.5 | Raport HTML przez XSLT |  | zrobione (TDD: czerwona 4 porażki na 60, zielona 60/60; poprawki danych studenta i zabezpieczenie raportów: 69/69; sprawdzone w Tomcacie) | 6d94b75 (poprawka), a97317a |
 | 2.6 | Testy importu, eksportu i raportu |  | zrobione (przegląd JaCoCo, 6 testów charakteryzujących, zasada obsługi błędów; 75/75) | e198a07 |
 | 2.7 | Sortowanie strony głównej | #16 | zrobione (TDD: czerwona 1 porażka, zielona 76/76) | d61c690 |
-| 3.1 | Test słabości algorytmu |  | zrobione (6 przypadków, 3 niezaliczone; do 3.2 `@Disabled`) | |
-| 3.2 | Nowy algorytm kwaterowania |  | do zrobienia | |
+| 3.1 | Test słabości algorytmu |  | zrobione (6 przypadków, 3 niezaliczone; do 3.2 `@Disabled`) | 8b10397 |
+| 3.2 | Nowy algorytm kwaterowania |  | w toku: algorytm zrobiony (TDD: czerwona 6 porażek na 105, zielona 105/105); zostały C1 i C2 | |
 | 3.3 | ID z sekwencji | #3 | do zrobienia | |
 | 3.4 | Walidacja danych |  | do zrobienia | |
 | 3.5 | Dodawanie, edycja, kasowanie rekordów | #12 | do zrobienia | |
