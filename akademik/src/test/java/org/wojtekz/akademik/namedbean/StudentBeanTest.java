@@ -37,8 +37,8 @@ import org.wojtekz.akademik.util.DaneTestowe;
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 @WebAppConfiguration
-public class StudentBeanTest {
-	private static Logger logg = LogManager.getLogger();
+class StudentBeanTest {
+	private static final Logger logg = LogManager.getLogger();
 	private final static String KLAPA = "Klapaucjusz";
 	private final static String SMIESZNY = "Śmieszny";
 	
@@ -75,7 +75,7 @@ public class StudentBeanTest {
 
 
 	@BeforeEach
-	public void setUp() throws Exception {
+	void setUp() throws Exception {
 		logg.debug("------+> setUp");
 		
 		// sprawdzenie, czy nie zostały pokoje z poprzedniego testu
@@ -104,7 +104,7 @@ public class StudentBeanTest {
 	}
 
 	@AfterEach
-	public void tearDown() throws Exception {
+	void tearDown() throws Exception {
 		studentRepo.deleteAll();
 		pokojRepo.deleteAll();
 		
@@ -112,7 +112,7 @@ public class StudentBeanTest {
 
 
 	@Test
-	public void testOnRowEdit() {
+	void testOnRowEdit() {
 		logg.debug("===========> testOnRowEdit");
 		studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, student));
 		verify(komunikaty).addMessage("Edycja studenta",
@@ -124,7 +124,7 @@ public class StudentBeanTest {
 	}
 
 	@Test
-	public void testOnRowCancel() {
+	void testOnRowCancel() {
 		logg.debug("===========> testOnRowCancel");
 		studentBean.onRowCancel(new RowEditEvent<Student>(component, behavior, student));
 		verify(komunikaty).addMessage("Edycja anulowana", "10");
@@ -136,7 +136,7 @@ public class StudentBeanTest {
 	 * a ekran ma dostać komunikat błędu.
 	 */
 	@Test
-	public void testDodaniaStudentaBezPlci() {
+	void testDodaniaStudentaBezPlci() {
 		studentBean.getStudenci();
 		long przed = studentRepo.count();
 		studentBean.setImie("Gerwazy");
@@ -155,7 +155,7 @@ public class StudentBeanTest {
 	 * i wymaga co najmniej jednego znaku, więc taki student psułby potem eksport.
 	 */
 	@Test
-	public void testDodaniaStudentaBezImienia() {
+	void testDodaniaStudentaBezImienia() {
 		studentBean.getStudenci();
 		long przed = studentRepo.count();
 		studentBean.setImie(null);
@@ -169,7 +169,7 @@ public class StudentBeanTest {
 	}
 
 	@Test
-	public void testDodaniaStudentaBezNazwiska() {
+	void testDodaniaStudentaBezNazwiska() {
 		studentBean.getStudenci();
 		long przed = studentRepo.count();
 		studentBean.setImie("Gerwazy");
@@ -201,7 +201,7 @@ public class StudentBeanTest {
 
 	/** To samo przy edycji wiersza: pusty wpis nie nadpisuje danych w bazie. */
 	@Test
-	public void testEdycjiStudentaBezNazwiska() {
+	void testEdycjiStudentaBezNazwiska() {
 		student.setNazwisko("");
 
 		studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, student));
@@ -211,7 +211,7 @@ public class StudentBeanTest {
 	}
 
 	@Test
-	public void testGetStudenci() {
+	void testGetStudenci() {
 		logg.debug("===========> testGetStudenci");
 		Assertions.assertEquals(6, studentRepo.findAll().size());
 		StudentBean bean = new StudentBean();
@@ -227,7 +227,7 @@ public class StudentBeanTest {
 	 * po {@code wczytaj()}, a nie pokazywać studentów, których w bazie już nie ma.
 	 */
 	@Test
-	public void testWczytaniaAktualnychDanych() {
+	void testWczytaniaAktualnychDanych() {
 		Assertions.assertEquals(6, studentBean.getStudenci().size());
 		studentRepo.deleteAll();
 		Student nowy = new Student();

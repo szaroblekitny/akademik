@@ -42,11 +42,11 @@ import org.wojtekz.akademik.util.DaneTestowe;
  *
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
-public class AkademikTest {
+class AkademikTest {
 	private final String PLIK_DANYCH = "akademik_test_appl.xml";
 	private final String PLIK_RAPORTU = "raport_test_appl.txt";
 	
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 	private static Path pathDanych;
 	private static Path pathRaportu;
 	private static Charset charset = StandardCharsets.UTF_8;
@@ -86,7 +86,7 @@ public class AkademikTest {
 	}
 
 	@BeforeEach
-	public void przedTest() throws Exception {
+	void przedTest() throws Exception {
 		logg.debug("-----+> przedTest starts");
 		
 		if (!pokoje.isEmpty()) {
@@ -182,7 +182,7 @@ public class AkademikTest {
 	 * bo mamy za dużo mężczyzn - kobieta zajmuje 1 pokój, a mężczyzn jest czterech.
 	 */
 	@Test
-	public void testKwaterowania() {
+	void testKwaterowania() {
 		logg.debug("=============>>> testKwaterowania starts");
 		pokojRepo.saveAll(pokoje);
 		Assertions.assertEquals(2, pokojRepo.findAll().size());
@@ -208,7 +208,7 @@ public class AkademikTest {
 	 * Test opróżniania akademika. Sprawdza, czy numery pokoi dla studentów są puste.
 	 */
 	@Test
-	public void testOprozniania() {
+	void testOprozniania() {
 		logg.debug("=============>>> testOprozniania starts");
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		logg.trace("-----> przed zakwateruj");
@@ -225,7 +225,7 @@ public class AkademikTest {
 	 * Test głównej aplikacji plikowej.
 	 */
 	@Test
-	public void testAkademika() {
+	void testAkademika() {
 		logg.debug("=============>>> testAkademika starts");
 		try (
 			InputStream dane = Files.newInputStream(pathDanych);
@@ -269,7 +269,7 @@ public class AkademikTest {
 	 * ktoś zostaje bez pokoju, jest brak płci, i meldunek ma to powiedzieć wprost.
 	 */
 	@Test
-	public void testKwaterowaniaStudentaBezPlci() {
+	void testKwaterowaniaStudentaBezPlci() {
 		pokojRepo.saveAll(pokoje);
 		Student kowalski = new Student();
 		kowalski.setId(1);
@@ -296,7 +296,7 @@ public class AkademikTest {
 	 * Test, czy zakwaterowani studenci nie są różnej płci.
 	 */
 	@Test
-	public void testPlciowy() {
+	void testPlciowy() {
 		logg.debug("=============>>> testPlciowy starts");
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		logg.trace("-----> przed zakwateruj testPlciowy");
@@ -343,7 +343,7 @@ public class AkademikTest {
 	
 	
 	@Test
-	public void testStanuAkademika() {
+	void testStanuAkademika() {
 		logg.debug("=============>>> testStanuAkademika starts");
 		
 		daneTestowe.wrzucTrocheDanychDoBazy();
@@ -371,7 +371,7 @@ public class AkademikTest {
 	 * każdy student w tym samym pokoju co przed nim.
 	 */
 	@Test
-	public void testKwaterowaniaWJednejTransakcji() {
+	void testKwaterowaniaWJednejTransakcji() {
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		akademik.zakwateruj();
 		Map<Long, String> przed = pokojeStudentow();
@@ -408,7 +408,7 @@ public class AkademikTest {
 	}
 
 	@AfterEach
-	public void poTescie() throws Exception {
+	void poTescie() throws Exception {
 		logg.debug("== == == == ==>>> poTescie");
 		usunPlik(pathDanych);
 		

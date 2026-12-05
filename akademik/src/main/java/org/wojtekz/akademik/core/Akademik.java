@@ -33,7 +33,7 @@ import org.wojtekz.akademik.service.DaneService;
  */
 @Component
 public class Akademik {
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 	
 	private DaneService daneService;
 	private StudentRepository studentRepo;
@@ -83,7 +83,7 @@ public class Akademik {
 			logg.error("----- ERROR >> Całkowicie błędny błąd: ", ee);
 		}
 	}
- 	
+	 
 	
 	/**
 	 * Kwateruje studentow w podanym pokoju. Dla podanego pokoju lecimy
@@ -248,8 +248,8 @@ public class Akademik {
 
 		for (Student student : studentRepo.findAll()) {
 			student.setPokoj(null);
-    		studentRepo.save(student);
-    	}
+			studentRepo.save(student);
+		}
 	}
 
 

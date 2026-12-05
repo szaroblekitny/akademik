@@ -39,8 +39,8 @@ import org.wojtekz.akademik.repo.StudentRepository;
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 @WebAppConfiguration
-public class PokojBeanTest {
-	private static Logger logg = LogManager.getLogger();
+class PokojBeanTest {
+	private static final Logger logg = LogManager.getLogger();
 	
 	private transient Pokoj pokoik100;
 	private transient Pokoj pokoik200;
@@ -75,14 +75,14 @@ public class PokojBeanTest {
 	@BeforeAll
 	static void setup() {
 		class TestComponent extends UIComponentBase {
-	        @Override
-	        public String getFamily() {
-	            return "test";
-	        }
-	    };
+			@Override
+			public String getFamily() {
+				return "test";
+			}
+		};
 
-	    component = new TestComponent();
-	    behavior = new BehaviorBase();
+		component = new TestComponent();
+		behavior = new BehaviorBase();
 	}
 
 	@BeforeEach
@@ -135,7 +135,7 @@ public class PokojBeanTest {
 	// --------------------------------------------
 	
 	@Test
-	public void testGetPokoje() {
+	void testGetPokoje() {
 		logg.debug("===========> testGetPokoje");
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem getPok");
 		List<Pokoj> lista = testowanyBean.getPokoje();
@@ -144,7 +144,7 @@ public class PokojBeanTest {
 	}
 	
 	@Test
-	public void testPobierzPokoje() {
+	void testPobierzPokoje() {
 		logg.debug("===========> testPobierzPokoje");
 		Assertions.assertEquals(3, pokojRepository.count());
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem pobPok");
@@ -154,7 +154,7 @@ public class PokojBeanTest {
 	}
 	
 	@Test
-	public void testOnRowEdit() {
+	void testOnRowEdit() {
 		logg.debug("===========> testOnRowEdit");
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem (edit)");
 		Assertions.assertNotNull(pokoik500);
@@ -167,7 +167,7 @@ public class PokojBeanTest {
 	}
 	
 	@Test
-	public void testOnRowCancel() {
+	void testOnRowCancel() {
 		logg.debug("===========> testOnRowCancel");
 		Assertions.assertNotNull(pokoik500, "Pokój nullem (canc.)");
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem (cancel)");
@@ -176,7 +176,7 @@ public class PokojBeanTest {
 	}
 
 	@Test
-	public void testOnAddNew() {
+	void testOnAddNew() {
 		logg.debug("===========> testOnAddNew");
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem (add new)");
 		testowanyBean.getPokoje();
@@ -308,7 +308,7 @@ public class PokojBeanTest {
 	// --------------------------------------------
 
 	@AfterEach
-	public void tearDown() throws Exception {
+	void tearDown() throws Exception {
 		logg.debug("---------+> tearDown PokojBeanTest");
 		studentRepo.deleteAll();
 		pokojRepository.deleteAll();

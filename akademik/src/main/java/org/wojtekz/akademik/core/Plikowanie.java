@@ -38,7 +38,7 @@ import jakarta.xml.bind.Unmarshaller;
  */
 @Component
 public class Plikowanie {
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 
 	/** Schemat pliku z danymi, w zasobach aplikacji. */
 	private static final String SCHEMAT_XSD = "/xsd/akademik.xsd";

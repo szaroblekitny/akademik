@@ -39,7 +39,7 @@ import org.wojtekz.akademik.service.RaportService;
 @Scope("session")
 public class RaportBean implements Serializable {
 	private static final long serialVersionUID = 1L;
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 
 	/** Nazwa pliku, którą przeglądarka zaproponuje przy zapisie. */
 	static final String NAZWA_PLIKU = "raport-kwaterunku.xml";

@@ -264,8 +264,22 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
 - wcięcia mieszają tabulatory i spacje;
 - starsze testy mają publiczne klasy i metody w stylu JUnit 4;
 - `AkademikTest` zapisuje pliki do katalogu roboczego zamiast do `@TempDir`.
-- **Decyzja:**
-- **Status:** otwarty.
+- **Sprawdzenie w kodzie (5.12.2026):** wszystkie pięć się potwierdza. Loggery bez `final`
+  w 11 klasach `src/main` i 9 w `src/test`; 6 z 60 plików miesza wcięcia; 9 starszych klas
+  testowych ma `public`; pliki w katalogu roboczym zapisują tylko testy metod `akademik()`
+  i `podajStanAkademika()`.
+- **Decyzja (5.12.2026):**
+  1. `Plec.fromCode` rzuca `IllegalArgumentException("Nieznana płeć: ...")` z błędną wartością
+     w komunikacie; nowy `PlecTest` (czerwona 1 porażka na 97, zielona 97/97). Przy okazji do
+     kroku 3.3 planu: kody `K` i `M` w bazie zamiast „Kobieta” i „Mezczyzna”.
+  2. Porządki, bez zmian w działaniu: `private static final Logger` wszędzie; w plikach
+     z mieszanymi wcięciami spacje zamienione na tabulatory (bloki tekstowe `"""` w testach
+     zostają, bo ich wcięcie to treść); bez `public` przy klasach i metodach testowych
+     w starszych testach (JUnit 5 tego nie wymaga; setterów z `@Autowired` nie ruszamy);
+     plik `.editorconfig` z wcięciem tabulatorem dla `*.java`.
+  3. `@TempDir` przechodzi do kroku 3.2 razem z punktem C2: krok usuwa `akademik()`
+     i `podajStanAkademika()` wraz z ich testami, więc nie poprawiamy testów, które znikną.
+- **Status:** punkt 1 zrobiony, commit `46c5d11`; punkt 2 zrobiony; punkt 3 w planie, krok 3.2.
 
 ### C6. Czcionka z Google Fonts
 

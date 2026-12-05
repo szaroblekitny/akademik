@@ -11,11 +11,11 @@ import org.wojtekz.akademik.util.DaneTestowe;
  *
  * @author Wojciech Zaręba
  */
-public class StudentTest {
+class StudentTest {
 	private DaneTestowe dane = new DaneTestowe();
 	
 	@Test
-	public void testImienia() {
+	void testImienia() {
 		Assertions.assertEquals("Jan", dane.getStudent1().getImie());
 	}
 	
@@ -23,7 +23,7 @@ public class StudentTest {
 	 * Studentów porządkujemy rosnąco po ID. Liczy się tylko znak wyniku compareTo.
 	 */
 	@Test
-	public void testPorownania() {
+	void testPorownania() {
 		Student student2 = dane.getStudent2();
 		Student student5 = dane.getStudent5();
 		Assertions.assertTrue(student5.compareTo(student2) > 0, "student o ID 5 powinien być po studencie o ID 2");
@@ -35,14 +35,14 @@ public class StudentTest {
 	 * Różnica ID równa 2^32: po rzutowaniu na int zostaje 0.
 	 */
 	@Test
-	public void testPorownaniaDuzychId() {
+	void testPorownaniaDuzychId() {
 		Student pierwszy = studentOId(0L);
 		Student drugi = studentOId(4_294_967_296L);
 		Assertions.assertTrue(pierwszy.compareTo(drugi) < 0, "student o ID 0 powinien być przed studentem o ID 2^32");
 	}
 
 	@Test
-	public void testSortowania() {
+	void testSortowania() {
 		List<Student> studenci = List.of(studentOId(5L), studentOId(2L), studentOId(4L));
 		List<Long> posortowaneId = studenci.stream()
 				.sorted()
@@ -58,7 +58,7 @@ public class StudentTest {
 	}
 	
 	@Test
-	public void testPorowNull() {
+	void testPorowNull() {
 		Student student1 = dane.getStudent1();
 		Assertions.assertThrows(NullPointerException.class, () -> student1.compareTo(null));
 	}

@@ -31,7 +31,7 @@ import org.wojtekz.akademik.repo.StudentRepository;
 @Scope("session")
 public class PokojBean implements Serializable {
 	private static final long serialVersionUID = 1L;
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 	
 	private transient List<Pokoj> pokoje;
 	private transient Pokoj wybranyPokoj;
@@ -153,76 +153,76 @@ public class PokojBean implements Serializable {
 		}
 		pokoj.setNumerPokoju(pokoj.getNumerPokoju().strip());
 
-        logg.debug("---> przed zapisaniem pokoju {}", pokoj);
-        pokojRepository.save(pokoj);
-        komunikaty.addMessage("Edycja", "Zapisany " + pokoj.toString());
-    }
-    
+		logg.debug("---> przed zapisaniem pokoju {}", pokoj);
+		pokojRepository.save(pokoj);
+		komunikaty.addMessage("Edycja", "Zapisany " + pokoj.toString());
+	}
+	
 	/**
 	 * Reakcja na zdarzenie anulowania edycji. Tylko wyświetla komunikat.
 	 * 
 	 * @param event zdarzenie anulowania edycji z komponentu p:cellEditor
 	 */
-    public void onRowCancel(RowEditEvent<Pokoj> event) {
-    	komunikaty.addMessage("Edycja anulowana", String.valueOf(event.getObject().getId()));
-    }
-    
-    
-    /**
+	public void onRowCancel(RowEditEvent<Pokoj> event) {
+		komunikaty.addMessage("Edycja anulowana", String.valueOf(event.getObject().getId()));
+	}
+	
+	
+	/**
 	 * Nowy rekord. Metoda wywoływana w panelu tworzenia nowego pokoju strony pokoj.xhtml.
 	 * Tworzy pokój, nadaje mu ID, dopisuje resztę danych przekazanych
 	 * z formatki i zapisuje rekord w bazie.
 	 * 
 	 */
-    public void onAddNew() {
-    	logg.debug("-----> dodanie nowego pokoju");
-    	String blad = bladDanychPokoju(this.numerPokoju, this.liczbaMiejsc, null);
-    	if (blad != null) {
-    		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null);
-    		return;
-    	}
-    	Pokoj nowyPokoj = new Pokoj();
-    	// MAX(id) z pustej tabeli to null, więc pierwszy pokój dostaje 1 (punkt B2 audytu);
-    	// rozwiązanie tymczasowe, w kroku 3.3 ID nada sekwencja bazy
-    	Long ostatnieId = pokojRepository.findLastId();
-    	nowyPokoj.setId(ostatnieId == null ? 1L : ostatnieId + 1L);
-    	nowyPokoj.setLiczbaMiejsc(this.liczbaMiejsc);
-    	nowyPokoj.setNumerPokoju(this.numerPokoju.strip());
-    	pokoje.add(nowyPokoj);
-        komunikaty.addMessage("Tworzenie", "Nowy pokój " + nowyPokoj.toString());
-        // zapis do bazy
-        logg.debug("-----> zapis pokoju {} do bazy", nowyPokoj.getNumerPokoju());
-        pokojRepository.save(nowyPokoj);
-        logg.info("-----> Dodany pokój {}", nowyPokoj.getNumerPokoju());
-        this.numerPokoju = null;
-        this.liczbaMiejsc = 0;
-    }
+	public void onAddNew() {
+		logg.debug("-----> dodanie nowego pokoju");
+		String blad = bladDanychPokoju(this.numerPokoju, this.liczbaMiejsc, null);
+		if (blad != null) {
+			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null);
+			return;
+		}
+		Pokoj nowyPokoj = new Pokoj();
+		// MAX(id) z pustej tabeli to null, więc pierwszy pokój dostaje 1 (punkt B2 audytu);
+		// rozwiązanie tymczasowe, w kroku 3.3 ID nada sekwencja bazy
+		Long ostatnieId = pokojRepository.findLastId();
+		nowyPokoj.setId(ostatnieId == null ? 1L : ostatnieId + 1L);
+		nowyPokoj.setLiczbaMiejsc(this.liczbaMiejsc);
+		nowyPokoj.setNumerPokoju(this.numerPokoju.strip());
+		pokoje.add(nowyPokoj);
+		komunikaty.addMessage("Tworzenie", "Nowy pokój " + nowyPokoj.toString());
+		// zapis do bazy
+		logg.debug("-----> zapis pokoju {} do bazy", nowyPokoj.getNumerPokoju());
+		pokojRepository.save(nowyPokoj);
+		logg.info("-----> Dodany pokój {}", nowyPokoj.getNumerPokoju());
+		this.numerPokoju = null;
+		this.liczbaMiejsc = 0;
+	}
 
 
-    /**
-     * Usuwa pokój przez kliknięcie przycisku. Usuwa pokój z listy pokoi utworzonej na potrzeby
-     * obsługi formatki oraz z bazy danych, z tabeli pokoi. Pytanie o potwierdzenie zadaje strona,
-     * a metoda wyświetla komunikat z wynikiem.
-     * <p>
-     * Pokoju, w którym ktoś mieszka, nie kasujemy: zamiast błędu klucza obcego z bazy jest
-     * komunikat (punkt B2 audytu po Etapie 2). Inny błąd kasowania to gruby błąd i trafia
-     * na stronę błędu. Komunikaty i tabelę odświeża atrybut {@code update} przycisku na stronie.
-     */
-    public void deletePokoj() {
-    	logg.debug("-----> usunięcie pokoju");
-    	int mieszkancow = studentRepository.findByPokoj(this.wybranyPokoj).size();
-    	if (mieszkancow > 0) {
-    		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
-    				"Nie można usunąć pokoju " + this.wybranyPokoj.getNumerPokoju()
-    				+ ", bo ktoś w nim mieszka (liczba mieszkańców: " + mieszkancow
-    				+ "). Najpierw opróżnij akademik.", null);
-    		return;
-    	}
-    	pokojRepository.delete(this.wybranyPokoj);
-    	komunikaty.addMessage("Usunięcie", "Usunięto pokój " + this.wybranyPokoj.getNumerPokoju());
-    	this.pokoje.remove(this.wybranyPokoj);
-    	this.wybranyPokoj = null;
-    }
+	/**
+	 * Usuwa pokój przez kliknięcie przycisku. Usuwa pokój z listy pokoi utworzonej na potrzeby
+	 * obsługi formatki oraz z bazy danych, z tabeli pokoi. Pytanie o potwierdzenie zadaje strona,
+	 * a metoda wyświetla komunikat z wynikiem.
+	 * <p>
+	 * Pokoju, w którym ktoś mieszka, nie kasujemy: zamiast błędu klucza obcego z bazy jest
+	 * komunikat (punkt B2 audytu po Etapie 2). Inny błąd kasowania to gruby błąd i trafia
+	 * na stronę błędu. Komunikaty i tabelę odświeża atrybut {@code update} przycisku na stronie.
+	 */
+	public void deletePokoj() {
+		logg.debug("-----> usunięcie pokoju");
+		int mieszkancow = studentRepository.findByPokoj(this.wybranyPokoj).size();
+		if (mieszkancow > 0) {
+			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
+					"Nie można usunąć pokoju " + this.wybranyPokoj.getNumerPokoju()
+					+ ", bo ktoś w nim mieszka (liczba mieszkańców: " + mieszkancow
+					+ "). Najpierw opróżnij akademik.", null);
+			return;
+		}
+		pokojRepository.delete(this.wybranyPokoj);
+		komunikaty.addMessage("Usunięcie", "Usunięto pokój " + this.wybranyPokoj.getNumerPokoju());
+		this.pokoje.remove(this.wybranyPokoj);
+		this.wybranyPokoj = null;
+	}
 
 	/**
 	 * Sprawdza numer i liczbę miejsc pokoju przed zapisem.

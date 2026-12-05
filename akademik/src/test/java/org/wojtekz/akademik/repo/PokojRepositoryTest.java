@@ -14,8 +14,8 @@ import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Pokoj;
 
 @SpringJUnitConfig(classes = {TestConfiguration.class})
-public class PokojRepositoryTest {
-	private static Logger logg = LogManager.getLogger();
+class PokojRepositoryTest {
+	private static final Logger logg = LogManager.getLogger();
 	
 	private PokojRepository pokojRep;
 	private StudentRepository studenciaki;
@@ -42,7 +42,7 @@ public class PokojRepositoryTest {
 	 * 
 	 */
 	@BeforeEach
-	public void before() {
+	void before() {
 		logg.debug("-----+> Pokoj before początek");
 		List<Pokoj> pokoje;
 		
@@ -62,7 +62,7 @@ public class PokojRepositoryTest {
 
 
 	@Test
-	public void findAllTest() {
+	void findAllTest() {
 		logg.debug("--------> Pokoj findAllTest method fired");
 		
 		// test początkowy, czy mamy połączenie z bazą - to nie jest oczywiste :-)
@@ -74,7 +74,7 @@ public class PokojRepositoryTest {
 	}
 	
 	@Test
-	public void zapiszIOdczyt() {
+	void zapiszIOdczyt() {
 		List<Pokoj> listaPokoi;
 		logg.debug("----->>> zapiszIOdczyt pokoj method fired");
 		pokojRep.save(pokoj);

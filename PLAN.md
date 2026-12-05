@@ -250,7 +250,7 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 
 - *Nowość (Java 8+):* strumienie (`stream()`, `filter`, `sorted`, `collect`) i `Comparator.comparingInt(Pokoj::getLiczbaMiejsc).reversed()` zamiast ręcznych pętli z iteratorami.
 - *Nowość (Java 16/21):* zamiast zwracać tekst „Kwaterowanie udane” i porównywać go w `ZakwaterujBean`, zwrócimy `record WynikKwaterowania(boolean udane, int niezakwaterowani, String komunikat)`. Porównywanie napisów jest kruche: literówka psuje logikę bez błędu kompilacji. Ten sam wniosek ma punkt C1 audytu po Etapie 2 (`AUDYT-ETAP2.md`, 15.11.2026).
-- *Pozostałości wersji z wiersza poleceń (punkt C2 audytu po Etapie 2, 15.11.2026):* `Akademik.akademik()` i `Akademik.podajStanAkademika()` używa już tylko `AkademikTest`, a `akademik()` łapie `Exception` i tylko loguje, wbrew zasadzie z kroku 2.6. Skoro ten krok przepisuje `Akademik`, usuniemy je razem z ich testami albo zastąpimy raportem z kroku 2.4.
+- *Pozostałości wersji z wiersza poleceń (punkt C2 audytu po Etapie 2, 15.11.2026):* `Akademik.akademik()` i `Akademik.podajStanAkademika()` używa już tylko `AkademikTest`, a `akademik()` łapie `Exception` i tylko loguje, wbrew zasadzie z kroku 2.6. Skoro ten krok przepisuje `Akademik`, usuniemy je razem z ich testami albo zastąpimy raportem z kroku 2.4. Te testy zapisują pliki w katalogu roboczym; jeśli któryś zostanie, dostanie `@TempDir` (punkt C5 audytu, 5.12.2026).
 
 **3.3 ID z sekwencji bazy (P8).** `@Id @GeneratedValue(strategy = GenerationType.SEQUENCE)` w encjach i usunięcie `findLastId()`.
 

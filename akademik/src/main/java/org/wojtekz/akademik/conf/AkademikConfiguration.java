@@ -20,7 +20,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @ComponentScan(basePackages={"org.wojtekz.akademik.core", "org.wojtekz.akademik.service", "org.wojtekz.akademik.namedbean"})
 @EnableJpaRepositories("org.wojtekz.akademik.repo")
 public class AkademikConfiguration {
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 	
 	/**
 	 * Postprocesor tłumaczący wyjątki JPA/Hibernate'a na wyjątki Springa (DataAccessException).

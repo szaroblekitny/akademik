@@ -1,0 +1,9 @@
+# Wspólne ustawienia edytorów (https://editorconfig.org); czytają je m.in. Eclipse
+# (z wtyczką), IntelliJ IDEA i VS Code. Punkt C5 audytu po Etapie 2: kod Javy jest
+# wcinany tabulatorami, a pliki mieszające tabulatory ze spacjami zostały ujednolicone.
+root = true
+
+[*.java]
+charset = utf-8
+indent_style = tab
+indent_size = 4

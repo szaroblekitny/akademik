@@ -33,7 +33,7 @@ import org.wojtekz.akademik.repo.StudentRepository;
 @Scope("request")
 public class ZakwaterujBean implements Serializable {
 	private static final long serialVersionUID = 1L;
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 
 	/** Lista dla tabeli na stronie głównej, wczytana przy pierwszym wywołaniu gettera. */
 	private transient List<Student> studenci;

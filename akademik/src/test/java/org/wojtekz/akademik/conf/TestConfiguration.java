@@ -17,7 +17,7 @@ import org.wojtekz.akademik.util.DaneTestowe;
 @EnableTransactionManagement
 @Import(AkademikConfiguration.class)
 public class TestConfiguration {
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 	
 	/**
 	 * Testowe zródło danych: baza HSQL w pamięci operacyjnej.

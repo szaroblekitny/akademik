@@ -30,7 +30,7 @@ public class Messagesy {
 	 */
 	public void addMessage(Severity severity, String title, String message, String clientId) {
 		FacesMessage msg = new FacesMessage(severity, title, message);
-        FacesContext.getCurrentInstance().addMessage(clientId, msg);
+		FacesContext.getCurrentInstance().addMessage(clientId, msg);
 	}
 	
 	/**

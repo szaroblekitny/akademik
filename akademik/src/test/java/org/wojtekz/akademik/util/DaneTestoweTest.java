@@ -24,8 +24,8 @@ import org.wojtekz.akademik.repo.StudentRepository;
  *
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
-public class DaneTestoweTest {
-	private static Logger logg = LogManager.getLogger();
+class DaneTestoweTest {
+	private static final Logger logg = LogManager.getLogger();
 	
 	private DaneTestowe daneDane;
 	private StudentRepository studentRepo;
@@ -47,7 +47,7 @@ public class DaneTestoweTest {
 	}
 
 	@AfterEach
-	public void setDown() throws Exception {
+	void setDown() throws Exception {
 		logg.debug("------+> Kasowanie danych po teście");
 		studentRepo.deleteAll();
 		logg.trace("------+> Studenci skasowani");
@@ -56,7 +56,7 @@ public class DaneTestoweTest {
 	}
 
 	@Test
-	public void testWrzucTrocheDanychDoBazyListOfT() {
+	void testWrzucTrocheDanychDoBazyListOfT() {
 		logg.debug("----->>> testWrzucTrocheDanychDoBazyListOfT");
 		daneDane.wrzucTrocheDanychDoBazy(daneDane.getMieszkancy());
 		logg.trace("----->>> Dane wrzucone, sprawdzam");
@@ -66,7 +66,7 @@ public class DaneTestoweTest {
 	}
 
 	@Test
-	public void testWrzucTrocheDanychDoBazyListOfPokojListOfStudent() {
+	void testWrzucTrocheDanychDoBazyListOfPokojListOfStudent() {
 		logg.debug("----->>> testWrzucTrocheDanychDoBazyListOfPokojListOfStudent start");
 		daneDane.wrzucTrocheDanychDoBazy(daneDane.getPokoje(), daneDane.getMieszkancy());
 		logg.trace("----->>> dane wrzucone do bazy");
@@ -77,7 +77,7 @@ public class DaneTestoweTest {
 
 	
 	@Test
-	public void testWrzucTrocheDanychDoBazy() {
+	void testWrzucTrocheDanychDoBazy() {
 		logg.debug("----->>> testWrzucTrocheDanychDoBazy start");
 		daneDane.wrzucTrocheDanychDoBazy();
 		logg.trace("-------+> dane wrzucone");

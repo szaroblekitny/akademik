@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class LoggerFactoryPostProcessor implements BeanFactoryPostProcessor {
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 	
 	public LoggerFactoryPostProcessor() {
 		logg.trace("-------> konstruktor LoggerFactoryPostProcessor");
