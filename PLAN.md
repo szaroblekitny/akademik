@@ -238,6 +238,8 @@ Cel: aplikacja robi wszystko, co zapowiada `opis.html`. Większość klocków ju
 
 **Gotowe, gdy:** da się wczytać pliki XML z ekranu, zakwaterować, pobrać raport HTML i wyeksportować dane, a strona główna pokazuje dane posortowane według pokoi.
 
+**Etap 2 zakończony 5.12.2026.** Po krokach 2.1–2.7 był audyt kodu (`AUDYT-ETAP2.md`): wszystkie jego punkty są rozstrzygnięte, poprawione na gałęzi `audyt_po_etapie2` albo przeniesione do kroków Etapów 3 i 4. W trakcie audytu wersja doszła do 0.80-SNAPSHOT (punkt C7, nowe wersje bibliotek), a na zamknięcie etapu jest **0.81-SNAPSHOT**, więc WAR nazywa się `akademik##0.81-SNAPSHOT.war`. Stan na koniec: 97 testów zielonych, Sonar bez uwag. Gałąź `audyt_po_etapie2` trafia przez pull request do `master`, a Etap 3 zaczyna się na nowej gałęzi od `master`. W Tomcacie stary WAR i katalog poprzedniej wersji trzeba usunąć ręcznie, tak jak po Etapie 1.
+
 ## Etap 3: lepsze kwaterowanie i identyfikatory
 
 Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robimy ściśle metodą TDD: najpierw test, który pada, potem kod.
