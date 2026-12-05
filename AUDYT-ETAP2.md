@@ -279,7 +279,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
      plik `.editorconfig` z wcięciem tabulatorem dla `*.java`.
   3. `@TempDir` przechodzi do kroku 3.2 razem z punktem C2: krok usuwa `akademik()`
      i `podajStanAkademika()` wraz z ich testami, więc nie poprawiamy testów, które znikną.
-- **Status:** punkt 1 zrobiony, commit `46c5d11`; punkt 2 zrobiony, commit `2e06583`; punkt 3 w planie, krok 3.2.
+- **Status:** punkt 1 zrobiony, commit `46c5d11`; punkt 2 zrobiony, commit `2e06583`; punkt 3 załatwiony w kroku 3.2: testy zapisujące pliki usunięte razem z `akademik()` i `podajStanAkademika()`, więc `@TempDir` niepotrzebny.
 
 ### C6. Czcionka z Google Fonts
 

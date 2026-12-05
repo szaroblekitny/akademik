@@ -1,20 +1,9 @@
 package org.wojtekz.akademik.core;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 
-import java.io.BufferedWriter;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.lang.reflect.InvocationTargetException;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystems;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,20 +32,13 @@ import org.wojtekz.akademik.util.DaneTestowe;
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 class AkademikTest {
-	private final String PLIK_DANYCH = "akademik_test_appl.xml";
-	private final String PLIK_RAPORTU = "raport_test_appl.txt";
-	
 	private static final Logger logg = LogManager.getLogger();
-	private static Path pathDanych;
-	private static Path pathRaportu;
-	private static Charset charset = StandardCharsets.UTF_8;
 	
 	private List<Pokoj> pokoje = new ArrayList<Pokoj>();
 	private List<Student> studenci = new ArrayList<Student>();
 
 	private Akademik akademik;
 	private DaneTestowe daneTestowe;
-	private Plikowanie plikowanie;
 	private StudentRepository studentRepo;
 	private PokojRepository pokojRepo;
 	
@@ -70,11 +52,6 @@ class AkademikTest {
 		this.daneTestowe = daneTestowe;
 	}
 
-	@Autowired
-	public void setPlikowanie(Plikowanie plikowanie) {
-		this.plikowanie = plikowanie;
-	}
-	
 	@Autowired
 	public void setStudentRepo(StudentRepository studentRepo) {
 		this.studentRepo = studentRepo;
@@ -145,24 +122,15 @@ class AkademikTest {
 		malinowski2.setNazwisko("Malinowski");
 		malinowski2.setPlec(Plec.MEZCZYZNA);
 		
-		// Plik nie ma ID, więc import nadaje je w kolejności z pliku (krok 2.1a).
-		// Ta kolejność daje te same ID, które studenci mieli wcześniej w pliku XStreama.
 		studenci.add(kowalski);
 		studenci.add(kowalska);
 		studenci.add(malinowski);
 		studenci.add(nowak);
 		studenci.add(malinowski2);
-		
-		
-		logg.trace("-----> Przygotowanie plików");
-		pathDanych = FileSystems.getDefault().getPath(PLIK_DANYCH);
-		pathRaportu = FileSystems.getDefault().getPath(PLIK_RAPORTU);
+
 		logg.debug("-----> Pokoje: {}", pokoje);
 		logg.debug("-----> Studenci: {}", studenci);
-		try (OutputStream plik = Files.newOutputStream(pathDanych)) {
-			plikowanie.zapiszDane(plik, pokoje, studenci);
-		}
-		
+
 		// usuwa dane o studentch i pokojach z bazy
 		logg.trace("-----> przed usunDane");
 		usunDane();
@@ -225,33 +193,6 @@ class AkademikTest {
 		}
 	}
 
-	/**
-	 * Test głównej aplikacji plikowej.
-	 */
-	@Test
-	void testAkademika() {
-		logg.debug("=============>>> testAkademika starts");
-		try (
-			InputStream dane = Files.newInputStream(pathDanych);
-			BufferedWriter outputWriter = Files.newBufferedWriter(pathRaportu, charset))
-		{
-			akademik.akademik(dane, outputWriter);
-			
-			List<String> wszyskieLinie = Files.readAllLines(pathRaportu, charset);
-			if (logg.isTraceEnabled()) {
-				logg.trace("wszyskieLinie =====>>> {}", Arrays.toString(wszyskieLinie.toArray()));
-			}
-			
-			int ileLinii = wszyskieLinie.size();
-			Assertions.assertEquals("Pokoj [id=1, numerPokoju=101, liczbaMiejsc=2]", wszyskieLinie.get(0));
-			Assertions.assertEquals("Student [id=3, imie=Adam, nazwisko=Malinowski, plec=MEZCZYZNA, nr pokoju=102]", wszyskieLinie.get(ileLinii - 5));
-			
-		} catch (IOException ie) {
-			logg.error("----->>> testAkademika - problemy plikowe", ie);
-			Assertions.fail("Exception: " + ie.getMessage());
-		}
-	}
-	
 	private void wyswietlMieszkancow(List<Student> mieszki) {
 		if (mieszki == null) {
 			throw new NullPointerException("------!!> Pusta lista mieszkańców");
@@ -347,29 +288,6 @@ class AkademikTest {
 	}
 	
 	
-	@Test
-	void testStanuAkademika() {
-		logg.debug("=============>>> testStanuAkademika starts");
-		
-		daneTestowe.wrzucTrocheDanychDoBazy();
-		logg.trace("-----> przed zakwateruj");
-		akademik.zakwateruj();
-		logg.trace("-----> po zakwateruj");
-		
-		try {
-			BufferedWriter outputWriter = Files.newBufferedWriter(pathRaportu, charset);
-			akademik.podajStanAkademika(outputWriter, "testStanuAkademika");
-			outputWriter.close();
-			List<String> wszyskieLinie = Files.readAllLines(pathRaportu, charset);
-			int ileLinii = wszyskieLinie.size();
-			Assertions.assertEquals("===================", wszyskieLinie.get(ileLinii - 1));
-		} catch (IOException ee) {
-			logg.error("-----> testStanuAkademika Błąd bufora ", ee);
-			Assertions.fail("Exception: " + ee.getMessage());
-		}
-		
-	}
-	
 	/**
 	 * Punkt B1 audytu po Etapie 2: opróżnienie i kwaterowanie to jedna transakcja.
 	 * Gdy trzeci zapis studenta się nie uda, baza ma zostać w stanie sprzed wywołania:
@@ -412,19 +330,6 @@ class AkademikTest {
 				student -> student.getPokoj() != null ? student.getPokoj().getNumerPokoju() : "brak"));
 	}
 
-	@AfterEach
-	void poTescie() throws Exception {
-		logg.debug("== == == == ==>>> poTescie");
-		usunPlik(pathDanych);
-		
-		// jeśli jest, usuwa plik raportu testowego
-		if (Files.exists(pathRaportu)) {
-			usunPlik(pathRaportu);
-		}
-		
-		logg.debug("-------------------+> usunięte pliki po tescie");
-	}
-	
 	/**
 	 * usuwa dane z bazy
 	 */
@@ -434,11 +339,6 @@ class AkademikTest {
 		pokojRepo.deleteAll();
 		logg.trace("-----+> pokoje usunięte");
 		
-	}
-	
-	private void usunPlik(Path plik) throws IOException {
-		logg.trace("-----+> kasowanie pliku " + plik.getFileName());
-		Files.delete(plik);
 	}
 
 }

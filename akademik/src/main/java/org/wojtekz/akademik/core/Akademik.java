@@ -1,8 +1,5 @@
 package org.wojtekz.akademik.core;
 
-import java.io.BufferedWriter;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -16,10 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
-import org.wojtekz.akademik.plik.NieprawidlowyPlikException;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
-import org.wojtekz.akademik.service.DaneService;
 
 /**
  * Logika kwaterunku: {@link #zakwateruj()} przydziela studentów z bazy do pokoi
@@ -52,10 +47,6 @@ import org.wojtekz.akademik.service.DaneService;
  * </ol>
  * Koszt to (liczba pokoi) × (suma miejsc) prostych operacji: dla 100 pokoi po 3 miejsca
  * 30 tysięcy, czyli nic.
- * <p>
- * Metoda {@link #akademik(InputStream, BufferedWriter)} to pozostałość wersji
- * z wiersza poleceń: importuje plik danych, kwateruje i zapisuje stan akademika.
- * Używają jej już tylko testy.
  * 
  * @author Wojciech Zaręba
  *
@@ -64,15 +55,9 @@ import org.wojtekz.akademik.service.DaneService;
 public class Akademik {
 	private static final Logger logg = LogManager.getLogger();
 	
-	private DaneService daneService;
 	private StudentRepository studentRepo;
 	private PokojRepository pokojRepo;
 	
-	@Autowired
-	public void setDaneService(DaneService daneService) {
-		this.daneService = daneService;
-	}
-
 	@Autowired
 	public void setStudentRepo(StudentRepository studentRepo) {
 		this.studentRepo = studentRepo;
@@ -83,36 +68,6 @@ public class Akademik {
 		this.pokojRepo = pokojRepo;
 	}
 
-
-	/**
-	 * Wykonuje zadania dla aplikacji wywoływanej z wiersza poleceń.
-	 * Kasuje wszystkie dane z bazy, wczytuje pokoje i studentów z pliku danych,
-	 * wykonuje zakwaterowanie i generuje stan akademika po zakwaterowaniu.
-	 * Dla aplikacji webowej całkowicie nieprzydatna :-).
-	 * <p>
-	 * Strumienie zamyka ten, kto je otworzył.
-	 * 
-	 * @param dane plik z pokojami i studentami w formacie {@code akademik.xsd}
-	 * @param outputWriter zapisywacz wyniku stanu akademika po zakwaterowaniu
-	 * 
-	 */
-	public void akademik(InputStream dane, BufferedWriter outputWriter) {
-		// ot i cała logika naszej tekstowej aplikacji:
-		try {
-			
-			// import sam kasuje stare dane (krok 2.3)
-			daneService.importuj(dane);
-			podajStanAkademika(outputWriter, zakwateruj().komunikat());
-			outputWriter.flush();
-			
-		} catch (NieprawidlowyPlikException npe) {
-			logg.error("----- ERROR >> Błędny plik z danymi: ", npe);
-		} catch (Exception ee) {
-			logg.error("----- ERROR >> Całkowicie błędny błąd: ", ee);
-		}
-	}
-	 
-	
 	/** Meldunek, gdy wszyscy z określoną płcią dostali pokój. */
 	static final String UDANE = "Kwaterowanie udane";
 
@@ -395,33 +350,4 @@ public class Akademik {
 		}
 	}
 
-
-	/**
-	 * Wypisuje do bufora stan kwaterunku akademika w formie raportu tekstowego. Podaje listę pokoi z nazwiskami
-	 * zakwaterowanych studentów.
-	 * 
-	 * @param writer BufferedWriter - tam zapiywany jest raport
-	 * @param meldunek komunikat o wyniku kwaterowania
-	 * @throws IOException błąd zapisu
-	 */
-	public void podajStanAkademika(BufferedWriter writer, String meldunek) throws IOException {
-		List<Pokoj> spisPokoi = pokojRepo.findAll();
-		for(Pokoj pokoj : spisPokoi) {
-			writer.write(pokoj.toString());
-			writer.newLine();
-			// Wyświetlamy studentów z pokoju
-			List<Student> mieszkancy = pokoj.getZakwaterowani();
-
-			for (Student mieszka : mieszkancy) {
-				writer.write(mieszka.toString());
-				writer.newLine();
-			}
-
-			writer.newLine();
-		}
-		
-		writer.write(meldunek);
-		writer.newLine();
-		writer.write("===================");
-	}
 }
