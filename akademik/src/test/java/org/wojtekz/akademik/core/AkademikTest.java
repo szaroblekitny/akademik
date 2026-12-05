@@ -80,11 +80,9 @@ class AkademikTest {
 		
 		// Pokoje
 		Pokoj pok1 = new Pokoj();
-		pok1.setId(1);
 		pok1.setLiczbaMiejsc(2);
 		pok1.setNumerPokoju("101");
 		Pokoj pok2 = new Pokoj();
-		pok2.setId(2);
 		pok2.setLiczbaMiejsc(3);
 		pok2.setNumerPokoju("102");
 		
@@ -93,31 +91,26 @@ class AkademikTest {
 		
 		// Studenci:
 		Student kowalski = new Student();
-		kowalski.setId(1);
 		kowalski.setImie("Jan");
 		kowalski.setNazwisko("Kowalski");
 		kowalski.setPlec(Plec.MEZCZYZNA);
 		
 		Student kowalska = new Student();
-		kowalska.setId(2);
 		kowalska.setImie("Janina");
 		kowalska.setNazwisko("Kowalska");
 		kowalska.setPlec(Plec.KOBIETA);
 		
 		Student malinowski = new Student();
-		malinowski.setId(3);
 		malinowski.setImie("Adam");
 		malinowski.setNazwisko("Malinowski");
 		malinowski.setPlec(Plec.MEZCZYZNA);
 		
 		Student nowak = new Student();
-		nowak.setId(4);
 		nowak.setImie("Mirosław");
 		nowak.setNazwisko("Nowak");
 		nowak.setPlec(Plec.MEZCZYZNA);
 		
 		Student malinowski2 = new Student();
-		malinowski2.setId(5);
 		malinowski2.setImie("Jerzy");
 		malinowski2.setNazwisko("Malinowski");
 		malinowski2.setPlec(Plec.MEZCZYZNA);
@@ -217,12 +210,10 @@ class AkademikTest {
 	void testKwaterowaniaStudentaBezPlci() {
 		pokojRepo.saveAll(pokoje);
 		Student kowalski = new Student();
-		kowalski.setId(1);
 		kowalski.setImie("Jan");
 		kowalski.setNazwisko("Kowalski");
 		kowalski.setPlec(Plec.MEZCZYZNA);
 		Student gerwazy = new Student();
-		gerwazy.setId(2);
 		gerwazy.setImie("Gerwazy");
 		gerwazy.setNazwisko("Kapuściński");
 		gerwazy.setPlec(null);
@@ -234,8 +225,8 @@ class AkademikTest {
 		Assertions.assertEquals(1, wynik.niezakwaterowani(), "Student bez płci też liczy się jako bez pokoju");
 		Assertions.assertTrue(wynik.komunikat().contains("Bez określonej płci: Gerwazy Kapuściński"),
 				"Meldunek powinien wskazać studenta bez płci, jest: " + wynik.komunikat());
-		Assertions.assertNull(studentRepo.findById(2L).get().getPokoj());
-		Assertions.assertNotNull(studentRepo.findById(1L).get().getPokoj(), "Pozostali dostają pokoje jak zwykle");
+		Assertions.assertNull(studentRepo.findById(gerwazy.getId()).get().getPokoj());
+		Assertions.assertNotNull(studentRepo.findById(kowalski.getId()).get().getPokoj(), "Pozostali dostają pokoje jak zwykle");
 	}
 
 	/**
@@ -246,7 +237,7 @@ class AkademikTest {
 		logg.debug("=============>>> testPlciowy starts");
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		logg.trace("-----> przed zakwateruj testPlciowy");
-		Optional<Pokoj> testowanyPokoj = pokojRepo.findById(1L);
+		Optional<Pokoj> testowanyPokoj = pokojRepo.findById(daneTestowe.getPokoj1().getId());
 		Assertions.assertTrue(testowanyPokoj.isPresent());
 		akademik.zakwateruj();
 		List<Student> mieszkancy = studentRepo.findByPokoj(testowanyPokoj.get());
@@ -261,7 +252,7 @@ class AkademikTest {
 		Assertions.assertEquals("Małgorzata", mieszkancy.get(1).getImie(), "Oczekuję Małgorzaty, a nie mam");
 		logg.trace("--------+> drugi pokój");
 		// -- drugi pokój
-		testowanyPokoj = pokojRepo.findById(2L);
+		testowanyPokoj = pokojRepo.findById(daneTestowe.getPokoj2().getId());
 		logg.trace("--------+>mamy drugi pokój: {}", testowanyPokoj);
 		Assertions.assertTrue(testowanyPokoj.isPresent());
 		mieszkancy = studentRepo.findByPokoj(testowanyPokoj.get());
@@ -275,7 +266,7 @@ class AkademikTest {
 		Assertions.assertEquals("Adam", mieszkancy.get(1).getImie());
 		Assertions.assertEquals("Mirosław", mieszkancy.get(2).getImie());
 		// -- trzeci pokój
-		testowanyPokoj = pokojRepo.findById(3L);
+		testowanyPokoj = pokojRepo.findById(daneTestowe.getPokoj3().getId());
 		Assertions.assertTrue(testowanyPokoj.isPresent());
 		mieszkancy = studentRepo.findByPokoj(testowanyPokoj.get());
 		Assertions.assertEquals(1, mieszkancy.size());

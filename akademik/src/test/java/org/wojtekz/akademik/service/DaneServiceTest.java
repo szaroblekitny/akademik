@@ -118,9 +118,12 @@ class DaneServiceTest {
 		Assertions.assertEquals(2, pokojRepo.count(), "Zostają tylko pokoje z pliku");
 		Assertions.assertTrue(pokojRepo.findByNumerPokoju("100").isEmpty());
 		Assertions.assertTrue(studentRepo.findByName("Nowak").isEmpty());
-		Assertions.assertEquals(1, pokojRepo.findByNumerPokoju("201").get(0).getId());
-		Assertions.assertEquals(2, pokojRepo.findByNumerPokoju("202").get(0).getId());
-		Assertions.assertEquals(1, studentRepo.findByName("Lis").get(0).getId());
+		// ID nadaje sekwencja: rosnąco w kolejności z pliku
+		long id201 = pokojRepo.findByNumerPokoju("201").get(0).getId();
+		long id202 = pokojRepo.findByNumerPokoju("202").get(0).getId();
+		Assertions.assertTrue(id201 > 0 && id202 > id201,
+				"Pokoje z pliku powinny dostać rosnące ID, są: " + id201 + ", " + id202);
+		Assertions.assertTrue(studentRepo.findByName("Lis").get(0).getId() > 0, "Student z pliku powinien dostać ID");
 	}
 
 	/** Plik niezgodny ze schematem: wyjątek, a stare dane zostają nietknięte. */
@@ -186,11 +189,11 @@ class DaneServiceTest {
 	 */
 	@Test
 	void testEksportuIPonownegoImportu() {
-		Pokoj pokoj101 = pokoj(1, "101", 2);
-		pokojRepo.saveAll(List.of(pokoj101, pokoj(2, "102", 3)));
-		Student kowalski = student(1, "Jan", "Kowalski", Plec.MEZCZYZNA);
+		Pokoj pokoj101 = pokoj("101", 2);
+		pokojRepo.saveAll(List.of(pokoj101, pokoj("102", 3)));
+		Student kowalski = student("Jan", "Kowalski", Plec.MEZCZYZNA);
 		kowalski.setPokoj(pokoj101);
-		studentRepo.saveAll(List.of(kowalski, student(2, "Łucja", "Żółć", Plec.KOBIETA)));
+		studentRepo.saveAll(List.of(kowalski, student("Łucja", "Żółć", Plec.KOBIETA)));
 		ByteArrayOutputStream bajty = new ByteArrayOutputStream();
 
 		Assertions.assertEquals(new LiczbaRekordow(2, 2), daneService.eksportuj(bajty));
@@ -270,18 +273,17 @@ class DaneServiceTest {
 	/** Student bez płci, jak Gerwazy z błędu zgłoszonego 11.11.2026. */
 	private Student zapiszStudentaBezPlci() {
 		Student gerwazy = new Student();
-		gerwazy.setId(1);
 		gerwazy.setImie("Gerwazy");
 		gerwazy.setNazwisko("Kapuściński");
 		gerwazy.setPlec(null);
 		return studentRepo.save(gerwazy);
 	}
 
-	/** Stary pokój 100 (ID 5) i mieszkająca w nim Ewa Nowak (ID 9). */
+	/** Stary pokój 100 i mieszkająca w nim Ewa Nowak. */
 	private void zapiszStareDane() {
-		Pokoj stary = pokoj(5, "100", 1);
+		Pokoj stary = pokoj("100", 1);
 		pokojRepo.save(stary);
-		Student ewa = student(9, "Ewa", "Nowak", Plec.KOBIETA);
+		Student ewa = student("Ewa", "Nowak", Plec.KOBIETA);
 		ewa.setPokoj(stary);
 		studentRepo.save(ewa);
 	}
@@ -290,17 +292,15 @@ class DaneServiceTest {
 		return new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8));
 	}
 
-	private static Pokoj pokoj(long id, String numer, int miejsc) {
+	private static Pokoj pokoj(String numer, int miejsc) {
 		Pokoj pokoj = new Pokoj();
-		pokoj.setId(id);
 		pokoj.setNumerPokoju(numer);
 		pokoj.setLiczbaMiejsc(miejsc);
 		return pokoj;
 	}
 
-	private static Student student(long id, String imie, String nazwisko, Plec plec) {
+	private static Student student(String imie, String nazwisko, Plec plec) {
 		Student student = new Student();
-		student.setId(id);
 		student.setImie(imie);
 		student.setNazwisko(nazwisko);
 		student.setPlec(plec);

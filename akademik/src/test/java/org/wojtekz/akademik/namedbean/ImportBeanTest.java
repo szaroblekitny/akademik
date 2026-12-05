@@ -56,7 +56,6 @@ class ImportBeanTest {
 		importBean.setMessagesy(komunikaty);
 		// stary pokój, który import ma skasować
 		Pokoj stary = new Pokoj();
-		stary.setId(1);
 		stary.setNumerPokoju("STARY");
 		stary.setLiczbaMiejsc(1);
 		pokojRepo.save(stary);

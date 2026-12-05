@@ -170,8 +170,8 @@ public class PokojBean implements Serializable {
 	
 	/**
 	 * Nowy rekord. Metoda wywoływana w panelu tworzenia nowego pokoju strony pokoj.xhtml.
-	 * Tworzy pokój, nadaje mu ID, dopisuje resztę danych przekazanych
-	 * z formatki i zapisuje rekord w bazie.
+	 * Tworzy pokój z danych przekazanych z formatki i zapisuje rekord w bazie;
+	 * ID nadaje sekwencja bazy przy zapisie.
 	 * 
 	 */
 	public void onAddNew() {
@@ -182,17 +182,14 @@ public class PokojBean implements Serializable {
 			return;
 		}
 		Pokoj nowyPokoj = new Pokoj();
-		// MAX(id) z pustej tabeli to null, więc pierwszy pokój dostaje 1 (punkt B2 audytu);
-		// rozwiązanie tymczasowe, w kroku 3.3 ID nada sekwencja bazy
-		Long ostatnieId = pokojRepository.findLastId();
-		nowyPokoj.setId(ostatnieId == null ? 1L : ostatnieId + 1L);
+		// ID nada sekwencja bazy przy zapisie
 		nowyPokoj.setLiczbaMiejsc(this.liczbaMiejsc);
 		nowyPokoj.setNumerPokoju(this.numerPokoju.strip());
+		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję, i ten trafia na listę
+		logg.debug("-----> zapis pokoju {} do bazy", nowyPokoj.getNumerPokoju());
+		nowyPokoj = pokojRepository.save(nowyPokoj);
 		pokoje.add(nowyPokoj);
 		komunikaty.addMessage("Tworzenie", "Nowy pokój " + nowyPokoj.toString());
-		// zapis do bazy
-		logg.debug("-----> zapis pokoju {} do bazy", nowyPokoj.getNumerPokoju());
-		pokojRepository.save(nowyPokoj);
 		logg.info("-----> Dodany pokój {}", nowyPokoj.getNumerPokoju());
 		this.numerPokoju = null;
 		this.liczbaMiejsc = 0;

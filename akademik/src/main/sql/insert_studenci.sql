@@ -1,8 +1,8 @@
-INSERT INTO public.student VALUES (1, 'Jan', 'Kowalski', 'Mezczyzna', null);
-INSERT INTO public.student VALUES (2, 'Joanna', 'Kowalska', 'Kobieta', null);
-INSERT INTO public.student VALUES (3, 'Janusz', 'Kowal', 'Mezczyzna', null);
-INSERT INTO public.student VALUES (4, 'Ireneusz', 'Kapucyn', 'Mezczyzna', null);
-INSERT INTO public.student VALUES (5, 'Jeremi', 'Kulka', 'Mezczyzna', null);
-INSERT INTO public.student VALUES (6, 'Justyn', 'Kaleta', 'Mezczyzna', null);
-INSERT INTO public.student VALUES (7, 'Janina', 'Kaptur', 'Kobieta', null);
+INSERT INTO public.student VALUES (nextval('public.student_seq'), 'Jan', 'Kowalski', 'Mezczyzna', null);
+INSERT INTO public.student VALUES (nextval('public.student_seq'), 'Joanna', 'Kowalska', 'Kobieta', null);
+INSERT INTO public.student VALUES (nextval('public.student_seq'), 'Janusz', 'Kowal', 'Mezczyzna', null);
+INSERT INTO public.student VALUES (nextval('public.student_seq'), 'Ireneusz', 'Kapucyn', 'Mezczyzna', null);
+INSERT INTO public.student VALUES (nextval('public.student_seq'), 'Jeremi', 'Kulka', 'Mezczyzna', null);
+INSERT INTO public.student VALUES (nextval('public.student_seq'), 'Justyn', 'Kaleta', 'Mezczyzna', null);
+INSERT INTO public.student VALUES (nextval('public.student_seq'), 'Janina', 'Kaptur', 'Kobieta', null);
 

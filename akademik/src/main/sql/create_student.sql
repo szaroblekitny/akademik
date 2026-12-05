@@ -15,4 +15,5 @@ CREATE TABLE public.student
 
 TABLESPACE pg_default;
 
-
+-- ID nadaje aplikacja z tej sekwencji (Hibernate: nextval przy zapisie nowego studenta)
+CREATE SEQUENCE public.student_seq OWNED BY public.student.id;

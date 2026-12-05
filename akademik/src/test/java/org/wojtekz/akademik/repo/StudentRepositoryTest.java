@@ -37,7 +37,6 @@ class StudentRepositoryTest {
 	void before() {
 		logg.debug("----->>> StudentRepository before method fired");
 		student = new Student();
-		student.setId(1);
 		student.setImie(KASIA);
 		student.setNazwisko(KOWALSKA);
 		student.setPlec(Plec.KOBIETA);
@@ -91,28 +90,50 @@ class StudentRepositoryTest {
 	void testFindByPokoj () {
 		logg.trace("----->>> testFindByPokoj leci");
 		Pokoj zamieszkaly = new Pokoj();
-		zamieszkaly.setId(1L);
 		zamieszkaly.setLiczbaMiejsc(2);
 		zamieszkaly.setNumerPokoju("101");
-		zamieszkaly.zakwateruj(student);
+		// najpierw pokój bez mieszkańców: zapis pokoju z niezapisanym studentem na liście
+		// szuka tego studenta w bazie
 		pokojRep.save(zamieszkaly);
+		zamieszkaly.zakwateruj(student);
 		studentRep.save(student);
 		List<Student> ciZPokoju = studentRep.findByPokoj(zamieszkaly);
 		Assertions.assertEquals(KASIA, ciZPokoju.get(0).getImie());
 	}
 	
 	/**
-	 * Test maksymalnej wartości ID.
+	 * ID nadaje baza: dwaj nowi studenci zapisani bez {@code setId} dostają różne ID
+	 * większe od zera i obaj trafiają do bazy.
 	 */
 	@Test
-	void testMaxa() {
-		logg.trace("----->>> testMaxa leci");
-		studentRep.save(student);
-		// tak dziwaczna konstrukcja, bo inaczej dwie metody mają
-		// taką samą definicję i się gryzie kompilator, co wybrać
-		Long maksik = studentRep.findLastId();
-		Assertions.assertEquals(Long.valueOf(1L), maksik);
-		studentRep.deleteAll();
+	void testNadawaniaId() {
+		studentRep.deleteAllInBatch();
+		Student pierwszy = nowyStudent("Anna", "Nowak", Plec.KOBIETA);
+		Student drugi = nowyStudent("Piotr", "Nowak", Plec.MEZCZYZNA);
+
+		try {
+			Student zapisanyPierwszy = studentRep.save(pierwszy);
+			Student zapisanyDrugi = studentRep.save(drugi);
+
+			Assertions.assertAll(
+					() -> Assertions.assertEquals(2, studentRep.count(), "Obaj studenci powinni być w bazie"),
+					() -> Assertions.assertTrue(zapisanyPierwszy.getId() > 0, "ID powinno być większe od zera"),
+					() -> Assertions.assertTrue(zapisanyDrugi.getId() > 0, "ID powinno być większe od zera"),
+					() -> Assertions.assertNotEquals(zapisanyPierwszy.getId(), zapisanyDrugi.getId(),
+							"Każdy student powinien dostać inne ID"));
+		} finally {
+			// sprzątanie także po nieudanym zapisie, żeby nie psuć innych testów;
+			// deleteAllInBatch, bo deleteAll pomija encje z id = 0 (uznaje je za niezapisane)
+			studentRep.deleteAllInBatch();
+		}
 	}
-	
+
+	private static Student nowyStudent(String imie, String nazwisko, Plec plec) {
+		Student nowy = new Student();
+		nowy.setImie(imie);
+		nowy.setNazwisko(nazwisko);
+		nowy.setPlec(plec);
+		return nowy;
+	}
+
 }

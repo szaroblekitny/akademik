@@ -97,7 +97,6 @@ class StudentBeanTest {
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		
 		student = new Student();
-		student.setId(10);
 		student.setImie(KLAPA);
 		student.setNazwisko(SMIESZNY);
 		logg.debug("------+> koniec setUp");
@@ -114,11 +113,13 @@ class StudentBeanTest {
 	@Test
 	void testOnRowEdit() {
 		logg.debug("===========> testOnRowEdit");
+		// edytować można tylko wiersz, który już jest w bazie
+		studentRepo.save(student);
 		studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, student));
 		verify(komunikaty).addMessage("Edycja studenta",
-				"Zapisany Student [id=10, imie=" + KLAPA
+				"Zapisany Student [id=" + student.getId() + ", imie=" + KLAPA
 				+ ", nazwisko=" + SMIESZNY + ", plec=null, nr pokoju=niezakw.]");
-		Optional<Student> sprStudent = studentRepo.findById(10L);
+		Optional<Student> sprStudent = studentRepo.findById(student.getId());
 		Assertions.assertTrue(sprStudent.isPresent());
 		Assertions.assertEquals(KLAPA, sprStudent.get().getImie());
 	}
@@ -127,7 +128,7 @@ class StudentBeanTest {
 	void testOnRowCancel() {
 		logg.debug("===========> testOnRowCancel");
 		studentBean.onRowCancel(new RowEditEvent<Student>(component, behavior, student));
-		verify(komunikaty).addMessage("Edycja anulowana", "10");
+		verify(komunikaty).addMessage("Edycja anulowana", String.valueOf(student.getId()));
 	}
 
 	/**
@@ -182,10 +183,7 @@ class StudentBeanTest {
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("nazwisko"), isNull());
 	}
 
-	/**
-	 * Punkt B2 audytu po Etapie 2: w pustej bazie {@code MAX(id)} to {@code null};
-	 * pierwszy student ma dostać ID 1, a nie {@code NullPointerException}.
-	 */
+	/** Student dodany do pustej bazy dostaje ID z sekwencji, także na liście beana. */
 	@Test
 	void testDodaniaPierwszegoStudentaDoPustejBazy() {
 		studentRepo.deleteAll();
@@ -196,17 +194,23 @@ class StudentBeanTest {
 
 		studentBean.onAddNew();
 
-		Assertions.assertTrue(studentRepo.findById(1L).isPresent(), "Pierwszy student powinien mieć ID 1");
+		Assertions.assertEquals(1, studentRepo.count(), "Student powinien trafić do bazy");
+		Assertions.assertTrue(studentRepo.findByName("Kapuściński").get(0).getId() > 0,
+				"Student w bazie powinien mieć ID z sekwencji");
+		Assertions.assertTrue(studentBean.getStudenci().get(0).getId() > 0,
+				"Student na liście beana powinien mieć ID z bazy");
 	}
 
 	/** To samo przy edycji wiersza: pusty wpis nie nadpisuje danych w bazie. */
 	@Test
 	void testEdycjiStudentaBezNazwiska() {
+		studentRepo.save(student);
 		student.setNazwisko("");
 
 		studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, student));
 
-		Assertions.assertTrue(studentRepo.findById(10L).isEmpty(), "Student z pustym nazwiskiem nie może trafić do bazy");
+		Assertions.assertEquals(SMIESZNY, studentRepo.findById(student.getId()).get().getNazwisko(),
+				"Puste nazwisko nie może nadpisać studenta w bazie");
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja studenta"), contains("nazwisko"), isNull());
 	}
 
@@ -231,7 +235,6 @@ class StudentBeanTest {
 		Assertions.assertEquals(6, studentBean.getStudenci().size());
 		studentRepo.deleteAll();
 		Student nowy = new Student();
-		nowy.setId(1L);
 		nowy.setImie("Ola");
 		nowy.setNazwisko("Nowa");
 		nowy.setPlec(Plec.KOBIETA);

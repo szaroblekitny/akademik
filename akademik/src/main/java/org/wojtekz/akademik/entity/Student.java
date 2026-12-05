@@ -5,15 +5,18 @@ import java.io.Serializable;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 
 /**
  * Odzwierciedla studenta jako rekord w bazie danych.
  * Zawiera pola:
  * <ul>
- * <li>long id
+ * <li>long id, nadawane przez sekwencję {@code student_seq} w bazie przy pierwszym zapisie
  * <li>String imie
  * <li>String nazwisko
  * <li>Plec plec
@@ -27,7 +30,16 @@ import jakarta.persistence.ManyToOne;
 public class Student implements Serializable, Comparable<Student> {
 	private static final long serialVersionUID = 6073222260778454843L;
 	
+	/**
+	 * Identyfikator nadawany przez bazę z sekwencji {@code student_seq}. Nowy student ma
+	 * {@code id = 0}; Spring Data uznaje go wtedy za nowego i przy zapisie bierze kolejny
+	 * numer z sekwencji. Sekwencja wydaje numery atomowo, więc dwaj użytkownicy dodający
+	 * studenta naraz dostaną różne ID. {@code allocationSize = 1}: każdy zapis pobiera jeden
+	 * numer, bez rezerwowania paczek, które po restarcie zostawiałyby dziury w numeracji.
+	 */
 	@Id
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "student_seq")
+	@SequenceGenerator(name = "student_seq", sequenceName = "student_seq", allocationSize = 1)
 	private long id;
 	
 	/**

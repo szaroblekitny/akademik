@@ -60,7 +60,7 @@ class DaneTestoweTest {
 		logg.debug("----->>> testWrzucTrocheDanychDoBazyListOfT");
 		daneDane.wrzucTrocheDanychDoBazy(daneDane.getMieszkancy());
 		logg.trace("----->>> Dane wrzucone, sprawdzam");
-		Optional<Student> stt = studentRepo.findById(3L);
+		Optional<Student> stt = studentRepo.findById(daneDane.getStudent3().getId());
 		Assertions.assertFalse(stt.isEmpty());
 		Assertions.assertEquals("Malinowski", stt.get().getNazwisko());
 	}

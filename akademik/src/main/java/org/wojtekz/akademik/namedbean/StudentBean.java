@@ -121,8 +121,8 @@ public class StudentBean implements Serializable {
 
 	/**
 	 * Nowy rekord. Metoda wywoływana w panelu tworzenia nowego studenta.
-	 * Tworzy studenta, nadaje mu ID, dopisuje resztę danych przekazanych
-	 * z formatki i zapisuje rekord w bazie.
+	 * Tworzy studenta z danych przekazanych z formatki i zapisuje rekord w bazie;
+	 * ID nadaje sekwencja bazy przy zapisie.
 	 * 
 	 */
 	public void onAddNew() {
@@ -141,17 +141,14 @@ public class StudentBean implements Serializable {
 			return;
 		}
 		Student nowy = new Student();
-		// MAX(id) z pustej tabeli to null, więc pierwszy student dostaje 1 (punkt B2 audytu);
-		// rozwiązanie tymczasowe, w kroku 3.3 ID nada sekwencja bazy
-		Long ostatnieId = studentRepository.findLastId();
-		nowy.setId(ostatnieId == null ? 1L : ostatnieId + 1L);
+		// ID nada sekwencja bazy przy zapisie
 		nowy.setImie(this.imie.strip());
 		nowy.setNazwisko(this.nazwisko.strip());
 		nowy.setPlec(this.plec);
+		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję, i ten trafia na listę
+		nowy = studentRepository.save(nowy);
 		studenci.add(nowy);
 		komunikaty.addMessage("Tworzenie", "Nowy student " + nowy.toString());
-		// zapis do bazy
-		studentRepository.save(nowy);
 		logg.info("-----> Nowy student {} zapisany", nowy.getId());
 		this.imie = null;
 		this.nazwisko = null;

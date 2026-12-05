@@ -238,7 +238,6 @@ class RaportServiceTest {
 	/** Student bez płci, jak Gerwazy z błędu zgłoszonego 11.11.2026. */
 	private Student zapiszStudentaBezPlci() {
 		Student gerwazy = new Student();
-		gerwazy.setId(1);
 		gerwazy.setImie("Gerwazy");
 		gerwazy.setNazwisko("Kapuściński");
 		gerwazy.setPlec(null);

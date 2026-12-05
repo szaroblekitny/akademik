@@ -53,13 +53,5 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 	 * @return studenci z pustą płcią
 	 */
 	List<Student> findByPlecIsNull();
-	
-	/**
-	 * Szuka rekordu z największym ID.
-	 * 
-	 * @return wartość największego ID rekordu istniejącego w bazie
-	 */
-	@Query("SELECT MAX(st.id) FROM Student st")
-	Long findLastId();
 
 }

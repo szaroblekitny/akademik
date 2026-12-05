@@ -7,8 +7,11 @@ import java.util.List;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
 
 
 
@@ -16,7 +19,7 @@ import jakarta.persistence.OneToMany;
  * Entity dla pokoju - odzwierciedla pokój jako rekord w bazie danych.
  * Zawiera pola:
  * <ul>
- * <li>long id
+ * <li>long id, nadawane przez sekwencję {@code pokoj_seq} w bazie przy pierwszym zapisie
  * <li>String numerPokoju
  * <li>int liczbaMiejsc
  * <li>List &lt;Student&gt; lista zakwaterowanych studentów
@@ -29,7 +32,16 @@ import jakarta.persistence.OneToMany;
 public class Pokoj implements Serializable, Comparable<Pokoj> {
 	private static final long serialVersionUID = 3208928506624425725L;
 
+	/**
+	 * Identyfikator nadawany przez bazę z sekwencji {@code pokoj_seq}. Nowy pokój ma
+	 * {@code id = 0}; Spring Data uznaje go wtedy za nowy i przy zapisie bierze kolejny
+	 * numer z sekwencji. Sekwencja wydaje numery atomowo, więc dwaj użytkownicy dodający
+	 * pokój naraz dostaną różne ID. {@code allocationSize = 1}: każdy zapis pobiera jeden
+	 * numer, bez rezerwowania paczek, które po restarcie zostawiałyby dziury w numeracji.
+	 */
 	@Id
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "pokoj_seq")
+	@SequenceGenerator(name = "pokoj_seq", sequenceName = "pokoj_seq", allocationSize = 1)
 	private long id;
 	
 	@Column(name = "numer_pokoju")

@@ -56,7 +56,6 @@ class RaportBeanTest {
 	@Test
 	void testRaportuDoPobrania() throws IOException {
 		Pokoj pokoj = new Pokoj();
-		pokoj.setId(1);
 		pokoj.setNumerPokoju("101");
 		pokoj.setLiczbaMiejsc(2);
 		pokojRepo.save(pokoj);
@@ -79,7 +78,6 @@ class RaportBeanTest {
 	@Test
 	void testRaportuZeStudentemBezPlci() {
 		Student gerwazy = new Student();
-		gerwazy.setId(1);
 		gerwazy.setImie("Gerwazy");
 		gerwazy.setNazwisko("Kapuściński");
 		studentRepo.save(gerwazy);
@@ -96,7 +94,6 @@ class RaportBeanTest {
 	@Test
 	void testRaportuHtmlDoPobrania() throws IOException {
 		Pokoj pokoj = new Pokoj();
-		pokoj.setId(1);
 		pokoj.setNumerPokoju("101");
 		pokoj.setLiczbaMiejsc(2);
 		pokojRepo.save(pokoj);

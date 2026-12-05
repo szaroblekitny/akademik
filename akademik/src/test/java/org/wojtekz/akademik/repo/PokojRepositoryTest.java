@@ -37,8 +37,7 @@ class PokojRepositoryTest {
 	 * Haczyk jest w tym, że nie można skasować pokoi zanim nie skasuje się
 	 * studentów, czyli najpierw liczy pokoje w bazie i jeśli są, kasuje
 	 * studentów i pokoje - w tej kolejności.
-	 * Potem tworzy jeden pokój testowy wypełniając tylko pole ID
-	 * i zapisuje go w bazie.
+	 * Potem tworzy jeden pusty pokój testowy i zapisuje go w bazie; ID nadaje sekwencja.
 	 * 
 	 */
 	@BeforeEach
@@ -55,7 +54,6 @@ class PokojRepositoryTest {
 		}
 		
 		pokoj = new Pokoj();
-		pokoj.setId(1);
 		pokojRep.save(pokoj);
 		logg.debug("-----+> Pokoj before koniec");
 	}
@@ -68,7 +66,7 @@ class PokojRepositoryTest {
 		// test początkowy, czy mamy połączenie z bazą - to nie jest oczywiste :-)
 		Assertions.assertNotNull(pokojRep.findAll());
 		
-		Assertions.assertEquals(1L, pokojRep.findAll().get(0).getId());
+		Assertions.assertEquals(pokoj.getId(), pokojRep.findAll().get(0).getId());
 		// czyszczenie przed kolejnym testem
 		pokojRep.deleteAll();
 	}
@@ -82,6 +80,40 @@ class PokojRepositoryTest {
 		listaPokoi = pokojRep.findAll();
 		Assertions.assertEquals(1, listaPokoi.size());
 		pokojRep.deleteAll();
+	}
+
+	/**
+	 * ID nadaje baza: dwa nowe pokoje zapisane bez {@code setId} dostają różne ID
+	 * większe od zera i oba trafiają do bazy.
+	 */
+	@Test
+	void testNadawaniaId() {
+		pokojRep.deleteAllInBatch();
+		Pokoj pierwszy = nowyPokoj("201", 2);
+		Pokoj drugi = nowyPokoj("202", 3);
+
+		try {
+			Pokoj zapisanyPierwszy = pokojRep.save(pierwszy);
+			Pokoj zapisanyDrugi = pokojRep.save(drugi);
+
+			Assertions.assertAll(
+					() -> Assertions.assertEquals(2, pokojRep.count(), "Oba pokoje powinny być w bazie"),
+					() -> Assertions.assertTrue(zapisanyPierwszy.getId() > 0, "ID powinno być większe od zera"),
+					() -> Assertions.assertTrue(zapisanyDrugi.getId() > 0, "ID powinno być większe od zera"),
+					() -> Assertions.assertNotEquals(zapisanyPierwszy.getId(), zapisanyDrugi.getId(),
+							"Każdy pokój powinien dostać inne ID"));
+		} finally {
+			// sprzątanie także po nieudanym zapisie, żeby nie psuć innych testów;
+			// deleteAllInBatch, bo deleteAll pomija encje z id = 0 (uznaje je za niezapisane)
+			pokojRep.deleteAllInBatch();
+		}
+	}
+
+	private static Pokoj nowyPokoj(String numer, int miejsc) {
+		Pokoj nowy = new Pokoj();
+		nowy.setNumerPokoju(numer);
+		nowy.setLiczbaMiejsc(miejsc);
+		return nowy;
 	}
 
 }

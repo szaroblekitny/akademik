@@ -66,8 +66,8 @@ class EksportBeanTest {
 
 	@Test
 	void testEksportuDoPliku() throws IOException {
-		pokojRepo.saveAll(List.of(pokoj(1, "101", 2), pokoj(2, "102", 3)));
-		studentRepo.save(student(1, "Łucja", "Żółć", Plec.KOBIETA));
+		pokojRepo.saveAll(List.of(pokoj("101", 2), pokoj("102", 3)));
+		studentRepo.save(student("Łucja", "Żółć", Plec.KOBIETA));
 
 		StreamedContent plik = eksportBean.getContent();
 
@@ -86,10 +86,10 @@ class EksportBeanTest {
 	 */
 	@Test
 	void testEksportuAktualnychDanych() throws IOException {
-		pokojRepo.save(pokoj(1, "101", 2));
+		pokojRepo.save(pokoj("101", 2));
 		Assertions.assertEquals(1, przeczytaj(eksportBean.getContent()).pokoje().size());
 
-		pokojRepo.save(pokoj(2, "102", 3));
+		pokojRepo.save(pokoj("102", 3));
 
 		Assertions.assertEquals(2, przeczytaj(eksportBean.getContent()).pokoje().size(),
 				"Drugi eksport w tej samej sesji powinien zobaczyć nowy pokój");
@@ -98,7 +98,7 @@ class EksportBeanTest {
 	/** Błąd w danych: brak pliku i komunikat zamiast przejścia na stronę błędu. */
 	@Test
 	void testEksportuStudentaBezPlci() {
-		Student gerwazy = student(1, "Gerwazy", "Kapuściński", null);
+		Student gerwazy = student("Gerwazy", "Kapuściński", null);
 		studentRepo.save(gerwazy);
 		Messagesy komunikaty = mock(Messagesy.class);
 		eksportBean.setMessagesy(komunikaty);
@@ -135,17 +135,15 @@ class EksportBeanTest {
 		}
 	}
 
-	private static Pokoj pokoj(long id, String numer, int miejsc) {
+	private static Pokoj pokoj(String numer, int miejsc) {
 		Pokoj pokoj = new Pokoj();
-		pokoj.setId(id);
 		pokoj.setNumerPokoju(numer);
 		pokoj.setLiczbaMiejsc(miejsc);
 		return pokoj;
 	}
 
-	private static Student student(long id, String imie, String nazwisko, Plec plec) {
+	private static Student student(String imie, String nazwisko, Plec plec) {
 		Student student = new Student();
-		student.setId(id);
 		student.setImie(imie);
 		student.setNazwisko(nazwisko);
 		student.setPlec(plec);

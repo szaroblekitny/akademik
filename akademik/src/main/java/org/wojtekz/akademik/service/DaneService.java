@@ -58,13 +58,12 @@ public class DaneService {
 
 	/**
 	 * Wczytuje plik z danymi i zastępuje nim dane w bazie: kasuje wszystkich
-	 * studentów i wszystkie pokoje, a potem zapisuje rekordy z pliku (decyzja z kroku 2.3).
+	 * studentów i wszystkie pokoje, a potem zapisuje rekordy z pliku.
 	 * Import udaje się w całości albo wcale: kasowanie i zapis są w jednej transakcji,
 	 * więc gdy któryś rekord się nie zapisze, w bazie zostają stare dane.
 	 * <p>
-	 * Plik nie zawiera ID, więc nadaje je ta metoda. Tabele są po skasowaniu puste,
-	 * więc numeracja zaczyna się od 1. To rozwiązanie tymczasowe: krok 3.3 zastąpi je
-	 * sekwencją w bazie.
+	 * Plik nie zawiera ID; nadają je sekwencje bazy przy zapisie. Sekwencja nie wraca do 1
+	 * po skasowaniu rekordów, więc nowe rekordy dostają kolejne numery, a nie te same co stare.
 	 *
 	 * @param in plik z danymi; metoda go nie zamyka
 	 * @return ile pokoi i ilu studentów zapisano
@@ -75,21 +74,11 @@ public class DaneService {
 		DaneZPliku dane = plikowanie.wczytajDane(in);
 
 		// Najpierw studenci, bo wskazują pokoje (klucz obcy). deleteAllInBatch wysyła
-		// jedno polecenie DELETE od razu, bez wczytywania encji. Zwykłe deleteAll
-		// zostawiłoby skasowane encje w pamięci Hibernate'a do końca transakcji,
-		// a nowe rekordy dostają te same ID (od 1) i Hibernate uznałby je za skasowane.
+		// jedno polecenie DELETE od razu, bez wczytywania encji do pamięci.
 		studentRepo.deleteAllInBatch();
 		pokojRepo.deleteAllInBatch();
 
-		long idPokoju = 1;
-		for (Pokoj pokoj : dane.pokoje()) {
-			pokoj.setId(idPokoju++);
-		}
-		long idStudenta = 1;
-		for (Student student : dane.studenci()) {
-			student.setId(idStudenta++);
-		}
-
+		// pokoje przed studentami: student wskazuje pokój, który musi już mieć ID
 		pokojRepo.saveAll(dane.pokoje());
 		studentRepo.saveAll(dane.studenci());
 

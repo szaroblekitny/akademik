@@ -37,7 +37,6 @@ import org.wojtekz.akademik.util.DaneTestowe;
 @WebAppConfiguration
 class ZakwaterujBeanTest {
 	private static final Logger logg = LogManager.getLogger();
-	private final static long PIERSZY = 1L;
 	
 	private transient ZakwaterujBean zakwaterujBean;
 	private transient DaneTestowe daneTestowe;
@@ -84,7 +83,7 @@ class ZakwaterujBeanTest {
 	}
 
 	/**
-	 * Test funkcji kwaterowania. Pobiera studenta o ID=1,
+	 * Test funkcji kwaterowania. Pobiera pierwszego studenta z danych testowych,
 	 * sprawdza, czy ma on uzupełnione pole pokój i sprawdza,
 	 * czy jest to właściwy pokój.
 	 * 
@@ -93,7 +92,7 @@ class ZakwaterujBeanTest {
 	void testZakwateruj() {
 		logg.debug("=============>>> testZakwateruj");
 		Assertions.assertNotNull(zakwaterujBean);
-		Optional<Student> studenPrzed = studentRepo.findById(PIERSZY);
+		Optional<Student> studenPrzed = studentRepo.findById(daneTestowe.getStudent1().getId());
 
 		Assertions.assertFalse(studenPrzed.isEmpty(), "----> Nie ma studenta");
 		
@@ -102,10 +101,10 @@ class ZakwaterujBeanTest {
 		Assertions.assertNull(testStudent.getPokoj());
 		
 		zakwaterujBean.zakwateruj();
-		testStudent = studentRepo.findById(PIERSZY).get();
+		testStudent = studentRepo.findById(daneTestowe.getStudent1().getId()).get();
 		
 		Assertions.assertNotNull(testStudent.getPokoj());
-		Assertions.assertEquals(2L, testStudent.getPokoj().getId());
+		Assertions.assertEquals(daneTestowe.getPokoj2().getId(), testStudent.getPokoj().getId());
 	}
 
 
@@ -125,15 +124,15 @@ class ZakwaterujBeanTest {
 	void testKolejnosciNaStronieGlownej() {
 		studentRepo.deleteAll();
 		pokojRepo.deleteAll();
-		Pokoj pokoj102 = pokoj(1, "102");
-		Pokoj pokoj101 = pokoj(2, "101");
+		Pokoj pokoj102 = pokoj("102");
+		Pokoj pokoj101 = pokoj("101");
 		pokojRepo.saveAll(List.of(pokoj102, pokoj101));
 		studentRepo.saveAll(List.of(
-				student(1, "Jan", "Zając", pokoj102),
-				student(2, "Ewa", "Tarka", pokoj101),
-				student(3, "Adam", "Mak", null),
-				student(4, "Piotr", "Świerk", pokoj101),
-				student(5, "Olek", "Łoś", null)));
+				student("Jan", "Zając", pokoj102),
+				student("Ewa", "Tarka", pokoj101),
+				student("Adam", "Mak", null),
+				student("Piotr", "Świerk", pokoj101),
+				student("Olek", "Łoś", null)));
 
 		List<String> kolejnosc = zakwaterujBean.getStudenci().stream()
 				.map(Student::getNazwisko)
@@ -194,8 +193,8 @@ class ZakwaterujBeanTest {
 	 */
 	@Test
 	void testKomunikatuNieudanegoKwaterowania() {
-		for (long id = 101; id <= 104; id++) {
-			studentRepo.save(student(id, "Dodatkowy", "Student" + id, null));
+		for (int numer = 101; numer <= 104; numer++) {
+			studentRepo.save(student("Dodatkowy", "Student" + numer, null));
 		}
 
 		zakwaterujBean.zakwateruj();
@@ -204,17 +203,15 @@ class ZakwaterujBeanTest {
 				Mockito.startsWith("Bez miejsca zostało osób: 1"), Mockito.isNull());
 	}
 
-	private static Pokoj pokoj(long id, String numer) {
+	private static Pokoj pokoj(String numer) {
 		Pokoj pokoj = new Pokoj();
-		pokoj.setId(id);
 		pokoj.setNumerPokoju(numer);
 		pokoj.setLiczbaMiejsc(3);
 		return pokoj;
 	}
 
-	private static Student student(long id, String imie, String nazwisko, Pokoj pokoj) {
+	private static Student student(String imie, String nazwisko, Pokoj pokoj) {
 		Student student = new Student();
-		student.setId(id);
 		student.setImie(imie);
 		student.setNazwisko(nazwisko);
 		student.setPlec(Plec.MEZCZYZNA);

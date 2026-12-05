@@ -101,21 +101,18 @@ class PokojBeanTest {
 		testowanyBean.setMessagesy(komunikaty);
 		
 		pokoik100 = new Pokoj();
-		pokoik100.setId(100L);
 		pokoik100.setNumerPokoju("100");
 		pokoik100.setLiczbaMiejsc(100);
 		pokoik100.setZakwaterowani(new ArrayList<Student>());
 		pokojRepository.save(pokoik100);
 		
 		pokoik200 = new Pokoj();
-		pokoik200.setId(200L);
 		pokoik200.setNumerPokoju("200");
 		pokoik200.setLiczbaMiejsc(200);
 		pokoik200.setZakwaterowani(new ArrayList<Student>());
 		pokojRepository.save(pokoik200);
 		
 		student = new Student();
-		student.setId(1L);
 		student.setImie("Jan");
 		student.setNazwisko("Nowakowaski");
 		student.setPlec(Plec.MEZCZYZNA);
@@ -124,7 +121,6 @@ class PokojBeanTest {
 		studenty.add(student);
 		
 		pokoik500 = new Pokoj();
-		pokoik500.setId(500L);
 		pokoik500.setNumerPokoju("500");
 		pokoik500.setLiczbaMiejsc(500);
 		pokoik500.setZakwaterowani(studenty);
@@ -150,7 +146,7 @@ class PokojBeanTest {
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem pobPok");
 		List<String> pokStrList = testowanyBean.pobierzPokoje();
 		Assertions.assertEquals(3, pokStrList.size());
-		Assertions.assertEquals("Pokoj [id=500, numerPokoju=500, liczbaMiejsc=500]", pokStrList.get(2));
+		Assertions.assertEquals("Pokoj [id=" + pokoik500.getId() + ", numerPokoju=500, liczbaMiejsc=500]", pokStrList.get(2));
 	}
 	
 	@Test
@@ -162,7 +158,7 @@ class PokojBeanTest {
 		Assertions.assertNotNull(behavior, "Zachowanie nullem");
 		logg.debug("-------> wywołanie OnRowEdit");
 		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, pokoik500));
-		verify(komunikaty).addMessage("Edycja", "Zapisany Pokoj [id=500, numerPokoju=500, liczbaMiejsc=500]");
+		verify(komunikaty).addMessage("Edycja", "Zapisany Pokoj [id=" + pokoik500.getId() + ", numerPokoju=500, liczbaMiejsc=500]");
 		Assertions.assertEquals("500", pokoik500.getNumerPokoju());
 	}
 	
@@ -172,7 +168,7 @@ class PokojBeanTest {
 		Assertions.assertNotNull(pokoik500, "Pokój nullem (canc.)");
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem (cancel)");
 		testowanyBean.onRowCancel(new RowEditEvent<Pokoj>(component, behavior, pokoik500));
-		verify(komunikaty).addMessage("Edycja anulowana", "500");
+		verify(komunikaty).addMessage("Edycja anulowana", String.valueOf(pokoik500.getId()));
 	}
 
 	@Test
@@ -188,7 +184,7 @@ class PokojBeanTest {
 	
 	// --- punkt B2 audytu po Etapie 2: walidacja, pierwszy pokój, kasowanie ---
 
-	/** W pustej bazie {@code MAX(id)} to {@code null}; pierwszy pokój ma dostać ID 1. */
+	/** Pokój dodany do pustej bazy dostaje ID z sekwencji, także na liście beana. */
 	@Test
 	void testDodaniaPierwszegoPokojuDoPustejBazy() {
 		studentRepo.deleteAll();
@@ -199,7 +195,10 @@ class PokojBeanTest {
 
 		testowanyBean.onAddNew();
 
-		Assertions.assertTrue(pokojRepository.findById(1L).isPresent(), "Pierwszy pokój powinien mieć ID 1");
+		Assertions.assertEquals(1, pokojRepository.count(), "Pokój powinien trafić do bazy");
+		Assertions.assertTrue(pokojRepository.findByNumerPokoju("101").get(0).getId() > 0,
+				"Pokój w bazie powinien mieć ID z sekwencji");
+		Assertions.assertTrue(zListy("101").getId() > 0, "Pokój na liście beana powinien mieć ID z bazy");
 	}
 
 	@Test
@@ -244,7 +243,7 @@ class PokojBeanTest {
 
 		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, pokoik200));
 
-		Assertions.assertEquals("200", pokojRepository.findById(200L).get().getNumerPokoju(),
+		Assertions.assertEquals("200", pokojRepository.findById(pokoik200.getId()).get().getNumerPokoju(),
 				"Za długi numer nie może nadpisać pokoju w bazie");
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("5 znaków"), isNull());
 	}
@@ -258,14 +257,14 @@ class PokojBeanTest {
 	void testEdycjiZajetegoPokoju() {
 		student.setPokoj(pokoik500);
 		studentRepo.save(student);
-		Pokoj edytowany = pokojRepository.findById(500L).get();
+		Pokoj edytowany = pokojRepository.findById(pokoik500.getId()).get();
 		edytowany.setLiczbaMiejsc(1);
 
 		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, edytowany));
 
-		Assertions.assertEquals(500, pokojRepository.findById(500L).get().getLiczbaMiejsc(),
+		Assertions.assertEquals(500, pokojRepository.findById(pokoik500.getId()).get().getLiczbaMiejsc(),
 				"Zmiana zajętego pokoju nie może trafić do bazy");
-		Assertions.assertNotNull(studentRepo.findById(1L).get().getPokoj(),
+		Assertions.assertNotNull(studentRepo.findById(student.getId()).get().getPokoj(),
 				"Mieszkaniec ma zostać w pokoju");
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("mieszka"), isNull());
 	}
@@ -280,7 +279,7 @@ class PokojBeanTest {
 
 		testowanyBean.deletePokoj();
 
-		Assertions.assertTrue(pokojRepository.findById(500L).isPresent(), "Pokój z mieszkańcami nie może zniknąć");
+		Assertions.assertTrue(pokojRepository.findById(pokoik500.getId()).isPresent(), "Pokój z mieszkańcami nie może zniknąć");
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Usunięcie"), contains("mieszka"), isNull());
 	}
 
@@ -299,7 +298,7 @@ class PokojBeanTest {
 
 		testowanyBean.deletePokoj();
 
-		Assertions.assertTrue(pokojRepository.findById(100L).isEmpty(), "Pusty pokój powinien zniknąć z bazy");
+		Assertions.assertTrue(pokojRepository.findById(pokoik100.getId()).isEmpty(), "Pusty pokój powinien zniknąć z bazy");
 		Assertions.assertEquals(2, testowanyBean.getPokoje().size(), "Pusty pokój powinien zniknąć z listy");
 		verify(komunikaty).addMessage("Usunięcie", "Usunięto pokój 100");
 	}
@@ -326,7 +325,6 @@ class PokojBeanTest {
 		studentRepo.deleteAll();
 		pokojRepository.deleteAll();
 		Pokoj nowy = new Pokoj();
-		nowy.setId(1L);
 		nowy.setNumerPokoju("999");
 		nowy.setLiczbaMiejsc(2);
 		pokojRepository.save(nowy);

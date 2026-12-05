@@ -26,8 +26,9 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * kwaterował kobiety, potem mężczyzn w kolejnych pokojach, więc wynik zależał od kolejności
  * pokoi. Przypadki z dopiskiem „(padał)” nie przechodziły przy starym algorytmie.
  * <p>
- * Każdy przypadek podaje pojemności pokoi w kolejności ID (pokoje dostają ID 1, 2, 3...,
- * a {@code findAll()} bez {@code ORDER BY} zwraca je w HSQLDB w praktyce według ID).
+ * Każdy przypadek podaje pojemności pokoi w kolejności ID (sekwencja nadaje pokojom rosnące ID
+ * w kolejności zapisu, a {@code findAll()} bez {@code ORDER BY} zwraca je w HSQLDB w praktyce
+ * według ID).
  * Po kwaterowaniu test sprawdza, że wszyscy mają pokój, a przy okazji, że żaden pokój nie
  * jest przepełniony i nie mieszkają w nim razem kobiety i mężczyźni.
  */
@@ -156,12 +157,14 @@ class KwaterowanieTest {
 		Assertions.assertAll(przypadek.opis(), sprawdzenia);
 	}
 
-	/** Pokoje dostają ID i numery 1, 2, 3... w kolejności z przypadku; potem studenci. */
+	/**
+	 * Pokoje dostają numery 1, 2, 3... w kolejności z przypadku; potem studenci, najpierw kobiety.
+	 * ID nadaje sekwencja w kolejności zapisu.
+	 */
 	private void zapiszDane(Przypadek przypadek) {
 		List<Pokoj> pokoje = new ArrayList<>();
 		for (int ii = 0; ii < przypadek.pokoje().size(); ii++) {
 			Pokoj pokoj = new Pokoj();
-			pokoj.setId(ii + 1L);
 			pokoj.setNumerPokoju(String.valueOf(ii + 1));
 			pokoj.setLiczbaMiejsc(przypadek.pokoje().get(ii));
 			pokoje.add(pokoj);
@@ -170,17 +173,16 @@ class KwaterowanieTest {
 
 		List<Student> studenci = new ArrayList<>();
 		for (int ii = 1; ii <= przypadek.kobiet(); ii++) {
-			studenci.add(student(studenci.size() + 1L, "Kobieta" + ii, Plec.KOBIETA));
+			studenci.add(student("Kobieta" + ii, Plec.KOBIETA));
 		}
 		for (int ii = 1; ii <= przypadek.mezczyzn(); ii++) {
-			studenci.add(student(studenci.size() + 1L, "Mezczyzna" + ii, Plec.MEZCZYZNA));
+			studenci.add(student("Mezczyzna" + ii, Plec.MEZCZYZNA));
 		}
 		studentRepo.saveAll(studenci);
 	}
 
-	private static Student student(long id, String imie, Plec plec) {
+	private static Student student(String imie, Plec plec) {
 		Student student = new Student();
-		student.setId(id);
 		student.setImie(imie);
 		student.setNazwisko("Testowy");
 		student.setPlec(plec);
