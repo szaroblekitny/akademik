@@ -246,7 +246,8 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 
 **3.1 Test pokazujący słabość algorytmu (P9).**
 - *Pierwszy przykład:* pokoje 4-osobowy i 1-osobowy, jedna kobieta i czterech mężczyzn. Obecny algorytm daje kobietę do pokoju 4-osobowego i trzech mężczyzn zostaje bez miejsca. Test będzie wymagał, żeby wszyscy się zmieścili.
-- *Drugi przykład, z danych użytkownika (dopisane 24.11.2026):* 11 pokoi z miejscami 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1 (razem 20), 10 mężczyzn i 9 kobiet. Wszyscy się mieszczą: mężczyźni w pokojach 3 + 3 + 2 + 2, kobiety w pozostałych (10 miejsc na 9 osób). Obecny algorytm kwateruje najpierw kobiety po kolei według ID pokoi; ostatnia kobieta zajmuje pokój częściowo, a wolnych tam miejsc nie dostanie żaden mężczyzna. Zapas to tylko 1 miejsce, więc przy niekorzystnej kolejności pokoi ktoś zostaje bez miejsca. Test powinien sprawdzić kilka kolejności pokoi (np. 1-osobowe pierwsze), bo wynik obecnego algorytmu zależy od kolejności w bazie.
+- *Drugi przykład, z danych użytkownika (dopisane 24.11.2026):* 11 pokoi z miejscami 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1 (razem 20), 10 mężczyzn i 9 kobiet. Wszyscy się mieszczą: mężczyźni w pokojach 3 + 3 + 2 + 2, kobiety w pozostałych (10 miejsc na 9 osób). Obecny algorytm kwateruje najpierw kobiety po kolei według ID pokoi; ostatnia kobieta zajmuje pokój częściowo, a wolnych tam miejsc nie dostanie żaden mężczyzna. Zapas to tylko 1 miejsce, więc przy niekorzystnej kolejności pokoi ktoś zostaje bez miejsca. Test powinien sprawdzić kilka kolejności pokoi, bo wynik obecnego algorytmu zależy od kolejności w bazie.
+- *Wynik (5.12.2026):* symulacja obecnego algorytmu: przykład 1 pada, gdy pokój 4-osobowy jest pierwszy; przykład 2 pada w 730 z 6930 różnych kolejności pokoi, np. 2,2,2,2,3,2,3,1,1,1,1 (dziewiąta kobieta zajmuje sama pokój 3-osobowy). Kolejność „1-osobowe pierwsze” (1,1,1,1,2,2,2,2,2,3,3) wbrew wcześniejszemu przypuszczeniu przechodzi. Test parametryzowany `KwaterowanieTest` (`@ParameterizedTest` z `@MethodSource`) ma 6 przypadków: 3 padające i 3 przechodzące, które pilnują, żeby nowy algorytm nie zepsuł tego, co działa. Poza meldunkiem i tym, że każdy ma pokój, sprawdza też, że żaden pokój nie jest przepełniony ani mieszany. Uruchomiony sam: 6 przypadków, 3 niezaliczone. Do kroku 3.2 klasa ma `@Disabled`, żeby budowanie zostało zielone; usunięcie adnotacji to faza czerwona kroku 3.2.
 
 **3.2 Nowy algorytm.** Propozycja prostej heurystyki: dla każdej płci policz liczbę osób, a potem przydzielaj pokoje tak, żeby suma miejsc była jak najbliższa potrzebom (najpierw grupa liczniejsza, największe pokoje najpierw). Jeśli się nie zmieszczą, komunikat poda, ilu osób zabrakło.
 
@@ -370,7 +371,7 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 2.5 | Raport HTML przez XSLT |  | zrobione (TDD: czerwona 4 porażki na 60, zielona 60/60; poprawki danych studenta i zabezpieczenie raportów: 69/69; sprawdzone w Tomcacie) | 6d94b75 (poprawka), a97317a |
 | 2.6 | Testy importu, eksportu i raportu |  | zrobione (przegląd JaCoCo, 6 testów charakteryzujących, zasada obsługi błędów; 75/75) | e198a07 |
 | 2.7 | Sortowanie strony głównej | #16 | zrobione (TDD: czerwona 1 porażka, zielona 76/76) | d61c690 |
-| 3.1 | Test słabości algorytmu |  | do zrobienia | |
+| 3.1 | Test słabości algorytmu |  | zrobione (6 przypadków, 3 niezaliczone; do 3.2 `@Disabled`) | |
 | 3.2 | Nowy algorytm kwaterowania |  | do zrobienia | |
 | 3.3 | ID z sekwencji | #3 | do zrobienia | |
 | 3.4 | Walidacja danych |  | do zrobienia | |
