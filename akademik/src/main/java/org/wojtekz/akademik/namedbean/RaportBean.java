@@ -39,7 +39,7 @@ import org.wojtekz.akademik.service.RaportService;
 @Scope("session")
 public class RaportBean implements Serializable {
 	private static final long serialVersionUID = 1L;
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 
 	/** Nazwa pliku, którą przeglądarka zaproponuje przy zapisie. */
 	static final String NAZWA_PLIKU = "raport-kwaterunku.xml";
@@ -102,7 +102,9 @@ public class RaportBean implements Serializable {
 			zapis.accept(bajty);
 		} catch (NiekompletneDaneException nde) {
 			// błąd w danych: użytkownik może go poprawić, więc pokazujemy treść
-			logg.warn("Raport {} niemożliwy: {}", nazwa, nde.getMessage());
+			// w logu same ID studentów, bez imion i nazwisk z komunikatu (punkt B3 audytu)
+			logg.warn("Raport {} niemożliwy: niekompletne dane, studenci o ID {}", nazwa,
+					nde.getIdStudentow());
 			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, RAPORT, nde.getMessage(), null);
 			return null;
 		}

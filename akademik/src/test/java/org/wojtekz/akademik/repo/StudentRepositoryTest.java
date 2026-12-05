@@ -15,8 +15,8 @@ import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
 
 @SpringJUnitConfig(classes = {TestConfiguration.class})
-public class StudentRepositoryTest {
-	private static Logger logg = LogManager.getLogger();
+class StudentRepositoryTest {
+	private static final Logger logg = LogManager.getLogger();
 	private Student student;
 	private StudentRepository studentRep;
 	private PokojRepository pokojRep;
@@ -34,7 +34,7 @@ public class StudentRepositoryTest {
 	}
 
 	@BeforeEach
-	public void before() {
+	void before() {
 		logg.debug("----->>> StudentRepository before method fired");
 		student = new Student();
 		student.setId(1);
@@ -50,7 +50,7 @@ public class StudentRepositoryTest {
 	 * jest zwracane po przejściu wszystkich stopni połączenia z bazą danych. 
 	 */
 	@Test
-	public void findAllTest() {
+	void findAllTest() {
 		logg.trace("----->>> findAllTest leci");
 		Assertions.assertNotNull(studentRep.findAll());
 	}
@@ -61,7 +61,7 @@ public class StudentRepositoryTest {
 	 * co ma dać niepusty zbiór studentów
 	 */
 	@Test
-	public void zapiszIOdczytay() {
+	void zapiszIOdczytay() {
 		logg.debug("----->>> zapiszIOdczytay method fired");
 		
 		studentRep.deleteAll();
@@ -76,7 +76,7 @@ public class StudentRepositoryTest {
 	}
 	
 	@Test
-	public void testFindByName() {
+	void testFindByName() {
 		logg.trace("----->>> testFindByName leci");
 		studentRep.save(student);
 		List<Student> listaStudentow = studentRep.findByName(KOWALSKA);
@@ -88,7 +88,7 @@ public class StudentRepositoryTest {
 	 * Test wyszukiwania po numerze pokoju.
 	 */
 	@Test
-	public void testFindByPokoj () {
+	void testFindByPokoj () {
 		logg.trace("----->>> testFindByPokoj leci");
 		Pokoj zamieszkaly = new Pokoj();
 		zamieszkaly.setId(1L);
@@ -105,7 +105,7 @@ public class StudentRepositoryTest {
 	 * Test maksymalnej wartości ID.
 	 */
 	@Test
-	public void testMaxa() {
+	void testMaxa() {
 		logg.trace("----->>> testMaxa leci");
 		studentRep.save(student);
 		// tak dziwaczna konstrukcja, bo inaczej dwie metody mają

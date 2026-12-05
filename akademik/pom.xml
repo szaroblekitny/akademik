@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.wojtekz</groupId>
 	<artifactId>akademik</artifactId>
-	<version>0.70-SNAPSHOT</version>
+	<version>0.81-SNAPSHOT</version>
 	<packaging>war</packaging>
 	
 	<name>Manager akademika</name>
@@ -18,10 +18,10 @@
 		<spring.version>6.2.19</spring.version>
 		<java.version>21</java.version>
 		<maven-compiler.version>3.14.1</maven-compiler.version>
-		<hibernate.version>6.6.4.Final</hibernate.version>
-		<spring-data-jpa.version>3.4.1</spring-data-jpa.version>
+		<hibernate.version>6.6.59.Final</hibernate.version>
+		<spring-data-jpa.version>3.5.13</spring-data-jpa.version>
 		<log4j.version>2.25.4</log4j.version>
-		<hsqldb.version>2.7.1</hsqldb.version>
+		<hsqldb.version>2.7.4</hsqldb.version>
 		<!-- JAXB (Jakarta XML Binding): API i implementacja z GlassFisha; 4.0 = Jakarta EE 10 i 11 -->
 		<jaxb-api.version>4.0.5</jaxb-api.version>
 		<jaxb-runtime.version>4.0.9</jaxb-runtime.version>
@@ -31,12 +31,14 @@
 		<weld.version>6.0.4.Final</weld.version>
 
 		<!-- testy -->
-		<junit-jupiter.version>5.11.4</junit-jupiter.version>
+		<junit-jupiter.version>5.14.4</junit-jupiter.version>
 		<mockito.version>5.24.0</mockito.version>
 		<!-- ByteBuddy: ta sama wersja, której używa Mockito 5.24.0 (obsługuje Javę 25) -->
 		<bytebuddy.version>1.17.7</bytebuddy.version>
 
-		<!-- Sonar -->
+		<!-- Sonar: klucz projektu założonego na serwerze (domyślny byłby org.wojtekz:akademik); -->
+		<!-- tokenu tu nie wpisujemy, repozytorium jest publiczne: -Dsonar.token=... w komendzie -->
+		<sonar.projectKey>Akademik</sonar.projectKey>
   		<sonar.java.pmd.reportPaths>${project.build.directory}/pmd.xml</sonar.java.pmd.reportPaths>
 	</properties>
 
@@ -383,24 +385,28 @@
 			<plugin>
         		<groupId>org.sonarsource.scanner.maven</groupId>
         		<artifactId>sonar-maven-plugin</artifactId>
-        		<version>3.6.0.1398</version>
+        		<version>5.8.0.7211</version>
       		</plugin>
       		
       		<plugin>
    				<groupId>org.apache.maven.plugins</groupId>
    				<artifactId>maven-pmd-plugin</artifactId>
-   				<version>3.13.0</version>
+   				<version>3.28.0</version>
+   				<configuration>
+   					<!-- bez odnośników do źródeł w HTML: wtyczka jxr usunięta (punkt C7 audytu po Etapie 2) -->
+   					<linkXRef>false</linkXRef>
+   				</configuration>
 			</plugin>
 			<plugin>
   				<groupId>com.github.spotbugs</groupId>
   				<artifactId>spotbugs-maven-plugin</artifactId>
-  				<version>3.1.12.2</version>
+  				<version>4.10.5.0</version>
   				<dependencies>
     				<!-- overwrite dependency on spotbugs if you want to specify the version of spotbugs -->
     				<dependency>
       					<groupId>com.github.spotbugs</groupId>
       					<artifactId>spotbugs</artifactId>
-      					<version>4.0.0</version>
+      					<version>4.10.5</version>
     				</dependency>
   				</dependencies>
 			</plugin>
@@ -429,7 +435,9 @@
     						</limits>
   						</rule>
 					</rules>
-					<haltOnFailure>false</haltOnFailure>
+					<!-- reguły przerywają budowanie (punkt C7 audytu po Etapie 2); check działa w fazie
+					     verify, więc mvn test i mvn package go nie uruchamiają -->
+					<haltOnFailure>true</haltOnFailure>
       			</configuration>
 				<executions>
         			<execution>
@@ -450,6 +458,15 @@
             			<goals>
                 			<goal>check</goal>
             			</goals>
+            			<configuration>
+            				<!-- działają tylko w Tomcacie: testy używają TestConfiguration, a CDI nie
+            				     startuje (punkt C7 audytu po Etapie 2); w raporcie zostają, żeby było
+            				     je widać, wyłączone są tylko z oceny reguł -->
+            				<excludes>
+            					<exclude>org/wojtekz/akademik/conf/MainConfiguration.class</exclude>
+            					<exclude>org/wojtekz/akademik/conf/FacesCdiActivator.class</exclude>
+            				</excludes>
+            			</configuration>
         			</execution>
     			</executions>
     		</plugin>
@@ -459,12 +476,6 @@
 	
 	<reporting>
 	    <plugins>
-	        <plugin>
-	            <groupId>org.apache.maven.plugins</groupId>
-	            <artifactId>maven-jxr-plugin</artifactId>
-	            <version>2.3</version>
-	        </plugin>
-	        
 	        <!-- pokrycie źródeł testami -->
 	        <plugin>
         		<groupId>org.jacoco</groupId>

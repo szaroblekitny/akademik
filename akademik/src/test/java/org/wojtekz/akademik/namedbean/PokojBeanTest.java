@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import jakarta.faces.application.FacesMessage;
 import jakarta.faces.component.UIComponent;
 import jakarta.faces.component.UIComponentBase;
 import jakarta.faces.component.behavior.Behavior;
@@ -38,8 +39,8 @@ import org.wojtekz.akademik.repo.StudentRepository;
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 @WebAppConfiguration
-public class PokojBeanTest {
-	private static Logger logg = LogManager.getLogger();
+class PokojBeanTest {
+	private static final Logger logg = LogManager.getLogger();
 	
 	private transient Pokoj pokoik100;
 	private transient Pokoj pokoik200;
@@ -74,14 +75,14 @@ public class PokojBeanTest {
 	@BeforeAll
 	static void setup() {
 		class TestComponent extends UIComponentBase {
-	        @Override
-	        public String getFamily() {
-	            return "test";
-	        }
-	    };
+			@Override
+			public String getFamily() {
+				return "test";
+			}
+		};
 
-	    component = new TestComponent();
-	    behavior = new BehaviorBase();
+		component = new TestComponent();
+		behavior = new BehaviorBase();
 	}
 
 	@BeforeEach
@@ -134,7 +135,7 @@ public class PokojBeanTest {
 	// --------------------------------------------
 	
 	@Test
-	public void testGetPokoje() {
+	void testGetPokoje() {
 		logg.debug("===========> testGetPokoje");
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem getPok");
 		List<Pokoj> lista = testowanyBean.getPokoje();
@@ -143,7 +144,7 @@ public class PokojBeanTest {
 	}
 	
 	@Test
-	public void testPobierzPokoje() {
+	void testPobierzPokoje() {
 		logg.debug("===========> testPobierzPokoje");
 		Assertions.assertEquals(3, pokojRepository.count());
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem pobPok");
@@ -153,7 +154,7 @@ public class PokojBeanTest {
 	}
 	
 	@Test
-	public void testOnRowEdit() {
+	void testOnRowEdit() {
 		logg.debug("===========> testOnRowEdit");
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem (edit)");
 		Assertions.assertNotNull(pokoik500);
@@ -166,7 +167,7 @@ public class PokojBeanTest {
 	}
 	
 	@Test
-	public void testOnRowCancel() {
+	void testOnRowCancel() {
 		logg.debug("===========> testOnRowCancel");
 		Assertions.assertNotNull(pokoik500, "Pokój nullem (canc.)");
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem (cancel)");
@@ -175,7 +176,7 @@ public class PokojBeanTest {
 	}
 
 	@Test
-	public void testOnAddNew() {
+	void testOnAddNew() {
 		logg.debug("===========> testOnAddNew");
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem (add new)");
 		testowanyBean.getPokoje();
@@ -185,14 +186,129 @@ public class PokojBeanTest {
 		Assertions.assertEquals(4, pokojRepository.count());
 	}
 	
-	// Próbowałem napisać testDeletePokoj, ale wtedy trzeba zastosować zaawansowane
-	// metody mockowania różnych aspektów PrimeFaces i w końcu dałem spokój.
+	// --- punkt B2 audytu po Etapie 2: walidacja, pierwszy pokój, kasowanie ---
+
+	/** W pustej bazie {@code MAX(id)} to {@code null}; pierwszy pokój ma dostać ID 1. */
+	@Test
+	void testDodaniaPierwszegoPokojuDoPustejBazy() {
+		studentRepo.deleteAll();
+		pokojRepository.deleteAll();
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("101");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertTrue(pokojRepository.findById(1L).isPresent(), "Pierwszy pokój powinien mieć ID 1");
+	}
+
+	@Test
+	void testDodaniaPokojuZaDlugiegoNumeru() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("123456");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertEquals(3, pokojRepository.count(), "Pokój z numerem dłuższym niż 5 znaków nie może trafić do bazy");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("5 znaków"), isNull());
+	}
+
+	@Test
+	void testDodaniaPokojuBezMiejsc() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("102");
+		testowanyBean.setLiczbaMiejsc(0);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertEquals(3, pokojRepository.count(), "Pokój z 0 miejsc nie może trafić do bazy");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("miejsc"), isNull());
+	}
+
+	@Test
+	void testDodaniaPokojuZPowtorzonymNumerem() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("200");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertEquals(3, pokojRepository.count(), "Drugi pokój o tym samym numerze nie może trafić do bazy");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("już"), isNull());
+	}
+
+	@Test
+	void testEdycjiPokojuZaDlugiegoNumeru() {
+		pokoik200.setNumerPokoju("123456");
+
+		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, pokoik200));
+
+		Assertions.assertEquals("200", pokojRepository.findById(200L).get().getNumerPokoju(),
+				"Za długi numer nie może nadpisać pokoju w bazie");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("5 znaków"), isNull());
+	}
+
+	/**
+	 * Zajętego pokoju nie da się edytować (dopisane do punktu B2 15.11.2026): zmniejszenie
+	 * liczby miejsc mogłoby zostawić więcej mieszkańców niż miejsc. Dawniej edycja
+	 * po cichu wykwaterowywała wszystkich mieszkańców.
+	 */
+	@Test
+	void testEdycjiZajetegoPokoju() {
+		student.setPokoj(pokoik500);
+		studentRepo.save(student);
+		Pokoj edytowany = pokojRepository.findById(500L).get();
+		edytowany.setLiczbaMiejsc(1);
+
+		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, edytowany));
+
+		Assertions.assertEquals(500, pokojRepository.findById(500L).get().getLiczbaMiejsc(),
+				"Zmiana zajętego pokoju nie może trafić do bazy");
+		Assertions.assertNotNull(studentRepo.findById(1L).get().getPokoj(),
+				"Mieszkaniec ma zostać w pokoju");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("mieszka"), isNull());
+	}
+
+	/** Pokój z mieszkańcami: komunikat zamiast błędu klucza obcego, pokój zostaje. */
+	@Test
+	void testUsunieciaPokojuZMieszkancami() {
+		student.setPokoj(pokoik500);
+		studentRepo.save(student);
+		testowanyBean.wczytaj();
+		testowanyBean.setWybranyPokoj(zListy("500"));
+
+		testowanyBean.deletePokoj();
+
+		Assertions.assertTrue(pokojRepository.findById(500L).isPresent(), "Pokój z mieszkańcami nie może zniknąć");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Usunięcie"), contains("mieszka"), isNull());
+	}
+
+	/** Pokój z listy beana, tak jak wybiera go strona (ten sam obiekt, nie kopia z bazy). */
+	private Pokoj zListy(String numer) {
+		return testowanyBean.getPokoje().stream()
+				.filter(pokoj -> numer.equals(pokoj.getNumerPokoju()))
+				.findFirst().orElseThrow();
+	}
+
+	/** Pusty pokój znika z bazy i z listy na ekranie. */
+	@Test
+	void testUsunieciaPustegoPokoju() {
+		testowanyBean.wczytaj();
+		testowanyBean.setWybranyPokoj(zListy("100"));
+
+		testowanyBean.deletePokoj();
+
+		Assertions.assertTrue(pokojRepository.findById(100L).isEmpty(), "Pusty pokój powinien zniknąć z bazy");
+		Assertions.assertEquals(2, testowanyBean.getPokoje().size(), "Pusty pokój powinien zniknąć z listy");
+		verify(komunikaty).addMessage("Usunięcie", "Usunięto pokój 100");
+	}
 
 
 	// --------------------------------------------
 
 	@AfterEach
-	public void tearDown() throws Exception {
+	void tearDown() throws Exception {
 		logg.debug("---------+> tearDown PokojBeanTest");
 		studentRepo.deleteAll();
 		pokojRepository.deleteAll();

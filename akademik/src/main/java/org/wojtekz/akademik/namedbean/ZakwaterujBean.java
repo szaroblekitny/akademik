@@ -1,11 +1,9 @@
 package org.wojtekz.akademik.namedbean;
 
 import java.io.Serializable;
-import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.application.FacesMessage.Severity;
@@ -16,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.core.Akademik;
+import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.StudentRepository;
 
@@ -28,11 +27,17 @@ import org.wojtekz.akademik.repo.StudentRepository;
  *
  */
 @Component
-@Scope("session")
+// Zakres żądania, a nie sesji (punkt C4 audytu po Etapie 2): bean nie ma stanu, który
+// trzeba pamiętać między żądaniami, a lista studentów ma być świeża przy każdym
+// wyświetleniu strony, liczona raz na żądanie
+@Scope("request")
 public class ZakwaterujBean implements Serializable {
 	private static final long serialVersionUID = 1L;
-	private static Logger logg = LogManager.getLogger();
-	
+	private static final Logger logg = LogManager.getLogger();
+
+	/** Lista dla tabeli na stronie głównej, wczytana przy pierwszym wywołaniu gettera. */
+	private transient List<Student> studenci;
+
 	private transient StudentRepository studentRepository;
 	private transient Messagesy komunikaty;
 	private transient Akademik akademik;
@@ -73,7 +78,7 @@ public class ZakwaterujBean implements Serializable {
 	 * Lista studentów dla strony głównej akademika (krok 2.7, issue #16): według numerów
 	 * pokoi, w pokoju według nazwisk i imion, a studenci bez pokoju na końcu.
 	 * <p>
-	 * Sortuje Java, a nie baza ({@code ORDER BY}): {@link Collator} dla języka polskiego
+	 * Sortuje Java, a nie baza ({@code ORDER BY}): {@link PolskaKolejnosc} (polski {@code Collator})
 	 * daje tę samą kolejność liter w testach (HSQLDB), w Tomcacie (PostgreSQL) i w raporcie
 	 * kwaterunku, niezależnie od ustawień bazy. Przy kilkuset studentach sortowanie
 	 * w pamięci nic nie kosztuje.
@@ -81,22 +86,28 @@ public class ZakwaterujBean implements Serializable {
 	 * @return wszyscy studenci w kolejności do wyświetlenia
 	 */
 	public List<Student> getStudenci() {
+		// JSF woła ten getter kilka razy przy jednym rysowaniu strony (punkt C4 audytu),
+		// a bean żyje jedno żądanie, więc lista idzie z bazy raz na wyświetlenie strony
+		if (studenci == null) {
+			studenci = wczytajStudentow();
+		}
+		return studenci;
+	}
+
+	private List<Student> wczytajStudentow() {
 		logg.debug("-----------> pobieram studentów do wyświetlenia");
-		// Collator nie jest bezpieczny wielowątkowo, a bean jest sesyjny, więc
-		// tworzymy go przy każdym wywołaniu
-		Collator polski = Collator.getInstance(Locale.forLanguageTag("pl"));
-		// nullsLast: student bez pokoju (numer null) idzie na koniec, a nie powoduje
-		// NullPointerException przy porównaniu
-		Comparator<String> napisy = Comparator.nullsLast(polski::compare);
+		// nowy komparator przy każdym wywołaniu (Collator nie jest bezpieczny wielowątkowo,
+		// a bean jest sesyjny); student bez pokoju (numer null) idzie na koniec
+		Comparator<String> napisy = PolskaKolejnosc.napisow();
 		Comparator<Student> kolejnosc = Comparator
 				.comparing(ZakwaterujBean::numerPokoju, napisy)
 				.thenComparing(Student::getNazwisko, napisy)
 				.thenComparing(Student::getImie, napisy);
 
 		// findAll może zwrócić listę, której nie wolno zmieniać, więc sortujemy kopię
-		List<Student> studenci = new ArrayList<>(studentRepository.findAll());
-		studenci.sort(kolejnosc);
-		return studenci;
+		List<Student> wynik = new ArrayList<>(studentRepository.findAll());
+		wynik.sort(kolejnosc);
+		return wynik;
 	}
 
 	/** @return numer pokoju studenta albo {@code null}, gdy student nie ma pokoju */
@@ -114,17 +125,15 @@ public class ZakwaterujBean implements Serializable {
 	}
 	
 	/**
-	 * Wywołuje metodę {@link org.wojtekz.akademik.core.Akademik#zakwateruj}
-	 * i wyświetla stosowny komunikat. Najpierw jednak usuwa znaczniki
-	 * kwaterowania w tabeli studentów.
+	 * Wywołuje metodę {@link org.wojtekz.akademik.core.Akademik#zakwaterujOdNowa}
+	 * (opróżnienie i kwaterowanie w jednej transakcji) i wyświetla stosowny komunikat.
 	 * 
 	 */
 	public void zakwateruj() {
 		logg.debug("------> zakwateruj w Beanie");
-		// rozkwaterowanie - usunięcie wpisów w polu zakwaterowani tabeli studentów
-		akademik.oproznij();
-		
-		String meldunek = akademik.zakwateruj();
+		String meldunek = akademik.zakwaterujOdNowa();
+		// przydziały się zmieniły, więc lista wczytana wcześniej w tym żądaniu jest nieaktualna
+		studenci = null;
 		Severity poziom = "Kwaterowanie udane".equals(meldunek) ? FacesMessage.SEVERITY_INFO : FacesMessage.SEVERITY_ERROR;
 		komunikaty.addMessage(poziom, "Kwaterowanie", meldunek, null);
 	}
@@ -136,6 +145,7 @@ public class ZakwaterujBean implements Serializable {
 	public void oproznij() {
 		logg.debug("------> oproznij w Beanie");
 		akademik.oproznij();
+		studenci = null;
 		komunikaty.addMessage("Opróżnianie", "Akademik opróżniony");
 	}
 

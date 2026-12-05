@@ -11,6 +11,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.AdditionalAnswers;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.web.WebAppConfiguration;
@@ -31,8 +33,8 @@ import org.wojtekz.akademik.util.DaneTestowe;
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 @WebAppConfiguration
-public class ZakwaterujBeanTest {
-	private static Logger logg = LogManager.getLogger();
+class ZakwaterujBeanTest {
+	private static final Logger logg = LogManager.getLogger();
 	private final static long PIERSZY = 1L;
 	
 	private transient ZakwaterujBean zakwaterujBean;
@@ -64,7 +66,7 @@ public class ZakwaterujBeanTest {
 	
 	
 	@BeforeEach
-	public void setUp() throws Exception {
+	void setUp() throws Exception {
 		logg.debug("-------> setUp ZakwaterujBeanTest");
 		
 		komunikaty = mock(Messagesy.class);
@@ -74,7 +76,7 @@ public class ZakwaterujBeanTest {
 	}
 
 	@AfterEach
-	public void tearDown() throws Exception {
+	void tearDown() throws Exception {
 		studentRepo.deleteAll();
 		pokojRepo.deleteAll();
 	}
@@ -86,7 +88,7 @@ public class ZakwaterujBeanTest {
 	 * 
 	 */
 	@Test
-	public void testZakwateruj() {
+	void testZakwateruj() {
 		logg.debug("=============>>> testZakwateruj");
 		Assertions.assertNotNull(zakwaterujBean);
 		Optional<Student> studenPrzed = studentRepo.findById(PIERSZY);
@@ -118,7 +120,7 @@ public class ZakwaterujBeanTest {
 	 * </ul>
 	 */
 	@Test
-	public void testKolejnosciNaStronieGlownej() {
+	void testKolejnosciNaStronieGlownej() {
 		studentRepo.deleteAll();
 		pokojRepo.deleteAll();
 		Pokoj pokoj102 = pokoj(1, "102");
@@ -136,6 +138,43 @@ public class ZakwaterujBeanTest {
 				.toList();
 
 		Assertions.assertEquals(List.of("Świerk", "Tarka", "Zając", "Łoś", "Mak"), kolejnosc);
+	}
+
+	/**
+	 * Punkt C4 audytu po Etapie 2: JSF woła getter tabeli kilka razy przy jednym rysowaniu
+	 * strony (pomiar w Tomcacie: dwa razy), więc lista ma iść z bazy raz na żądanie.
+	 * W teście całą metodę obsługuje jedno żądanie ({@code @WebAppConfiguration}).
+	 */
+	@Test
+	void testJednegoPobraniaStudentowNaZadanie() {
+		// mock przekazujący wywołania do prawdziwego repozytorium: liczy wywołania,
+		// a dane nadal idą z bazy
+		StudentRepository liczacy = mock(StudentRepository.class, AdditionalAnswers.delegatesTo(studentRepo));
+		zakwaterujBean.setStudentRepository(liczacy);
+		try {
+			List<Student> pierwsze = zakwaterujBean.getStudenci();
+			List<Student> drugie = zakwaterujBean.getStudenci();
+
+			Assertions.assertEquals(pierwsze, drugie);
+			Mockito.verify(liczacy, Mockito.times(1)).findAll();
+		} finally {
+			zakwaterujBean.setStudentRepository(studentRepo);
+		}
+	}
+
+	/**
+	 * Punkt C4: lista zapamiętana w żądaniu nie może przeżyć kwaterowania; po akcji
+	 * tabela ma pokazać nowe przydziały, a nie stan sprzed akcji.
+	 */
+	@Test
+	void testSwiezejListyPoKwaterowaniu() {
+		Assertions.assertTrue(zakwaterujBean.getStudenci().stream().allMatch(s -> s.getPokoj() == null),
+				"----> przed kwaterowaniem nikt nie powinien mieć pokoju");
+
+		zakwaterujBean.zakwateruj();
+
+		Assertions.assertTrue(zakwaterujBean.getStudenci().stream().anyMatch(s -> s.getPokoj() != null),
+				"----> po kwaterowaniu lista powinna pokazać przydziały");
 	}
 
 	private static Pokoj pokoj(long id, String numer) {

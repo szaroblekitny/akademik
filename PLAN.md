@@ -172,7 +172,7 @@ Cel: aplikacja robi wszystko, co zapowiada `opis.html`. Większość klocków ju
 - *Faza czerwona:* szkielet usługi zwracał zera. Pierwsze uruchomienie dało 3 błędy zamiast porażek, bo XStream nie umie zapisać listy z `List.of()`: jej klasa `java.util.ImmutableCollections$ListN` jest zamknięta w module `java.base` i refleksja nie ma do niej dostępu. W teście lista jest kopiowana do `ArrayList`. To kolejny argument za 2.1a. Drugie uruchomienie dało dokładnie przewidziane 4 porażki na 44 testy.
 - *Pułapki `@Transactional`:* (1) wycofanie następuje domyślnie tylko przy `RuntimeException`, bo kontrolowany `IOException` transakcję zatwierdza; (2) wywołanie metody z wnętrza tej samej klasy omija proxy Springa, a więc i transakcję.
 
-**2.1a JAXB zamiast XStream.** Odczyt i zapis XML w `Plikowanie` przejdzie z XStream na JAXB (Jakarta XML Binding), standard Jakarty. Klasy `Pokoj` i `Student` dostaną adnotacje `@XmlRootElement`, `@XmlElement` itp., a `AkademikXStream` zniknie.
+**2.1a JAXB zamiast XStream.** Odczyt i zapis XML w `Plikowanie` przejdzie z XStream na JAXB (Jakarta XML Binding), standard Jakarty. Format pliku opisują osobne klasy z adnotacjami `@XmlRootElement`, `@XmlElement` itp. (`AkademikXml`, `PokojXml`, `StudentXml` w pakiecie `plik`), a nie encje `Pokoj` i `Student`; `AkademikXStream` znika. Pierwsza wersja planu zakładała adnotacje JAXB na encjach; dlaczego zmieniliśmy zdanie, opisuje punkt *Klasy formatu osobno od encji* niżej.
 
 - *Issues:* [#7](https://github.com/szaroblekitny/akademik/issues/7) (closes).
 - *Dlaczego:* XStream z pliku XML potrafi utworzyć obiekt **dowolnej** klasy z classpath, jeśli plik o nią poprosi. W aplikacji, która przyjmuje pliki od użytkowników (nasz import), to klasyczna droga ataku. XStream miał wiele takich podatności i dziś chroni się listą dozwolonych klas, którą trzeba pilnować. JAXB tworzy tylko klasy, które sami wskażemy. Przy okazji zniknie ostrzeżenie o `sun.misc.Unsafe` z kroku 1.2b.
@@ -228,7 +228,7 @@ Cel: aplikacja robi wszystko, co zapowiada `opis.html`. Większość klocków ju
 
 - *Zasada obsługi błędów (decyzja użytkownika, 11.11.2026):* komunikat na ekranie tylko dla błędów w danych, które użytkownik może poprawić: nieprawidłowy plik importu (`NieprawidlowyPlikException`) i niekompletne dane, czyli brak płci, imienia albo nazwiska (`NiekompletneDaneException`, walidacja w `StudentBean`). Grube błędy, np. brak połączenia z bazą, zawsze wychodzą z beana i JSF przenosi na stronę `errors.xhtml`, także przy imporcie, eksporcie i raportach.
 - *Wynik (11.11.2026):* przegląd z raportem JaCoCo (81,1% instrukcji). Trzy wymagania kroku były już spełnione testami z poprzednich kroków. Klasy importu, eksportu i raportu mają 83–100% pokrycia, a luki to głównie ścieżki błędów. Nowe testy charakteryzujące (opisują istniejące zachowanie, więc zielone od razu): pełne koło na `przyklad.xml` pole po polu, odrzucenie pliku, który nie jest XML-em, odrzucenie starego formatu XStream, oraz trzy testy grubych błędów (przerwany odczyt pliku, awaria usługi eksportu i raportu), które muszą wyjść z beana. Przy okazji beany przestały łapać ogólne błędy (wcześniej dawały komunikat zamiast strony błędu, wbrew zasadzie wyżej); `ImportBean` opakowuje `IOException` w `UncheckedIOException`. Razem 75 testów, 75/75.
-- *Do decyzji później:* reguła JaCoCo w pom.xml wymaga zera klas bez pokrycia, a `MainConfiguration` i `FacesCdiActivator` działają tylko w Tomcacie (testy używają `TestConfiguration`); reguła ma `haltOnFailure=false`, więc tylko ostrzega.
+- *Do decyzji później:* reguła JaCoCo w pom.xml wymaga zera klas bez pokrycia, a `MainConfiguration` i `FacesCdiActivator` działają tylko w Tomcacie (testy używają `TestConfiguration`); reguła ma `haltOnFailure=false`, więc tylko ostrzega. *Rozstrzygnięte 15.11.2026 (punkt C7 audytu po Etapie 2):* obie klasy wyłączone z oceny reguł, a `haltOnFailure=true`.
 
 **2.7 Sortowanie wyniku na stronie głównej.** Lista na stronie głównej będzie posortowana według pokoi, a w pokoju według nazwisk.
 
@@ -238,33 +238,40 @@ Cel: aplikacja robi wszystko, co zapowiada `opis.html`. Większość klocków ju
 
 **Gotowe, gdy:** da się wczytać pliki XML z ekranu, zakwaterować, pobrać raport HTML i wyeksportować dane, a strona główna pokazuje dane posortowane według pokoi.
 
+**Etap 2 zakończony 5.12.2026.** Po krokach 2.1–2.7 był audyt kodu (`AUDYT-ETAP2.md`): wszystkie jego punkty są rozstrzygnięte, poprawione na gałęzi `audyt_po_etapie2` albo przeniesione do kroków Etapów 3 i 4. W trakcie audytu wersja doszła do 0.80-SNAPSHOT (punkt C7, nowe wersje bibliotek), a na zamknięcie etapu jest **0.81-SNAPSHOT**, więc WAR nazywa się `akademik##0.81-SNAPSHOT.war`. Stan na koniec: 97 testów zielonych, Sonar bez uwag. Gałąź `audyt_po_etapie2` trafia przez pull request do `master`, a Etap 3 zaczyna się na nowej gałęzi od `master`. W Tomcacie stary WAR i katalog poprzedniej wersji trzeba usunąć ręcznie, tak jak po Etapie 1.
+
 ## Etap 3: lepsze kwaterowanie i identyfikatory
 
 Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robimy ściśle metodą TDD: najpierw test, który pada, potem kod.
 
-**3.1 Test pokazujący słabość algorytmu (P9).** Przykład: pokoje 4-osobowy i 1-osobowy, jedna kobieta i czterech mężczyzn. Obecny algorytm daje kobietę do pokoju 4-osobowego i trzech mężczyzn zostaje bez miejsca. Test będzie wymagał, żeby wszyscy się zmieścili.
+**3.1 Test pokazujący słabość algorytmu (P9).**
+- *Pierwszy przykład:* pokoje 4-osobowy i 1-osobowy, jedna kobieta i czterech mężczyzn. Obecny algorytm daje kobietę do pokoju 4-osobowego i trzech mężczyzn zostaje bez miejsca. Test będzie wymagał, żeby wszyscy się zmieścili.
+- *Drugi przykład, z danych użytkownika (dopisane 24.11.2026):* 11 pokoi z miejscami 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1 (razem 20), 10 mężczyzn i 9 kobiet. Wszyscy się mieszczą: mężczyźni w pokojach 3 + 3 + 2 + 2, kobiety w pozostałych (10 miejsc na 9 osób). Obecny algorytm kwateruje najpierw kobiety po kolei według ID pokoi; ostatnia kobieta zajmuje pokój częściowo, a wolnych tam miejsc nie dostanie żaden mężczyzna. Zapas to tylko 1 miejsce, więc przy niekorzystnej kolejności pokoi ktoś zostaje bez miejsca. Test powinien sprawdzić kilka kolejności pokoi (np. 1-osobowe pierwsze), bo wynik obecnego algorytmu zależy od kolejności w bazie.
 
 **3.2 Nowy algorytm.** Propozycja prostej heurystyki: dla każdej płci policz liczbę osób, a potem przydzielaj pokoje tak, żeby suma miejsc była jak najbliższa potrzebom (najpierw grupa liczniejsza, największe pokoje najpierw). Jeśli się nie zmieszczą, komunikat poda, ilu osób zabrakło.
 
 - *Nowość (Java 8+):* strumienie (`stream()`, `filter`, `sorted`, `collect`) i `Comparator.comparingInt(Pokoj::getLiczbaMiejsc).reversed()` zamiast ręcznych pętli z iteratorami.
-- *Nowość (Java 16/21):* zamiast zwracać tekst „Kwaterowanie udane” i porównywać go w `ZakwaterujBean`, zwrócimy `record WynikKwaterowania(boolean udane, int niezakwaterowani, String komunikat)`. Porównywanie napisów jest kruche: literówka psuje logikę bez błędu kompilacji.
+- *Nowość (Java 16/21):* zamiast zwracać tekst „Kwaterowanie udane” i porównywać go w `ZakwaterujBean`, zwrócimy `record WynikKwaterowania(boolean udane, int niezakwaterowani, String komunikat)`. Porównywanie napisów jest kruche: literówka psuje logikę bez błędu kompilacji. Ten sam wniosek ma punkt C1 audytu po Etapie 2 (`AUDYT-ETAP2.md`, 15.11.2026).
+- *Pozostałości wersji z wiersza poleceń (punkt C2 audytu po Etapie 2, 15.11.2026):* `Akademik.akademik()` i `Akademik.podajStanAkademika()` używa już tylko `AkademikTest`, a `akademik()` łapie `Exception` i tylko loguje, wbrew zasadzie z kroku 2.6. Skoro ten krok przepisuje `Akademik`, usuniemy je razem z ich testami albo zastąpimy raportem z kroku 2.4. Te testy zapisują pliki w katalogu roboczym; jeśli któryś zostanie, dostanie `@TempDir` (punkt C5 audytu, 5.12.2026).
 
 **3.3 ID z sekwencji bazy (P8).** `@Id @GeneratedValue(strategy = GenerationType.SEQUENCE)` w encjach i usunięcie `findLastId()`.
 
 - *Dlaczego:* dwóch użytkowników naraz może odczytać ten sam ostatni ID i obaj zapiszą `ID + 1`. Sekwencja w bazie wydaje numery atomowo.
-- *Uwaga:* pliki XML z importu zawierają własne ID. Trzeba będzie zdecydować, czy import je zachowuje, czy nadaje nowe.
+- *Uwaga:* od kroku 2.1a pliki XML z importu nie zawierają ID (format `akademik.xsd` ich nie dopuszcza), więc import zawsze nadaje nowe. Dziś robi to `DaneService.importuj` (od 1, po skasowaniu starych danych); po tym kroku zrobi to sekwencja.
 - *Issues:* [#3](https://github.com/szaroblekitny/akademik/issues/3) (closes). Po tym kroku ID w plikach wejściowych nie są już potrzebne do niczego. Issue chce, żeby program nadawał je sam, więc to przemawia za nadawaniem nowych.
-- *Ograniczenia w bazie (dopisane 11.11.2026):* krok i tak zmienia tabele, więc przy okazji `NOT NULL` na kolumnie `student.plec`. Student bez płci nie trafia na listę kobiet ani mężczyzn, więc kwaterowanie go pomija, a eksport i raporty nie przechodzą przez schemat (błąd zgłoszony 11.11.2026, poprawiony w formularzu i w meldunku kwaterowania; baza ma to wykluczyć na stałe, także przy edycji wiersza). Do ujednolicenia także długość imienia i nazwiska (500 w XSD, 255 w HSQLDB, bez limitu w PostgreSQL; patrz 2.1a).
+- *Ograniczenia w bazie (dopisane 11.11.2026):* krok i tak zmienia tabele, więc przy okazji `NOT NULL` na kolumnie `student.plec`. Student bez płci nie trafia na listę kobiet ani mężczyzn, więc kwaterowanie go pomija, a eksport i raporty nie przechodzą przez schemat (błąd zgłoszony 11.11.2026, poprawiony w formularzu i w meldunku kwaterowania; baza ma to wykluczyć na stałe, także przy edycji wiersza). Z tego samego powodu `NOT NULL` na kolumnach `student.imie` i `student.nazwisko` (dopisane 13.11.2026): dziś pilnują tego tylko formularz i edycja wiersza w `StudentBean` oraz schemat importu, a baza powinna to wykluczyć niezależnie od drogi zapisu. `NOT NULL` nie odrzuca pustego napisu ani samych spacji; to zadanie `@NotBlank` z kroku 3.4. Dla pokoju (dopisane 15.11.2026, punkt B2 audytu po Etapie 2): `UNIQUE` na `pokoj.numer_pokoju` i `CHECK (liczba_miejsc >= 1)`; dziś pilnuje tego tylko `PokojBean`, a baza przyjęłaby dwa pokoje o tym samym numerze albo pokój bez miejsc. Do ujednolicenia także długość imienia i nazwiska (500 w XSD, 255 w HSQLDB, bez limitu w PostgreSQL; patrz 2.1a).
+- *Krótkie kody płci (dopisane 5.12.2026, przy punkcie C5 audytu po Etapie 2):* w kolumnie `student.plec` zamiast napisów „Kobieta” i „Mezczyzna” zapisujemy `K` i `M`; długie napisy są zbędne. Zmiana obejmuje kody w enumeracji `Plec` (z nimi `fromCode` i `KonwerterPlci`), przepisanie istniejących wierszy (`UPDATE student SET plec = 'K' WHERE plec = 'Kobieta'` i to samo dla `M`), skrypty w `src/main/sql` oraz kolumnę: `char(1)` z `CHECK (plec IN ('K', 'M'))` obok `NOT NULL` z punktu wyżej. Pliki XML się nie zmieniają: schematy `akademik.xsd` i `raport.xsd` używają nazw `KOBIETA` i `MEZCZYZNA`, a nie kodów z bazy.
+- *Pobieranie powiązań (dopisane 1.12.2026, punkt C4 audytu po Etapie 2):* `Student.pokoj` i `Pokoj.zakwaterowani` mają `FetchType.EAGER`, więc każde `findAll()` studentów dociąga też ich pokoje, a z nimi wszystkich mieszkańców (problem N+1 zapytań). C4 złagodził to paczką `hibernate.default_batch_fetch_size = 32` (zamiast 2). Skoro ten krok i tak zmienia encje, rozważymy `LAZY` (dla `@OneToMany` to domyślne ustawienie JPA) i jawne dociąganie (`JOIN FETCH` albo `@EntityGraph`) tam, gdzie powiązania są potrzebne. Przeszkoda: strony czytają `pokoj.zakwaterowani` po zamknięciu transakcji (np. `rendered="#{empty pokoj.zakwaterowani}"` w `pokoj.xhtml`), co przy `LAZY` dałoby `LazyInitializationException`.
 
 **3.4 Walidacja danych.** Adnotacje Bean Validation (`@NotBlank`, `@Min(1)`) na polach encji, żeby nie dało się zapisać pokoju z 0 miejsc ani studenta bez nazwiska. JSF pokaże błędy automatycznie przy formularzu. Potrzebna będzie implementacja walidacji, czyli zależność Hibernate Validator.
 
 **3.5 Ręczne dodawanie, edycja i kasowanie rekordów.** Ekrany pokoi i studentów dostaną pełną obsługę: dodaj, popraw, usuń. To, co jest dziś na ekranach, sprawdzimy w kroku 1.6 i tu uzupełnimy braki.
 
-- *Ustalenia z 1.6 (8.11.2026):* ekran studentów nie ma przycisku kasowania (pokoje mają). W tym kroku poprawimy też wygląd i zachowanie ekranów: obecny wygląd jest do przemyślenia, a szczegóły ustalimy przed startem kroku. Przy okazji znikną martwe znaczniki `<link href="akademik.css">` z nagłówków stron.
+- *Ustalenia z 1.6 (8.11.2026):* ekran studentów nie ma przycisku kasowania (pokoje mają). W tym kroku poprawimy też wygląd i zachowanie ekranów: obecny wygląd jest do przemyślenia, a szczegóły ustalimy przed startem kroku. Przy okazji znikną martwe znaczniki `<link href="akademik.css">` z nagłówków stron. Do wyglądu należy też czcionka z Google Fonts w `template/template.xhtml` (punkt C6 audytu po Etapie 2, 15.11.2026): każde wejście na stronę to zapytanie do zewnętrznego serwera (prywatność), a bez internetu czcionki nie ma. Zamiast niej czcionka w `resources` aplikacji albo systemowa.
 
 - *Issues:* [#12](https://github.com/szaroblekitny/akademik/issues/12) (closes).
 - *Objaśnienie:* w PrimeFaces wygodne są `p:dataTable` z edycją w wierszu (`editable="true"`) i `p:dialog` z formularzem dla nowego rekordu. Walidacja z 3.4 zadziała w obu miejscach bez dodatkowego kodu, a ID nada sekwencja z 3.3, dlatego ten krok jest po nich.
-- *Do przemyślenia:* co ma się stać przy kasowaniu pokoju, w którym ktoś mieszka? Proponuję odmowę z komunikatem, bo klucz obcy `student.zakwaterowani` i tak nie pozwoli usunąć takiego pokoju.
+- *Rozstrzygnięte wcześniej (punkt B2 audytu po Etapie 2, 15.11.2026):* pokoju, w którym ktoś mieszka, nie da się ani skasować, ani edytować; jest komunikat „Najpierw opróżnij akademik”. Ten krok tego nie zmienia.
 
 **3.6 Generator danych (opcjonalny).** Program pomocniczy tworzy pliki XML z losowymi pokojami i studentami w zadanej liczbie, np. 50 pokoi i 150 studentów.
 
@@ -282,7 +289,13 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 - *Testy:* Spring nie zna ról Tomcata, więc testy beanów sprawdzą logikę ról przez mock `ExternalContext`; całość logowania sprawdzimy ręcznie w Tomcacie.
 - *Kolejność i Etap 4:* krok nie zależy od pozostałych kroków Etapu 3. Przy przejściu na Spring Boot (4.2) logowanie można przenieść do Spring Security (`SecurityFilterChain`), które daje to samo w konfiguracji Javy oraz gotową ochronę przed CSRF.
 
-**Gotowe, gdy:** test z 3.1 przechodzi, nowe rekordy dostają ID z sekwencji, formularze odrzucają błędne dane, pokoje i studentów da się dodawać, poprawiać i usuwać z ekranu, a do aplikacji wchodzi się dopiero po zalogowaniu.
+**3.8 Przegląd dokumentacji Javadoc (dopisane 5.12.2026).** Użytkownik przejrzał wygenerowaną dokumentację i widzi w niej sporo niejasności do doprecyzowania.
+
+- *Zakres:* opisy klas i metod w `src/main/java` (także `package-info.java`): czy mówią, co metoda robi i po co, a nie tylko powtarzają jej nazwę; czy `@param`, `@return` i `@throws` zgadzają się z kodem; czy nie zostały opisy nieaktualne po zmianach z Etapów 1–3 (np. javadoc `StudentBean.onRowEdit` wspomina `p:cellEditor`); literówki i brakujące polskie znaki (np. „właściwosci”, „podaczas”, „wyswietlająca”); jednolity zapis autora (`Wojciech Zaręba` i `Wojtek Zaręba`).
+- *Jak:* najpierw lista niejasności zauważonych przez użytkownika, potem `mvn javadoc:javadoc` z ostrzeżeniami doclint (brakujące opisy, złe odnośniki `{@link}`, błędny HTML) jako lista kontrolna. Poprawki tylko w komentarzach, bez zmian w działaniu kodu.
+- *Kolejność:* ostatni krok etapu, bo 3.2–3.7 zmieniają `Akademik`, encje i beany, więc wcześniejszy przegląd trzeba by powtarzać.
+
+**Gotowe, gdy:** test z 3.1 przechodzi, nowe rekordy dostają ID z sekwencji, formularze odrzucają błędne dane, pokoje i studentów da się dodawać, poprawiać i usuwać z ekranu, do aplikacji wchodzi się dopiero po zalogowaniu, a dokumentacja Javadoc opisuje kod jasno i zgodnie ze stanem po zmianach.
 
 ## Etap 4 (opcjonalny): Spring Boot i nowoczesne narzędzia
 
@@ -301,7 +314,7 @@ Cel: projekt wygląda jak typowa aplikacja Springa z 2026 roku. Ten etap daje na
 | `log4j2.xml` + kilka zależności logowania | domyślnie Logback, konfiguracja w `application.properties` |
 
 - *Objaśnienie JTA:* Atomikos jest potrzebny tylko wtedy, gdy jedna transakcja obejmuje kilka zasobów naraz (np. dwie bazy albo bazę i kolejkę JMS, czyli Jakarta Messaging, standard kolejek komunikatów). Akademik ma jedną bazę, więc wystarczy zwykły `JpaTransactionManager`. Jeśli chcesz ćwiczyć JTA, zostawimy go świadomie.
-- *Decyzja do podjęcia:* usuwamy Atomikos, czy zostawiamy go do ćwiczenia transakcji rozproszonych?
+- *Decyzja do podjęcia:* usuwamy Atomikos, czy zostawiamy go do ćwiczenia transakcji rozproszonych? Ten sam wniosek ma punkt B6 audytu po Etapie 2 (`AUDYT-ETAP2.md`, 13.11.2026).
 - *Do sprawdzenia przed startem:* zgodność JoinFaces 6.1 i PrimeFaces 15 z Bootem 4.1.
 - *Issues:* [#22](https://github.com/szaroblekitny/akademik/issues/22) (closes). Ustawienia Hibernate'a z `MainConfiguration.hibernateProperties()` trafią do `application.properties` jako `spring.jpa.properties.hibernate.*`. Gdyby Etap 4 miał poczekać, da się to zrobić wcześniej bez Boota: plik `hibernate.properties` w zasobach i `@PropertySource` w konfiguracji.
 
@@ -364,6 +377,7 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 3.5 | Dodawanie, edycja, kasowanie rekordów | #12 | do zrobienia | |
 | 3.6 | Generator danych (opcjonalny) | #21 | do zrobienia | |
 | 3.7 | Logowanie użytkowników |  | do zrobienia | |
+| 3.8 | Przegląd dokumentacji Javadoc |  | do zrobienia | |
 | 4.1 | Spring 7 i Hibernate 7 |  | do zrobienia | |
 | 4.2 | Spring Boot 4 + JoinFaces | #22 | do zrobienia | |
 | 4.3 | Flyway | #23 | do zrobienia | |

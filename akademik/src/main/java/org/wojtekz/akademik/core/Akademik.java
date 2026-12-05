@@ -10,6 +10,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
@@ -19,16 +20,20 @@ import org.wojtekz.akademik.repo.StudentRepository;
 import org.wojtekz.akademik.service.DaneService;
 
 /**
- * Centralna klasa realizująca logikę obsługi Akademika. Pobiera dane z plików konfiguracyjnych,
- * wykonuje metodę {@link #zakwateruj()} i wyświetla rezultat. W wersji aplikacji webowej
- * jest wykonywana tylko metoda zakwateruj().
+ * Logika kwaterunku: {@link #zakwateruj()} przydziela studentów z bazy do pokoi
+ * (kobiety i mężczyzn osobno) i zwraca meldunek dla użytkownika. Aplikacja webowa
+ * woła tylko tę metodę.
+ * <p>
+ * Metoda {@link #akademik(InputStream, BufferedWriter)} to pozostałość wersji
+ * z wiersza poleceń: importuje plik danych, kwateruje i zapisuje stan akademika.
+ * Używają jej już tylko testy.
  * 
- * @author wojciech Zaręba
+ * @author Wojciech Zaręba
  *
  */
 @Component
 public class Akademik {
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 	
 	private DaneService daneService;
 	private StudentRepository studentRepo;
@@ -78,7 +83,7 @@ public class Akademik {
 			logg.error("----- ERROR >> Całkowicie błędny błąd: ", ee);
 		}
 	}
- 	
+	 
 	
 	/**
 	 * Kwateruje studentow w podanym pokoju. Dla podanego pokoju lecimy
@@ -207,7 +212,9 @@ public class Akademik {
 			String kto = String.join(", ", bezPlci.stream()
 					.map(student -> student.getImie() + " " + student.getNazwisko())
 					.toList());
-			logg.warn("----->>> studenci bez określonej płci, bez pokoju: {}", kto);
+			// w logu same ID: imiona i nazwiska to dane osobowe (punkt B3 audytu po Etapie 2)
+			logg.warn("----->>> studenci bez określonej płci, bez pokoju, ID: {}",
+					bezPlci.stream().map(Student::getId).toList());
 			String brak = "Bez określonej płci: " + kto;
 			meldunek = "Kwaterowanie udane".equals(meldunek) ? brak : meldunek + ". " + brak;
 		}
@@ -215,15 +222,34 @@ public class Akademik {
 	}
 	
 	/**
-	 * Opróżnienie akademika. Po prostu wymazuje numery pokoi z tebeli studentów.
+	 * Opróżnia akademik i kwateruje wszystkich od nowa, w jednej transakcji: albo zapisuje się
+	 * cały nowy kwaterunek, albo, przy błędzie, nic i każdy zostaje w swoim pokoju
+	 * (punkt B1 audytu po Etapie 2; wcześniej każdy zapis studenta był osobną transakcją).
+	 * <p>
+	 * {@code @Transactional} działa przez proxy Springa, więc tylko przy wywołaniu z zewnątrz,
+	 * np. z {@code ZakwaterujBean}. Wywołania {@link #oproznij()} i {@link #zakwateruj()}
+	 * wewnątrz tej metody omijają proxy, ale wykonują się już w otwartej transakcji.
+	 *
+	 * @return meldunek z {@link #zakwateruj()}
 	 */
+	@Transactional
+	public String zakwaterujOdNowa() {
+		oproznij();
+		return zakwateruj();
+	}
+
+	/**
+	 * Opróżnienie akademika. Po prostu wymazuje numery pokoi z tebeli studentów,
+	 * w jednej transakcji (punkt B1 audytu po Etapie 2).
+	 */
+	@Transactional
 	public void oproznij() {
 		logg.info("-------- OPRÓŻNIENIE ---------");
 
 		for (Student student : studentRepo.findAll()) {
 			student.setPokoj(null);
-    		studentRepo.save(student);
-    	}
+			studentRepo.save(student);
+		}
 	}
 
 

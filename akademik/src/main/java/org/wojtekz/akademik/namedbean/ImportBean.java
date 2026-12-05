@@ -30,7 +30,7 @@ public class ImportBean implements Serializable {
 	private static final long serialVersionUID = 1L;
 	static final String IMPORT_PLIKU = "Import pliku";
 
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 
 	private transient Messagesy komunikaty;
 

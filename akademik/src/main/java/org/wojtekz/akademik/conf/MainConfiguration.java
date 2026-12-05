@@ -39,19 +39,19 @@ import jakarta.transaction.UserTransaction;
 @EnableTransactionManagement
 @Import(AkademikConfiguration.class)
 public class MainConfiguration {
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 	
 	/**
-     * DataSource. Pobiera JNDI dla naszej aplikacji.
-     * 
-     * @return DataSource brane z zasobu określonego przez JNDI
-     * @throws NamingException javax.naming.NamingException
-     */
-    @Bean
-    public DataSource dataSource() throws NamingException {
-    	logg.debug("----->>> DataSource bean configuration");
-        return (DataSource) new JndiTemplate().lookup("java:comp/env/jdbc/akademik");
-    }
+	 * DataSource. Pobiera JNDI dla naszej aplikacji.
+	 * 
+	 * @return DataSource brane z zasobu określonego przez JNDI
+	 * @throws NamingException javax.naming.NamingException
+	 */
+	@Bean
+	public DataSource dataSource() throws NamingException {
+		logg.debug("----->>> DataSource bean configuration");
+		return (DataSource) new JndiTemplate().lookup("java:comp/env/jdbc/akademik");
+	}
 	
 	/**
 	 * Właściwości dla Hibernejta. W zasadzie powinny być w pliku, 
@@ -60,20 +60,24 @@ public class MainConfiguration {
 	 * @return właściwosci sterujące Hibernejtem
 	 */
 	private Properties hibernateProperties() {
-	    Properties properties = new Properties();
-	    // Bez "hibernate.dialect": Hibernate 6 sam rozpoznaje bazę i jej wersję z połączenia JDBC
-	    // i dobiera org.hibernate.dialect.PostgreSQLDialect. Stara klasa PostgreSQL10Dialect
-	    // nie istnieje już w hibernate-core 6.6 (przeniesiona do hibernate-community-dialects).
-	    properties.setProperty("hibernate.transaction.coordinator_class", "jta");
-	    properties.setProperty("hibernate.transaction.jta.platform", "Atomikos");
-	    properties.setProperty("hibernate.jta.allowTransactionAccess", "true");
-	    properties.setProperty("hibernate.generate_statistics", "false");
-	    properties.setProperty("hibernate.default_batch_fetch_size", "2");
-	    properties.setProperty("hibernate.show_sql", "true");
-	    properties.setProperty("hibernate.format_sql", "true");
-	    properties.setProperty("hibernate.use_sql_comments", "true");
-	    
-	    return properties;
+		Properties properties = new Properties();
+		// Bez "hibernate.dialect": Hibernate 6 sam rozpoznaje bazę i jej wersję z połączenia JDBC
+		// i dobiera org.hibernate.dialect.PostgreSQLDialect. Stara klasa PostgreSQL10Dialect
+		// nie istnieje już w hibernate-core 6.6 (przeniesiona do hibernate-community-dialects).
+		properties.setProperty("hibernate.transaction.coordinator_class", "jta");
+		properties.setProperty("hibernate.transaction.jta.platform", "Atomikos");
+		properties.setProperty("hibernate.jta.allowTransactionAccess", "true");
+		properties.setProperty("hibernate.generate_statistics", "false");
+		// Pokój studenta (EAGER) Hibernate dociąga osobnym zapytaniem "where id = any (?)",
+		// po tyle pokoi naraz, ile mówi ta liczba. Przy 2 jedno wejście na stronę główną
+		// dawało zapytanie na każde dwa pokoje (punkt C4 audytu po Etapie 2); przy 32
+		// akademik do 32 pokoi dociąga wszystkie jednym zapytaniem
+		properties.setProperty("hibernate.default_batch_fetch_size", "32");
+		// bez show_sql, format_sql i use_sql_comments (punkt B3 audytu po Etapie 2): show_sql
+		// pisał każde zapytanie prosto na System.out, z pominięciem Log4j; zapytania można
+		// włączyć w log4j2.xml loggerem org.hibernate.SQL
+		
+		return properties;
 	}
 	
 	/**
@@ -93,46 +97,51 @@ public class MainConfiguration {
 	/**
 	 * Obstługa bazy danych przez uniwersalny kontener. Być może trzeba będzie zmienić,
 	 * ale na razie to działa.
-	 * 
+	 * <p>
+	 * Źródło danych Spring podaje jako parametr (bean {@link #dataSource()}). Gdy w Tomcacie
+	 * nie ma zasobu {@code jdbc/akademik}, Spring zatrzymuje start aplikacji
+	 * z {@code UnsatisfiedDependencyException} (niespełniona zależność; w przyczynach
+	 * {@code BeanCreationException} beana {@code dataSource} i {@code NameNotFoundException}),
+	 * a przyczyna jest w logu Tomcata (punkt B4 audytu
+	 * po Etapie 2; wcześniejszy {@code catch (NamingException)} był martwym kodem, bo przez
+	 * proxy konfiguracji ten wyjątek nigdy do niego nie docierał).
+	 *
+	 * @param dataSource źródło danych z JNDI
 	 * @return LocalContainerEntityManagerFactoryBean z włączonym Hibernejtem
 	 *         i szukaniem źródła danych przez JNDI
 	 */
-    @Bean
-	public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
-    	logg.debug("----->>> LocalContainerEntityManagerFactoryBean bean configuration");
-    	LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
+	@Bean
+	public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
+		logg.debug("----->>> LocalContainerEntityManagerFactoryBean bean configuration");
+		LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
+
+		em.setPackagesToScan("org.wojtekz.akademik.entity");
+		em.setJtaDataSource(dataSource);
 	  
-    	em.setPackagesToScan("org.wojtekz.akademik.entity");
-    	try {
-    		em.setJtaDataSource(dataSource());
-    	} catch (NamingException ne) {
-    		logg.error("=====>> Błąd szukania bazy danych!");
-    	}
+		JpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
+		em.setJpaVendorAdapter(vendorAdapter);
+		em.setJpaProperties(hibernateProperties());
 	  
-    	JpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
-    	em.setJpaVendorAdapter(vendorAdapter);
-    	em.setJpaProperties(hibernateProperties());
-	  
-    	return em;
+		return em;
 	}
-    
-    /**
-     * Serwis Atomikosa do obsługi transakcji.
-     * 
-     * @return UserTransactionService
-     */
-    @Bean(initMethod = "init", destroyMethod = "shutdownForce")
-    public UserTransactionService userTransactionService() {
-    	UserTransactionService uts = new UserTransactionServiceImp(atomikosProperties());
-    	
-    	return uts;
-    }
 	
-    /**
-     * UserTransactionManager Atomikosa dla JTA.
-     * 
-     * @return UserTransactionManager
-     */
+	/**
+	 * Serwis Atomikosa do obsługi transakcji.
+	 * 
+	 * @return UserTransactionService
+	 */
+	@Bean(initMethod = "init", destroyMethod = "shutdownForce")
+	public UserTransactionService userTransactionService() {
+		UserTransactionService uts = new UserTransactionServiceImp(atomikosProperties());
+		
+		return uts;
+	}
+	
+	/**
+	 * UserTransactionManager Atomikosa dla JTA.
+	 * 
+	 * @return UserTransactionManager
+	 */
 	@Bean(initMethod = "init", destroyMethod = "close")
 	@DependsOn("userTransactionService")
 	public UserTransactionManager atomikosTransactionManager() {

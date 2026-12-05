@@ -7,6 +7,7 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
@@ -15,7 +16,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -38,11 +42,11 @@ import org.wojtekz.akademik.util.DaneTestowe;
  *
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
-public class AkademikTest {
+class AkademikTest {
 	private final String PLIK_DANYCH = "akademik_test_appl.xml";
 	private final String PLIK_RAPORTU = "raport_test_appl.txt";
 	
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 	private static Path pathDanych;
 	private static Path pathRaportu;
 	private static Charset charset = StandardCharsets.UTF_8;
@@ -82,7 +86,7 @@ public class AkademikTest {
 	}
 
 	@BeforeEach
-	public void przedTest() throws Exception {
+	void przedTest() throws Exception {
 		logg.debug("-----+> przedTest starts");
 		
 		if (!pokoje.isEmpty()) {
@@ -178,7 +182,7 @@ public class AkademikTest {
 	 * bo mamy za dużo mężczyzn - kobieta zajmuje 1 pokój, a mężczyzn jest czterech.
 	 */
 	@Test
-	public void testKwaterowania() {
+	void testKwaterowania() {
 		logg.debug("=============>>> testKwaterowania starts");
 		pokojRepo.saveAll(pokoje);
 		Assertions.assertEquals(2, pokojRepo.findAll().size());
@@ -204,7 +208,7 @@ public class AkademikTest {
 	 * Test opróżniania akademika. Sprawdza, czy numery pokoi dla studentów są puste.
 	 */
 	@Test
-	public void testOprozniania() {
+	void testOprozniania() {
 		logg.debug("=============>>> testOprozniania starts");
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		logg.trace("-----> przed zakwateruj");
@@ -221,7 +225,7 @@ public class AkademikTest {
 	 * Test głównej aplikacji plikowej.
 	 */
 	@Test
-	public void testAkademika() {
+	void testAkademika() {
 		logg.debug("=============>>> testAkademika starts");
 		try (
 			InputStream dane = Files.newInputStream(pathDanych);
@@ -265,7 +269,7 @@ public class AkademikTest {
 	 * ktoś zostaje bez pokoju, jest brak płci, i meldunek ma to powiedzieć wprost.
 	 */
 	@Test
-	public void testKwaterowaniaStudentaBezPlci() {
+	void testKwaterowaniaStudentaBezPlci() {
 		pokojRepo.saveAll(pokoje);
 		Student kowalski = new Student();
 		kowalski.setId(1);
@@ -292,7 +296,7 @@ public class AkademikTest {
 	 * Test, czy zakwaterowani studenci nie są różnej płci.
 	 */
 	@Test
-	public void testPlciowy() {
+	void testPlciowy() {
 		logg.debug("=============>>> testPlciowy starts");
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		logg.trace("-----> przed zakwateruj testPlciowy");
@@ -339,7 +343,7 @@ public class AkademikTest {
 	
 	
 	@Test
-	public void testStanuAkademika() {
+	void testStanuAkademika() {
 		logg.debug("=============>>> testStanuAkademika starts");
 		
 		daneTestowe.wrzucTrocheDanychDoBazy();
@@ -361,8 +365,50 @@ public class AkademikTest {
 		
 	}
 	
+	/**
+	 * Punkt B1 audytu po Etapie 2: opróżnienie i kwaterowanie to jedna transakcja.
+	 * Gdy trzeci zapis studenta się nie uda, baza ma zostać w stanie sprzed wywołania:
+	 * każdy student w tym samym pokoju co przed nim.
+	 */
+	@Test
+	void testKwaterowaniaWJednejTransakcji() {
+		daneTestowe.wrzucTrocheDanychDoBazy();
+		akademik.zakwateruj();
+		Map<Long, String> przed = pokojeStudentow();
+		Assertions.assertFalse(przed.containsValue("brak"), "Po kwaterowaniu każdy powinien mieć pokój");
+
+		// atrapa przekazuje wszystko do prawdziwego repozytorium, ale trzeci save() się nie udaje
+		AtomicInteger zapisy = new AtomicInteger();
+		StudentRepository zawodneRepo = org.mockito.Mockito.mock(StudentRepository.class, wywolanie -> {
+			if ("save".equals(wywolanie.getMethod().getName()) && zapisy.incrementAndGet() == 3) {
+				throw new IllegalStateException("Awaria testowa przy trzecim zapisie");
+			}
+			try {
+				return wywolanie.getMethod().invoke(studentRepo, wywolanie.getArguments());
+			} catch (InvocationTargetException ite) {
+				throw ite.getCause();
+			}
+		});
+
+		akademik.setStudentRepo(zawodneRepo);
+		try {
+			Assertions.assertThrows(IllegalStateException.class, () -> akademik.zakwaterujOdNowa());
+		} finally {
+			akademik.setStudentRepo(studentRepo);
+		}
+
+		Assertions.assertEquals(przed, pokojeStudentow(),
+				"Po awarii każdy student powinien zostać w swoim pokoju (wycofana transakcja)");
+	}
+
+	/** ID studenta → numer pokoju albo "brak", prosto z bazy. */
+	private Map<Long, String> pokojeStudentow() {
+		return studentRepo.findAll().stream().collect(Collectors.toMap(Student::getId,
+				student -> student.getPokoj() != null ? student.getPokoj().getNumerPokoju() : "brak"));
+	}
+
 	@AfterEach
-	public void poTescie() throws Exception {
+	void poTescie() throws Exception {
 		logg.debug("== == == == ==>>> poTescie");
 		usunPlik(pathDanych);
 		

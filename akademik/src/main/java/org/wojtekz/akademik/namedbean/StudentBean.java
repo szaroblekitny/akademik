@@ -26,7 +26,7 @@ import org.wojtekz.akademik.repo.StudentRepository;
 @Scope("session")
 public class StudentBean implements Serializable {
 	private static final long serialVersionUID = 297092190215801549L;
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 
 	private transient List<Student> studenci;
 	
@@ -106,18 +106,18 @@ public class StudentBean implements Serializable {
 		student.setImie(student.getImie().strip());
 		student.setNazwisko(student.getNazwisko().strip());
 		student.setPokoj(null);
-        studentRepository.save(student);
-        komunikaty.addMessage("Edycja studenta", "Zapisany " + student.toString());
-    }
-    
+		studentRepository.save(student);
+		komunikaty.addMessage("Edycja studenta", "Zapisany " + student.toString());
+	}
+	
 	/**
 	 * Reakcja na zdarzenie anulowania edycji. Tylko wyświetla komunikat.
 	 * 
 	 * @param event zdarzenie anulowania edycji z komponentu p:cellEditor
 	 */
-    public void onRowCancel(RowEditEvent<?> event) {
-    	komunikaty.addMessage("Edycja anulowana", String.valueOf(((Student) event.getObject()).getId()));
-    }
+	public void onRowCancel(RowEditEvent<?> event) {
+		komunikaty.addMessage("Edycja anulowana", String.valueOf(((Student) event.getObject()).getId()));
+	}
 
 	/**
 	 * Nowy rekord. Metoda wywoływana w panelu tworzenia nowego studenta.
@@ -125,35 +125,39 @@ public class StudentBean implements Serializable {
 	 * z formatki i zapisuje rekord w bazie.
 	 * 
 	 */
-    public void onAddNew() {
-    	logg.debug("--------> dodanie nowego studenta");
-    	// Płeć jest obowiązkowa: bez niej kwaterowanie pomija studenta, a eksport i raporty
-    	// nie przechodzą przez schemat. Formularz też ma required="true", ale serwer
-    	// sprawdza sam, bo przeglądarce nie można ufać (błąd zgłoszony 11.11.2026).
-    	// To samo dotyczy imienia i nazwiska (błąd zgłoszony tego samego dnia).
-    	String blad = brakImieniaLubNazwiska(this.imie, this.nazwisko);
-    	if (blad != null) {
-    		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null);
-    		return;
-    	}
-    	if (this.plec == null) {
-    		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", "Wybierz płeć studenta", null);
-    		return;
-    	}
-    	Student nowy = new Student();
-    	nowy.setId(studentRepository.findLastId() + 1L);
-    	nowy.setImie(this.imie.strip());
-    	nowy.setNazwisko(this.nazwisko.strip());
-    	nowy.setPlec(this.plec);
-    	studenci.add(nowy);
-        komunikaty.addMessage("Tworzenie", "Nowy student " + nowy.toString());
-        // zapis do bazy
-        studentRepository.save(nowy);
-        this.imie = null;
-        this.nazwisko = null;
-        this.plec = null;
-    }
-    
+	public void onAddNew() {
+		logg.debug("--------> dodanie nowego studenta");
+		// Płeć jest obowiązkowa: bez niej kwaterowanie pomija studenta, a eksport i raporty
+		// nie przechodzą przez schemat. Formularz też ma required="true", ale serwer
+		// sprawdza sam, bo przeglądarce nie można ufać (błąd zgłoszony 11.11.2026).
+		// To samo dotyczy imienia i nazwiska (błąd zgłoszony tego samego dnia).
+		String blad = brakImieniaLubNazwiska(this.imie, this.nazwisko);
+		if (blad != null) {
+			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null);
+			return;
+		}
+		if (this.plec == null) {
+			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", "Wybierz płeć studenta", null);
+			return;
+		}
+		Student nowy = new Student();
+		// MAX(id) z pustej tabeli to null, więc pierwszy student dostaje 1 (punkt B2 audytu);
+		// rozwiązanie tymczasowe, w kroku 3.3 ID nada sekwencja bazy
+		Long ostatnieId = studentRepository.findLastId();
+		nowy.setId(ostatnieId == null ? 1L : ostatnieId + 1L);
+		nowy.setImie(this.imie.strip());
+		nowy.setNazwisko(this.nazwisko.strip());
+		nowy.setPlec(this.plec);
+		studenci.add(nowy);
+		komunikaty.addMessage("Tworzenie", "Nowy student " + nowy.toString());
+		// zapis do bazy
+		studentRepository.save(nowy);
+		logg.info("-----> Nowy student {} zapisany", nowy.getId());
+		this.imie = null;
+		this.nazwisko = null;
+		this.plec = null;
+	}
+	
 
 	/**
 	 * Sprawdza imię i nazwisko. {@code isBlank()} (Java 11) uznaje za puste także

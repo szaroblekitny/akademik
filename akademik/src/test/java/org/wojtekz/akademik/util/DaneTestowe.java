@@ -19,7 +19,7 @@ import org.wojtekz.akademik.repo.StudentRepository;
  *
  */
 public class DaneTestowe {
-	private static Logger logg = LogManager.getLogger();
+	private static final Logger logg = LogManager.getLogger();
 
 	private Pokoj pokoj1;
 	private Pokoj pokoj2;
