@@ -255,7 +255,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 2, mają dopisek **(p
   Testy: `testJednegoPobraniaStudentowNaZadanie` (jedno `findAll()` na dwa wywołania gettera)
   i `testSwiezejListyPoKwaterowaniu` (po kwaterowaniu lista nie jest stara). Po zmianie
   w Tomcacie: jedno wywołanie gettera, jedno zapytanie o studentów i jedno o pokoje.
-- **Status:** zrobione.
+- **Status:** zrobione (94 testy zielone, sprawdzone w Tomcacie). Commit `7e774fe`.
 
 ### C5. Drobiazgi w kodzie
 

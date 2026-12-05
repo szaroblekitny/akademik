@@ -286,7 +286,13 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 - *Testy:* Spring nie zna ról Tomcata, więc testy beanów sprawdzą logikę ról przez mock `ExternalContext`; całość logowania sprawdzimy ręcznie w Tomcacie.
 - *Kolejność i Etap 4:* krok nie zależy od pozostałych kroków Etapu 3. Przy przejściu na Spring Boot (4.2) logowanie można przenieść do Spring Security (`SecurityFilterChain`), które daje to samo w konfiguracji Javy oraz gotową ochronę przed CSRF.
 
-**Gotowe, gdy:** test z 3.1 przechodzi, nowe rekordy dostają ID z sekwencji, formularze odrzucają błędne dane, pokoje i studentów da się dodawać, poprawiać i usuwać z ekranu, a do aplikacji wchodzi się dopiero po zalogowaniu.
+**3.8 Przegląd dokumentacji Javadoc (dopisane 5.12.2026).** Użytkownik przejrzał wygenerowaną dokumentację i widzi w niej sporo niejasności do doprecyzowania.
+
+- *Zakres:* opisy klas i metod w `src/main/java` (także `package-info.java`): czy mówią, co metoda robi i po co, a nie tylko powtarzają jej nazwę; czy `@param`, `@return` i `@throws` zgadzają się z kodem; czy nie zostały opisy nieaktualne po zmianach z Etapów 1–3 (np. javadoc `StudentBean.onRowEdit` wspomina `p:cellEditor`); literówki i brakujące polskie znaki (np. „właściwosci”, „podaczas”, „wyswietlająca”); jednolity zapis autora (`Wojciech Zaręba` i `Wojtek Zaręba`).
+- *Jak:* najpierw lista niejasności zauważonych przez użytkownika, potem `mvn javadoc:javadoc` z ostrzeżeniami doclint (brakujące opisy, złe odnośniki `{@link}`, błędny HTML) jako lista kontrolna. Poprawki tylko w komentarzach, bez zmian w działaniu kodu.
+- *Kolejność:* ostatni krok etapu, bo 3.2–3.7 zmieniają `Akademik`, encje i beany, więc wcześniejszy przegląd trzeba by powtarzać.
+
+**Gotowe, gdy:** test z 3.1 przechodzi, nowe rekordy dostają ID z sekwencji, formularze odrzucają błędne dane, pokoje i studentów da się dodawać, poprawiać i usuwać z ekranu, do aplikacji wchodzi się dopiero po zalogowaniu, a dokumentacja Javadoc opisuje kod jasno i zgodnie ze stanem po zmianach.
 
 ## Etap 4 (opcjonalny): Spring Boot i nowoczesne narzędzia
 
@@ -368,6 +374,7 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 3.5 | Dodawanie, edycja, kasowanie rekordów | #12 | do zrobienia | |
 | 3.6 | Generator danych (opcjonalny) | #21 | do zrobienia | |
 | 3.7 | Logowanie użytkowników |  | do zrobienia | |
+| 3.8 | Przegląd dokumentacji Javadoc |  | do zrobienia | |
 | 4.1 | Spring 7 i Hibernate 7 |  | do zrobienia | |
 | 4.2 | Spring Boot 4 + JoinFaces | #22 | do zrobienia | |
 | 4.3 | Flyway | #23 | do zrobienia | |
