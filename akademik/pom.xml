@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.wojtekz</groupId>
 	<artifactId>akademik</artifactId>
-	<version>0.81-SNAPSHOT</version>
+	<version>0.82-SNAPSHOT</version>
 	<packaging>war</packaging>
 	
 	<name>Manager akademika</name>
@@ -15,11 +15,11 @@
 	<properties>
 		<project.build.sourceEncoding>utf-8</project.build.sourceEncoding>
 
-		<spring.version>6.2.19</spring.version>
+		<spring.version>7.0.11</spring.version>
 		<java.version>21</java.version>
 		<maven-compiler.version>3.14.1</maven-compiler.version>
-		<hibernate.version>6.6.59.Final</hibernate.version>
-		<spring-data-jpa.version>3.5.13</spring-data-jpa.version>
+		<hibernate.version>7.4.15.Final</hibernate.version>
+		<spring-data-jpa.version>4.1.3</spring-data-jpa.version>
 		<log4j.version>2.25.4</log4j.version>
 		<hsqldb.version>2.7.4</hsqldb.version>
 		<!-- JAXB (Jakarta XML Binding): API i implementacja z GlassFisha; 4.0 = Jakarta EE 10 i 11 -->
@@ -31,7 +31,8 @@
 		<weld.version>6.0.4.Final</weld.version>
 
 		<!-- testy -->
-		<junit-jupiter.version>5.14.4</junit-jupiter.version>
+		<!-- JUnit 6: SpringExtension ze Springa 7 woła metody, których JUnit 5 nie ma -->
+		<junit-jupiter.version>6.0.3</junit-jupiter.version>
 		<mockito.version>5.24.0</mockito.version>
 		<!-- ByteBuddy: ta sama wersja, której używa Mockito 5.24.0 (obsługuje Javę 25) -->
 		<bytebuddy.version>1.17.7</bytebuddy.version>
@@ -202,8 +203,8 @@
 		
 		
 		<!-- jakarta.persistence-api (JPA, Jakarta Persistence) przychodzi z hibernate-core: -->
-		<!-- Hibernate 6.6 implementuje JPA 3.1, więc API musi być 3.1. API 3.2 (Jakarta EE 11) -->
-		<!-- pasuje dopiero do Hibernate 7, a z 6.6 psuje proxy EntityManagerFactory w Springu. -->
+		<!-- Hibernate 7 implementuje JPA 3.2 (Jakarta EE 11), więc nie deklarujemy go osobno; -->
+		<!-- inna wersja API niż ta, którą implementuje Hibernate, psuje proxy EntityManagerFactory w Springu. -->
 
 		<dependency>
     		<groupId>jakarta.transaction</groupId>
@@ -341,7 +342,7 @@
 					<encoding>UTF-8</encoding>
 					<docencoding>UTF-8</docencoding>
 					<charset>UTF-8</charset>
-					<!-- package: także klasy i pola bez public, np. klasy testowe JUnit 5 -->
+					<!-- package: także klasy i pola bez public, np. klasy testowe JUnit Jupiter -->
 					<show>package</show>
 					<!-- sprawdza poprawność komentarzy, ale nie zgłasza każdego braku opisu -->
 					<doclint>all,-missing</doclint>
