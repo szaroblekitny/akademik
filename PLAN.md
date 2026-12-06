@@ -303,6 +303,10 @@ Cel: projekt wygląda jak typowa aplikacja Springa z 2026 roku. Ten etap daje na
 
 **4.1 Najpierw Spring 7 bez Boota.** Podbicie Springa z 6.2 do 7.0 i Hibernate do 7.x jako osobny krok. Mniejsza zmiana, łatwiej znaleźć przyczynę, jeśli coś pęknie.
 
+- *Powód zrobienia przed końcem Etapu 3:* CVE-2026-59281 ([GHSA-549f-4rpc-3rw9](https://github.com/advisories/GHSA-549f-4rpc-3rw9)), XSS (Cross-Site Scripting, wstrzyknięcie HTML lub JavaScriptu do strony) w `spring-web` przez `EscapedErrors`. Podatne są wersje do 6.2.19 włącznie. Poprawka 6.2.20 jest tylko w płatnym wsparciu (Enterprise Support), a w wersji open source dopiero w 7.0.9. Akademik nie używa Spring MVC ani `Errors`, więc realne ryzyko jest znikome, ale podatna biblioteka trafiała do WAR-a.
+- *Wersje:* Spring Framework 7.0.11, Spring Data JPA 4.1.3, Hibernate 7.4.15.Final (z tym zestawem Spring Data JPA 4.1.3 jest budowane), JPA 3.2.0 (przychodzi z Hibernate'em). Linię Spring 7.1 i Spring Data 4.2 zostawiamy na później. JUnit 6.0.3 (z nim też jest budowane Spring Data JPA 4.1.3) zamiast 5.14: `SpringExtension` ze Springa 7 woła metodę `ExtensionContext.Store.computeIfAbsent(…, Function, Class)`, której JUnit 5 nie ma. Z JUnit 5.14 każda klasa testów ze Springiem kończyła się błędem `NoSuchMethodError`. Atomikos zostaje na 6.0.0. Hibernate 7 nadal ma platformę JTA `Atomikos` i wszystkie klucze z `MainConfiguration.hibernateProperties()`. Kod nie wymagał zmian, tylko komentarze. Wersja aplikacji: 0.81-SNAPSHOT → **0.82-SNAPSHOT** (WAR `akademik##0.82-SNAPSHOT.war`).
+- *Uwaga o bazie:* gałąź z tym krokiem wyszła z `master`, bez kroku 3.3a, więc w Tomcacie nadawała ID po staremu (`MAX(id) + 1`) i wyprzedziła sekwencje założone w 3.3a. Przed wdrożeniem kodu z sekwencjami trzeba je przestawić za największe ID: `SELECT setval('public.pokoj_seq', COALESCE(MAX(id),0)+1, false) FROM public.pokoj;` i to samo dla `student_seq` i `public.student`.
+
 **4.2 Przejście na Spring Boot.** Boot zastępuje większość ręcznej konfiguracji „autokonfiguracją”: wykrywa biblioteki w classpath i sam tworzy dla nich beany.
 
 | Dziś (ręcznie) | Po migracji (Boot) |
@@ -378,7 +382,7 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 3.6 | Generator danych (opcjonalny) | #21 | do zrobienia | |
 | 3.7 | Logowanie użytkowników |  | do zrobienia | |
 | 3.8 | Przegląd dokumentacji Javadoc |  | do zrobienia | |
-| 4.1 | Spring 7 i Hibernate 7 |  | do zrobienia | |
+| 4.1 | Spring 7 i Hibernate 7 |  | zrobione przed końcem Etapu 3 z powodu CVE-2026-59281 (97/97 zielonych; sprawdzone w Tomcacie) | |
 | 4.2 | Spring Boot 4 + JoinFaces | #22 | do zrobienia | |
 | 4.3 | Flyway | #23 | do zrobienia | |
 | 4.4 | Testcontainers |  | do zrobienia | |

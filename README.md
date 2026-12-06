@@ -8,8 +8,8 @@ other Java technologies. The user interface and the code comments are in Polish 
 Features: managing rooms and students, automatic room assignment, import and export of
 data as XML, and a room assignment report in XML or HTML.
 
-Technologies: Jakarta EE 11 (Faces 4.1/Mojarra, CDI/Weld), PrimeFaces 15, Spring 6.2
-with Spring Data JPA, Hibernate 6.6, JTA transactions (Atomikos), PostgreSQL;
+Technologies: Jakarta EE 11 (Faces 4.1/Mojarra, CDI/Weld), PrimeFaces 15, Spring 7.0
+with Spring Data JPA, Hibernate 7.4, JTA transactions (Atomikos), PostgreSQL;
 HSQLDB in tests.
 
 Requirements
