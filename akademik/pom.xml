@@ -37,6 +37,14 @@
 		<!-- ByteBuddy: ta sama wersja, której używa Mockito 5.24.0 (obsługuje Javę 25) -->
 		<bytebuddy.version>1.17.7</bytebuddy.version>
 
+		<!-- testy E2E (end-to-end) w przeglądarce: klasy *IT, uruchamiane w mvn verify -->
+		<playwright.version>1.65.2</playwright.version>
+		<!-- Tomcat na czas testów E2E: zainstalowany, ale z własną konfiguracją w target -->
+		<e2e.tomcat.home>${env.CATALINA_HOME}</e2e.tomcat.home>
+		<e2e.port>8180</e2e.port>
+		<e2e.port.zamykania>8105</e2e.port.zamykania>
+		<!-- akademik.e2e.haslo (hasło roli tomcat do bazy akademik_e2e) jest w ~/.m2/settings.xml -->
+
 		<!-- Sonar: klucz projektu założonego na serwerze (domyślny byłby org.wojtekz:akademik); -->
 		<!-- tokenu tu nie wpisujemy, repozytorium jest publiczne: -Dsonar.token=... w komendzie -->
 		<sonar.projectKey>Akademik</sonar.projectKey>
@@ -277,6 +285,15 @@
     		<scope>test</scope>
 		</dependency>
 
+		<!-- Playwright: steruje prawdziwą przeglądarką w testach E2E; -->
+		<!-- przy pierwszym uruchomieniu pobiera przeglądarki do katalogu użytkownika -->
+		<dependency>
+			<groupId>com.microsoft.playwright</groupId>
+			<artifactId>playwright</artifactId>
+			<version>${playwright.version}</version>
+			<scope>test</scope>
+		</dependency>
+
 	</dependencies>
 	
 	<build>
@@ -374,6 +391,128 @@
     				     @{argLine} to ustawienia agenta JaCoCo (pokrycie kodu) - zachowujemy je. -->
     				<argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
     			</configuration>
+			</plugin>
+
+			<!-- Testy E2E, kolejno w fazach mvn verify:
+			     pre-integration-test  - Maven wypełnia wzorzec server.xml, Cargo stawia Tomcata z WAR-em,
+			     integration-test      - Failsafe uruchamia klasy *IT (Surefire ich nie bierze),
+			     post-integration-test - Cargo zatrzymuje Tomcata,
+			     verify                - Failsafe zgłasza porażki testów.
+			     Kolejność wtyczek w tej samej fazie wynika z kolejności w pom.xml. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-resources-plugin</artifactId>
+				<version>3.3.1</version>
+				<executions>
+					<execution>
+						<id>server-xml-e2e</id>
+						<phase>pre-integration-test</phase>
+						<goals>
+							<goal>copy-resources</goal>
+						</goals>
+						<configuration>
+							<outputDirectory>${project.build.directory}/tomcat-e2e-conf</outputDirectory>
+							<resources>
+								<resource>
+									<directory>src/test/tomcat-e2e</directory>
+									<filtering>true</filtering>
+								</resource>
+							</resources>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
+			<plugin>
+				<groupId>org.codehaus.cargo</groupId>
+				<artifactId>cargo-maven3-plugin</artifactId>
+				<version>1.10.30</version>
+				<configuration>
+					<container>
+						<containerId>tomcat11x</containerId>
+						<type>installed</type>
+						<home>${e2e.tomcat.home}</home>
+					</container>
+					<configuration>
+						<!-- standalone: Cargo buduje własny katalog Tomcata (CATALINA_BASE) w target -->
+						<type>standalone</type>
+						<home>${project.build.directory}/tomcat-e2e</home>
+						<properties>
+							<cargo.servlet.port>${e2e.port}</cargo.servlet.port>
+							<!-- w Tomcacie to port zamykania; Cargo przez niego zatrzymuje serwer -->
+							<cargo.rmi.port>${e2e.port.zamykania}</cargo.rmi.port>
+							<!-- Te same opcje, które dodaje bin/catalina.bat: Cargo uruchamia Tomcata
+							     bezpośrednio przez java, z pominięciem tego skryptu. Bez nich Tomcat
+							     nie może zajrzeć do wnętrza klas Javy, np. przy wykrywaniu wycieków
+							     pamięci przez ThreadLocal, i ostrzega o tym. Jeden wiersz, bo Cargo dzieli
+							     opcje tylko na spacjach (znaki nowej linii skleiłby z opcjami). -->
+							<cargo.jvmargs>--add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.rmi/sun.rmi.transport=ALL-UNNAMED --enable-native-access=ALL-UNNAMED</cargo.jvmargs>
+						</properties>
+						<!-- Cargo kopiuje nasze pliki na końcu, więc ten server.xml zastępuje wygenerowany -->
+						<configfiles>
+							<configfile>
+								<file>${project.build.directory}/tomcat-e2e-conf/server.xml</file>
+								<todir>conf</todir>
+								<overwrite>true</overwrite>
+							</configfile>
+						</configfiles>
+					</configuration>
+					<deployables>
+						<deployable>
+							<groupId>${project.groupId}</groupId>
+							<artifactId>${project.artifactId}</artifactId>
+							<type>war</type>
+							<properties>
+								<context>akademik</context>
+							</properties>
+							<!-- Cargo czeka, aż ta strona odpowie, i dopiero wtedy puszcza testy -->
+							<pingURL>http://localhost:${e2e.port}/akademik/</pingURL>
+							<pingTimeout>120000</pingTimeout>
+						</deployable>
+					</deployables>
+				</configuration>
+				<executions>
+					<execution>
+						<id>start-tomcat-e2e</id>
+						<phase>pre-integration-test</phase>
+						<goals>
+							<goal>start</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>stop-tomcat-e2e</id>
+						<phase>post-integration-test</phase>
+						<goals>
+							<goal>stop</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<version>3.6.1</version>
+				<configuration>
+					<systemPropertyVariables>
+						<akademik.e2e.adres>http://localhost:${e2e.port}/akademik/</akademik.e2e.adres>
+					</systemPropertyVariables>
+					<!-- Testy nie pobierają przeglądarek same: domyślnie Playwright ściąga wszystkie
+					     (także Firefoksa i WebKita, których nie używamy) i sprawdza ich biblioteki,
+					     co blokuje Kontrola aplikacji inteligentnej Windows. Chromium instaluje się
+					     raz, osobnym poleceniem (opis w README). -->
+					<environmentVariables>
+						<PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD>1</PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD>
+					</environmentVariables>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 			
 			<!-- Sonar i raporty dla niego -->

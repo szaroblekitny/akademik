@@ -346,6 +346,7 @@ Cel: projekt wygląda jak typowa aplikacja Springa z 2026 roku. Ten etap daje na
 - *Objaśnienie JTA:* Atomikos jest potrzebny tylko wtedy, gdy jedna transakcja obejmuje kilka zasobów naraz (np. dwie bazy albo bazę i kolejkę JMS, czyli Jakarta Messaging, standard kolejek komunikatów). Akademik ma jedną bazę, więc wystarczy zwykły `JpaTransactionManager`. Jeśli chcesz ćwiczyć JTA, zostawimy go świadomie.
 - *Decyzja do podjęcia:* usuwamy Atomikos, czy zostawiamy go do ćwiczenia transakcji rozproszonych? Ten sam wniosek ma punkt B6 audytu po Etapie 2 (`AUDYT-ETAP2.md`, 13.11.2026).
 - *Do sprawdzenia przed startem:* zgodność JoinFaces 6.1 i PrimeFaces 15 z Bootem 4.1.
+- *Sterownik JDBC (dopisane 6.12.2026):* przy każdym zatrzymaniu aplikacji Tomcat ostrzega, że aplikacja zarejestrowała `org.postgresql.Driver` i go nie wyrejestrowała, więc zrobił to za nią (w `catalina.*.log` od 15.11.2026, a od kroku E2E także w `mvn verify`). Przyczyna: źródło danych jest globalne, czyli należy do serwera, a sterownik leży w WAR-ze. Po przejściu na Boota pulę połączeń tworzy sama aplikacja i problem znika. Gdyby Etap 4 się odsunął: sterownik do `lib` Tomcata (oraz do classpath Cargo), w `pom.xml` zakres `provided`.
 - *Issues:* [#22](https://github.com/szaroblekitny/akademik/issues/22) (closes). Ustawienia Hibernate'a z `MainConfiguration.hibernateProperties()` trafią do `application.properties` jako `spring.jpa.properties.hibernate.*`. Gdyby Etap 4 miał poczekać, da się to zrobić wcześniej bez Boota: plik `hibernate.properties` w zasobach i `@PropertySource` w konfiguracji.
 
 **4.3 Flyway zamiast luźnych skryptów SQL.** Skrypty z `src/main/sql` staną się migracjami `V1__schemat.sql`, `V2__dane.sql`. Flyway uruchomi je przy starcie aplikacji i zapamięta w tabeli, które już wykonał. Skrypty dla Oracle można usunąć albo zostawić jako osobny zestaw.
@@ -404,7 +405,7 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 3.2 | Nowy algorytm kwaterowania |  | zrobione: algorytm (TDD: czerwona 6 porażek na 105, zielona 105/105); `WynikKwaterowania` (C1; czerwona 3 porażki na 107, zielona 107/107); C2 (2 testy mniej, 105/105; sprawdzone w Tomcacie) | 7dc83ae (algorytm), 3ea2894 (C1), cc5e8e9 (C2) |
 | 3.3a | ID z sekwencji | #3 | zrobione (TDD: czerwona 2 błędy na 107, zielona 106/106; sprawdzone w Tomcacie) | 302ce4d |
 | 3.3b | Ograniczenia w bazie |  | zrobione (TDD: czerwona 6 porażek i 3 błędy na 112, zielona 112/112; sprawdzone w Tomcacie) | d35b625 |
-| E2E | Testy w przeglądarce: Playwright, osobny Tomcat (Cargo) i baza `akademik_e2e` |  | do zrobienia | |
+| E2E | Testy w przeglądarce: Playwright, osobny Tomcat (Cargo) i baza `akademik_e2e` |  | w toku: E2E-1 zrobione (infrastruktura i `StronaGlownaIT`; 110/110 i 1/1 IT) | |
 | 3.3c | Kody płci K i M |  | do zrobienia | |
 | 3.3d | LAZY zamiast EAGER (do rozważenia) |  | do zrobienia | |
 | 3.4 | Walidacja danych |  | do zrobienia | |

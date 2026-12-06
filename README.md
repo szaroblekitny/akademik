@@ -64,6 +64,57 @@ on the old one.
 
 The application log goes to `logs/akademik.log` in the Tomcat directory.
 
+### 4. End-to-end tests in a browser
+
+Classes ending in `IT` drive a real browser (Playwright, Chromium) through the running
+application. `mvn verify` builds the WAR, starts a separate Tomcat with it (Cargo plugin,
+ports 8180 and 8105, so your own Tomcat on 8080 can keep running), runs the tests
+(Failsafe plugin) and stops that Tomcat. The test Tomcat uses your Tomcat installation
+(`CATALINA_HOME`), but its configuration lives in `target/tomcat-e2e`, so your `conf`
+stays untouched. The tests use their own database, `akademik_e2e`, because they replace
+its data.
+
+One-time setup:
+
+1. Create the database (the `tomcat` role must already exist, see step 1):
+
+       psql -U postgres -f src/main/sql/setup_e2e.sql
+
+2. Put the password of the `tomcat` role in your Maven settings, `~/.m2/settings.xml`
+   (outside the repository). If the password contains `&`, `<` or `"`, write them as
+   `&amp;`, `&lt;` and `&quot;`, because it ends up in an XML file:
+
+   ```xml
+   <settings>
+     <profiles>
+       <profile>
+         <id>akademik-e2e</id>
+         <properties>
+           <akademik.e2e.haslo>CHANGE_ME</akademik.e2e.haslo>
+         </properties>
+       </profile>
+     </profiles>
+     <activeProfiles>
+       <activeProfile>akademik-e2e</activeProfile>
+     </activeProfiles>
+   </settings>
+   ```
+
+3. Install the Chromium browser for Playwright (about 200 MB, into your user directory).
+   The tests use only Chromium and do not download browsers themselves:
+
+       mvn exec:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.classpathScope=test" "-Dexec.args=install chromium"
+
+   Run it again after upgrading Playwright in `pom.xml`: a new Playwright version needs
+   a new browser build.
+
+Then:
+
+    mvn verify
+
+The filled-in `server.xml` with the password is written to
+`target/tomcat-e2e-conf`, which Git ignores; `mvn clean` removes it.
+
 Development notes
 -----------------
 
