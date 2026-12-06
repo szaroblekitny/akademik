@@ -42,14 +42,14 @@
 	        		<p:column id="colimie" headerText="Imie">
 	            		<p:cellEditor>
 	                		<f:facet name="output"><h:outputText value="#{student.imie}" /></f:facet>
-	                		<f:facet name="input"><p:inputText value="#{student.imie}" class="szerokosc100procent" maxlength="500" required="true" requiredMessage="Podaj imię studenta" /></f:facet>
+	                		<f:facet name="input"><p:inputText id="imieEdycja" value="#{student.imie}" class="szerokosc100procent" maxlength="500" required="true" requiredMessage="Podaj imię studenta" /></f:facet>
 	            		</p:cellEditor>
 	        		</p:column>
 
 	        		<p:column id="colnazwisko" headerText="Nazwisko">
 	            		<p:cellEditor>
 	                		<f:facet name="output"><h:outputText value="#{student.nazwisko}" /></f:facet>
-							<f:facet name="input"><p:inputText value="#{student.nazwisko}" class="szerokosc100procent" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta"/></f:facet>
+							<f:facet name="input"><p:inputText id="nazwiskoEdycja" value="#{student.nazwisko}" class="szerokosc100procent" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta"/></f:facet>
 	            		</p:cellEditor>
 	        		</p:column>
 
@@ -73,7 +73,7 @@
 
 	        		<!-- guzik edycji -->
 	        		<p:column id="guzikedycji" class="kolumnaedycji">
-	            		<p:rowEditor />
+	            		<p:rowEditor id="edycja" />
 	        		</p:column>
 	        	</p:dataTable>
 

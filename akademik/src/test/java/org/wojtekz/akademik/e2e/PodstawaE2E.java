@@ -1,5 +1,9 @@
 package org.wojtekz.akademik.e2e;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+import java.nio.file.Path;
+
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -7,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 
@@ -25,6 +30,15 @@ abstract class PodstawaE2E {
 
 	/** Adres aplikacji, zakończony ukośnikiem. */
 	protected static final String ADRES = System.getProperty("akademik.e2e.adres", "http://localhost:8180/akademik/");
+
+	/** Plik z danymi: 4 pokoje (101–104, razem 10 miejsc) i 7 studentów, w tym 2 kobiety. */
+	protected static final Path PRZYKLAD = Path.of("src/test/resources/dane/przyklad.xml");
+
+	/**
+	 * Najdłuższe czekanie na element, w milisekundach. Domyślne 30 sekund Playwrighta
+	 * przy brakującym elemencie niepotrzebnie wydłuża testy.
+	 */
+	private static final double CZEKANIE = 5000;
 
 	private static Playwright playwright;
 	private static Browser przegladarka;
@@ -48,6 +62,7 @@ abstract class PodstawaE2E {
 	@BeforeEach
 	void otworzKarte() {
 		kontekst = przegladarka.newContext();
+		kontekst.setDefaultTimeout(CZEKANIE);
 		strona = kontekst.newPage();
 	}
 
@@ -63,5 +78,57 @@ abstract class PodstawaE2E {
 	 */
 	protected void otworz(String plik) {
 		strona.navigate(ADRES + "faces/" + plik);
+	}
+
+	/**
+	 * Element o podanym identyfikatorze. Selektor atrybutu zamiast {@code #id}, bo dwukropek
+	 * w identyfikatorach JSF trzeba by w CSS poprzedzać ukośnikiem.
+	 *
+	 * @param identyfikator pełny identyfikator elementu w HTML, np. {@code form:zapisz}
+	 * @return lokalizator elementu
+	 */
+	protected Locator element(String identyfikator) {
+		return strona.locator("[id='" + identyfikator + "']");
+	}
+
+	/**
+	 * Komunikaty wyświetlone przez growl. Serwer rysuje w miejscu growla pusty element,
+	 * a skrypt PrimeFaces wstawia komunikaty do osobnego kontenera z końcówką {@code _container}.
+	 *
+	 * @param identyfikatorGrowla pełny identyfikator growla, np. {@code form:msgs}
+	 * @return lokalizator kontenera komunikatów
+	 */
+	protected Locator komunikaty(String identyfikatorGrowla) {
+		return element(identyfikatorGrowla + "_container");
+	}
+
+	/**
+	 * Wiersze tabeli PrimeFaces, w których podana kolumna ma dokładnie podany tekst.
+	 * Dokładnie, bo np. numer pokoju 101 nie może pasować do identyfikatora 1101.
+	 * Tekst jest szukany wewnątrz komórki, bo w tabelach z edycją siedzi on w elementach
+	 * edytora komórki, a nie bezpośrednio w {@code td}.
+	 *
+	 * @param identyfikatorTabeli pełny identyfikator tabeli, np. {@code form:pokojTab}
+	 * @param kolumna numer kolumny, od 1
+	 * @param tekst cała zawartość komórki
+	 * @return lokalizator pasujących wierszy
+	 */
+	protected Locator wiersze(String identyfikatorTabeli, int kolumna, String tekst) {
+		Locator komorka = strona.locator("td:nth-child(" + kolumna + ")")
+				.getByText(tekst, new Locator.GetByTextOptions().setExact(true));
+		return element(identyfikatorTabeli + "_data").locator(":scope > tr")
+				.filter(new Locator.FilterOptions().setHas(komorka));
+	}
+
+	/**
+	 * Zastępuje dane w bazie zawartością pliku {@link #PRZYKLAD} przez stronę importu,
+	 * tak jak zrobiłby to użytkownik. Każdy test scenariusza zaczyna od tych samych danych.
+	 */
+	protected void zaimportuj() {
+		otworz("import.xhtml");
+		strona.setInputFiles("[id='importForm:plik_input']", PRZYKLAD);
+		element("importForm:importuj").click();
+		element("importForm:importTak").click();
+		assertThat(komunikaty("importmess")).containsText("wczytano pokoi 4, studentów 7");
 	}
 }

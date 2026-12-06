@@ -65,7 +65,7 @@
 	        		
 	        		<!-- guzik kasowania -->
 	        		<p:column class="kolumnakasowania">
-						<p:commandButton class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" oncomplete="PF('deletePokojDialog').show()">
+						<p:commandButton id="usun" class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" oncomplete="PF('deletePokojDialog').show()">
 							<f:setPropertyActionListener value="#{pokoj}" target="#{pokojBean.wybranyPokoj}"/>
 						</p:commandButton>
                 	</p:column>
