@@ -99,6 +99,7 @@ class StudentBeanTest {
 		student = new Student();
 		student.setImie(KLAPA);
 		student.setNazwisko(SMIESZNY);
+		student.setPlec(Plec.MEZCZYZNA);
 		logg.debug("------+> koniec setUp");
 	}
 
@@ -118,7 +119,7 @@ class StudentBeanTest {
 		studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, student));
 		verify(komunikaty).addMessage("Edycja studenta",
 				"Zapisany Student [id=" + student.getId() + ", imie=" + KLAPA
-				+ ", nazwisko=" + SMIESZNY + ", plec=null, nr pokoju=niezakw.]");
+				+ ", nazwisko=" + SMIESZNY + ", plec=MEZCZYZNA, nr pokoju=niezakw.]");
 		Optional<Student> sprStudent = studentRepo.findById(student.getId());
 		Assertions.assertTrue(sprStudent.isPresent());
 		Assertions.assertEquals(KLAPA, sprStudent.get().getImie());
@@ -212,6 +213,36 @@ class StudentBeanTest {
 		Assertions.assertEquals(SMIESZNY, studentRepo.findById(student.getId()).get().getNazwisko(),
 				"Puste nazwisko nie może nadpisać studenta w bazie");
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja studenta"), contains("nazwisko"), isNull());
+	}
+
+	/** Za długie imię daje komunikat, a nie stronę błędu: to błąd w danych, który użytkownik poprawi. */
+	@Test
+	void testDodaniaStudentaZaDlugimImieniem() {
+		studentBean.getStudenci();
+		long przed = studentRepo.count();
+		studentBean.setImie("a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + 1));
+		studentBean.setNazwisko("Kapuściński");
+		studentBean.setPlec(Plec.MEZCZYZNA);
+
+		studentBean.onAddNew();
+
+		Assertions.assertEquals(przed, studentRepo.count(), "Student z za długim imieniem nie może trafić do bazy");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"),
+				eq("Imię może mieć najwyżej " + Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + " znaków"), isNull());
+	}
+
+	/** To samo przy edycji wiersza: za długie nazwisko nie nadpisuje danych w bazie. */
+	@Test
+	void testEdycjiStudentaZaDlugimNazwiskiem() {
+		studentRepo.save(student);
+		student.setNazwisko("a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + 1));
+
+		studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, student));
+
+		Assertions.assertEquals(SMIESZNY, studentRepo.findById(student.getId()).get().getNazwisko(),
+				"Za długie nazwisko nie może nadpisać studenta w bazie");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja studenta"),
+				eq("Nazwisko może mieć najwyżej " + Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + " znaków"), isNull());
 	}
 
 	@Test

@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -12,6 +13,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 
 
@@ -24,13 +27,20 @@ import jakarta.persistence.SequenceGenerator;
  * <li>int liczbaMiejsc
  * <li>List &lt;Student&gt; lista zakwaterowanych studentów
  * </ul>
+ * Ograniczenia w bazie: numer pokoju jest obowiązkowy i unikalny, a pokój ma co najmniej
+ * jedno miejsce. Są zapisane w adnotacjach, więc ma je też baza testowa, której schemat
+ * powstaje z encji.
  * 
  * @author Wojtek Zaręba
  *
  */
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(name = "pokoj_numer_pokoju_key", columnNames = "numer_pokoju"))
 public class Pokoj implements Serializable, Comparable<Pokoj> {
 	private static final long serialVersionUID = 3208928506624425725L;
+
+	/** Najdłuższy numer pokoju: tyle przyjmuje kolumna w bazie i schemat pliku danych. */
+	public static final int MAKS_DLUGOSC_NUMERU = 5;
 
 	/**
 	 * Identyfikator nadawany przez bazę z sekwencji {@code pokoj_seq}. Nowy pokój ma
@@ -44,10 +54,11 @@ public class Pokoj implements Serializable, Comparable<Pokoj> {
 	@SequenceGenerator(name = "pokoj_seq", sequenceName = "pokoj_seq", allocationSize = 1)
 	private long id;
 	
-	@Column(name = "numer_pokoju")
+	@Column(name = "numer_pokoju", nullable = false, length = MAKS_DLUGOSC_NUMERU)
 	private String numerPokoju;
 	
-	@Column(name="liczba_miejsc")
+	@Column(name = "liczba_miejsc", check = @CheckConstraint(name = "pokoj_liczba_miejsc_check",
+			constraint = "liczba_miejsc >= 1"))
 	private int liczbaMiejsc;
 	
 	@OneToMany(mappedBy="pokoj", fetch=FetchType.EAGER)

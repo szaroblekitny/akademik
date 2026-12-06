@@ -5,10 +5,12 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Pokoj;
@@ -37,14 +39,14 @@ class PokojRepositoryTest {
 	 * Haczyk jest w tym, że nie można skasować pokoi zanim nie skasuje się
 	 * studentów, czyli najpierw liczy pokoje w bazie i jeśli są, kasuje
 	 * studentów i pokoje - w tej kolejności.
-	 * Potem tworzy jeden pusty pokój testowy i zapisuje go w bazie; ID nadaje sekwencja.
-	 * 
+	 * Potem tworzy pokój testowy 100 z jednym miejscem i zapisuje go w bazie; ID nadaje sekwencja.
+	 *
 	 */
 	@BeforeEach
 	void before() {
 		logg.debug("-----+> Pokoj before początek");
 		List<Pokoj> pokoje;
-		
+
 		long ile = pokojRep.count();
 		if (ile > 0L) {
 			pokoje = pokojRep.findAll();
@@ -52,10 +54,17 @@ class PokojRepositoryTest {
 			studenciaki.deleteAll();
 			pokojRep.deleteAll();
 		}
-		
-		pokoj = new Pokoj();
+
+		pokoj = nowyPokoj("100", 1);
 		pokojRep.save(pokoj);
 		logg.debug("-----+> Pokoj before koniec");
+	}
+
+	/** Sprzątanie po sobie, żeby pokoje z tej klasy nie wchodziły w drogę innym testom. */
+	@AfterEach
+	void after() {
+		studenciaki.deleteAll();
+		pokojRep.deleteAll();
 	}
 
 
@@ -107,6 +116,30 @@ class PokojRepositoryTest {
 			// deleteAllInBatch, bo deleteAll pomija encje z id = 0 (uznaje je za niezapisane)
 			pokojRep.deleteAllInBatch();
 		}
+	}
+
+	/** Baza odrzuca pokój bez numeru, bez względu na to, którędy przyszedł zapis. */
+	@Test
+	void testPokojuBezNumeru() {
+		Pokoj bezNumeru = nowyPokoj(null, 2);
+
+		Assertions.assertThrows(DataIntegrityViolationException.class, () -> pokojRep.saveAndFlush(bezNumeru));
+	}
+
+	/** Numer pokoju jest unikalny: pokój 100 zapisał już {@link #before()}. */
+	@Test
+	void testPowtorzonegoNumeru() {
+		Pokoj drugiSto = nowyPokoj("100", 3);
+
+		Assertions.assertThrows(DataIntegrityViolationException.class, () -> pokojRep.saveAndFlush(drugiSto));
+	}
+
+	/** Pokój musi mieć co najmniej jedno miejsce. */
+	@Test
+	void testPokojuBezMiejsc() {
+		Pokoj bezMiejsc = nowyPokoj("101", 0);
+
+		Assertions.assertThrows(DataIntegrityViolationException.class, () -> pokojRep.saveAndFlush(bezMiejsc));
 	}
 
 	private static Pokoj nowyPokoj(String numer, int miejsc) {

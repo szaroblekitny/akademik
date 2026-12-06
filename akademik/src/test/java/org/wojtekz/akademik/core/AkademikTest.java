@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -131,6 +132,12 @@ class AkademikTest {
 		
 	}
 
+	/** Sprzątanie po sobie, żeby pokoje z tej klasy nie wchodziły w drogę innym testom. */
+	@AfterEach
+	void poTescie() {
+		usunDane();
+	}
+
 	// testPobierzPokoje i testPobierzStudentow przeniesione do DaneServiceTest
 	// (krok 2.1 planu naprawczego: import przeszedł z Akademik do DaneService)
 
@@ -199,35 +206,6 @@ class AkademikTest {
 			logg.trace("--+> {}", mieszka);
 		}
 	}
-	
-	/**
-	 * Błąd zgłoszony 11.11.2026: student bez płci (w bazie {@code plec = NULL}) nie trafia
-	 * ani do listy kobiet, ani mężczyzn, więc kwaterowanie go pomijało i mimo to meldowało
-	 * „Kwaterowanie udane”. Miejsc jest tu dosyć (5), więc jedynym powodem, dla którego
-	 * ktoś zostaje bez pokoju, jest brak płci, i meldunek ma to powiedzieć wprost.
-	 */
-	@Test
-	void testKwaterowaniaStudentaBezPlci() {
-		pokojRepo.saveAll(pokoje);
-		Student kowalski = new Student();
-		kowalski.setImie("Jan");
-		kowalski.setNazwisko("Kowalski");
-		kowalski.setPlec(Plec.MEZCZYZNA);
-		Student gerwazy = new Student();
-		gerwazy.setImie("Gerwazy");
-		gerwazy.setNazwisko("Kapuściński");
-		gerwazy.setPlec(null);
-		studentRepo.saveAll(List.of(kowalski, gerwazy));
-
-		WynikKwaterowania wynik = akademik.zakwateruj();
-
-		Assertions.assertFalse(wynik.udane(), "Ktoś został bez pokoju, więc to nie jest sukces");
-		Assertions.assertEquals(1, wynik.niezakwaterowani(), "Student bez płci też liczy się jako bez pokoju");
-		Assertions.assertTrue(wynik.komunikat().contains("Bez określonej płci: Gerwazy Kapuściński"),
-				"Meldunek powinien wskazać studenta bez płci, jest: " + wynik.komunikat());
-		Assertions.assertNull(studentRepo.findById(gerwazy.getId()).get().getPokoj());
-		Assertions.assertNotNull(studentRepo.findById(kowalski.getId()).get().getPokoj(), "Pozostali dostają pokoje jak zwykle");
-	}
 
 	/**
 	 * Test, czy zakwaterowani studenci nie są różnej płci.
@@ -277,8 +255,7 @@ class AkademikTest {
 
 		Assertions.assertEquals("Ignacy", mieszkancy.get(0).getImie(), "Oczekuję Ignacego w pok. 3");
 	}
-	
-	
+
 	/**
 	 * Punkt B1 audytu po Etapie 2: opróżnienie i kwaterowanie to jedna transakcja.
 	 * Gdy trzeci zapis studenta się nie uda, baza ma zostać w stanie sprzed wywołania:

@@ -43,9 +43,6 @@ public class PokojBean implements Serializable {
 	private transient StudentRepository studentRepository;
 	private transient Messagesy komunikaty;
 
-	/** Najdłuższy numer pokoju: tyle przyjmuje kolumna w bazie i schemat pliku danych. */
-	static final int MAKS_DLUGOSC_NUMERU = 5;
-
 
 	public Pokoj getWybranyPokoj() {
 		return wybranyPokoj;
@@ -235,8 +232,8 @@ public class PokojBean implements Serializable {
 			return "Podaj numer pokoju";
 		}
 		String bezSpacji = numer.strip();
-		if (bezSpacji.length() > MAKS_DLUGOSC_NUMERU) {
-			return "Numer pokoju może mieć najwyżej " + MAKS_DLUGOSC_NUMERU + " znaków";
+		if (bezSpacji.length() > Pokoj.MAKS_DLUGOSC_NUMERU) {
+			return "Numer pokoju może mieć najwyżej " + Pokoj.MAKS_DLUGOSC_NUMERU + " znaków";
 		}
 		boolean zajety = pokojRepository.findByNumerPokoju(bezSpacji).stream()
 				.anyMatch(inny -> idPokoju == null || inny.getId() != idPokoju);

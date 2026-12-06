@@ -95,10 +95,10 @@ public class StudentBean implements Serializable {
 	 */
 	public void onRowEdit(RowEditEvent<Student> event) {
 		Student student = event.getObject();
-		String blad = brakImieniaLubNazwiska(student.getImie(), student.getNazwisko());
+		String blad = bladImieniaLubNazwiska(student.getImie(), student.getNazwisko());
 		if (blad != null) {
 			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null);
-			// obiekt w liście ma już pusty wpis z formularza; przy następnym
+			// obiekt w liście ma już błędny wpis z formularza; przy następnym
 			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
 			studenci = null;
 			return;
@@ -131,7 +131,7 @@ public class StudentBean implements Serializable {
 		// nie przechodzą przez schemat. Formularz też ma required="true", ale serwer
 		// sprawdza sam, bo przeglądarce nie można ufać (błąd zgłoszony 11.11.2026).
 		// To samo dotyczy imienia i nazwiska (błąd zgłoszony tego samego dnia).
-		String blad = brakImieniaLubNazwiska(this.imie, this.nazwisko);
+		String blad = bladImieniaLubNazwiska(this.imie, this.nazwisko);
 		if (blad != null) {
 			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null);
 			return;
@@ -159,18 +159,26 @@ public class StudentBean implements Serializable {
 	/**
 	 * Sprawdza imię i nazwisko. {@code isBlank()} (Java 11) uznaje za puste także
 	 * napis z samych spacji; schemat pliku danych ({@code xs:token}) i tak by je usunął
-	 * i odrzucił pusty napis, więc taki student psułby potem eksport.
+	 * i odrzucił pusty napis, więc taki student psułby potem eksport. Długość liczy się
+	 * bez spacji na brzegach, bo takie dane trafiają do bazy; dłuższy napis odrzuciłaby
+	 * baza, a to błąd w danych, więc użytkownik dostaje komunikat, a nie stronę błędu.
 	 *
 	 * @param imie imię z formularza
 	 * @param nazwisko nazwisko z formularza
-	 * @return komunikat dla użytkownika albo {@code null}, gdy oba pola są wypełnione
+	 * @return komunikat dla użytkownika albo {@code null}, gdy oba pola są poprawne
 	 */
-	private static String brakImieniaLubNazwiska(String imie, String nazwisko) {
+	private static String bladImieniaLubNazwiska(String imie, String nazwisko) {
 		if (imie == null || imie.isBlank()) {
 			return "Podaj imię studenta";
 		}
 		if (nazwisko == null || nazwisko.isBlank()) {
 			return "Podaj nazwisko studenta";
+		}
+		if (imie.strip().length() > Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA) {
+			return "Imię może mieć najwyżej " + Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + " znaków";
+		}
+		if (nazwisko.strip().length() > Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA) {
+			return "Nazwisko może mieć najwyżej " + Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + " znaków";
 		}
 		return null;
 	}

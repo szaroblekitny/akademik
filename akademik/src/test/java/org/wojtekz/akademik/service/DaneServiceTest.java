@@ -1,5 +1,9 @@
 package org.wojtekz.akademik.service;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -11,8 +15,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.AdditionalAnswers;
+import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.core.Plikowanie;
 import org.wojtekz.akademik.entity.Plec;
@@ -45,6 +54,9 @@ class DaneServiceTest {
 
 	@Autowired
 	private StudentRepository studentRepo;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 
 	@BeforeEach
 	@AfterEach
@@ -146,41 +158,43 @@ class DaneServiceTest {
 	}
 
 	/**
-	 * Najważniejszy test kroku 2.1: {@code @Transactional}. Trzeci student ma nazwisko
-	 * z 300 znaków. Schemat pliku je przepuszcza (do 500), ale testowa baza HSQLDB nie:
-	 * Hibernate założył kolumnę {@code varchar(255)}, bo encja nie podaje długości.
-	 * Zapis trzeciego studenta się więc nie uda, a dwóch pierwszych też nie może zostać
-	 * w bazie: import ma się udać w całości albo wcale.
+	 * Import udaje się w całości albo wcale ({@code @Transactional} na {@link DaneService}).
+	 * Plik jest poprawny, więc awarię zapisu studentów udaje atrapa repozytorium: przekazuje
+	 * wywołania do prawdziwego repozytorium, ale {@code saveAll} rzuca wyjątek. Kasowanie
+	 * starych danych i zapis pokoi są już wtedy zrobione w tej samej transakcji, więc też
+	 * muszą zostać wycofane: stary pokój i stary student mają przetrwać.
 	 * <p>
-	 * Od kroku 2.3 import najpierw kasuje stare dane. Kasowanie jest w tej samej
-	 * transakcji, więc też musi zostać wycofane: stary student ma przetrwać.
-	 * <p>
-	 * W logu testów pojawia się przy tym <b>oczekiwany</b> wpis Hibernate'a:
-	 * {@code WARN SqlExceptionHelper - SQL Error: 3401, SQLState: 22001}.
-	 * {@code 22001} to standardowy SQLState „string data, right truncation” (napis za długi
-	 * dla kolumny), a {@code 3401} to ten sam błąd w numeracji HSQLDB. PostgreSQL zgłosiłby
-	 * ten sam SQLState: https://www.postgresql.org/docs/current/errcodes-appendix.html
+	 * Atrapy nie da się podać beanowi Springa (zależności przychodzą przez konstruktor),
+	 * więc test tworzy własny {@link DaneService} i opakowuje go w proxy, które obsługuje
+	 * {@code @Transactional} tak samo jak bean ({@link #wTransakcji(DaneService)}). Bez tej
+	 * adnotacji kasowanie zatwierdziłoby się od razu i test by nie przeszedł.
 	 */
 	@Test
 	void testImportWycofanyPrzyBledzie() {
 		zapiszStareDane();
 		String xml = """
 				<akademik xmlns="urn:wojtekz:akademik:dane:1">
+				  <pokoje>
+				    <pokoj numer="201" miejsca="2"/>
+				  </pokoje>
 				  <studenci>
 				    <student plec="MEZCZYZNA"><imie>Jan</imie><nazwisko>Kowalski</nazwisko></student>
 				    <student plec="KOBIETA"><imie>Janina</imie><nazwisko>Kowalska</nazwisko></student>
-				    <student plec="MEZCZYZNA"><imie>Ignacy</imie><nazwisko>%s</nazwisko></student>
 				  </studenci>
 				</akademik>
-				""".formatted("P".repeat(300));
+				""";
+		StudentRepository awaryjne = mock(StudentRepository.class, AdditionalAnswers.delegatesTo(studentRepo));
+		doThrow(new IllegalStateException("awaria bazy")).when(awaryjne).saveAll(any());
+		DaneService zAwaria = wTransakcji(new DaneService(plikowanie, pokojRepo, awaryjne));
 
 		InputStream plik = strumien(xml);
-		Assertions.assertThrows(RuntimeException.class, () -> daneService.importuj(plik));
+		Assertions.assertThrows(IllegalStateException.class, () -> zAwaria.importuj(plik));
 
 		Assertions.assertEquals(1, studentRepo.count(), "Import powinien zostać wycofany w całości");
 		Assertions.assertEquals("Ewa", studentRepo.findByName("Nowak").get(0).getImie(),
 				"Kasowanie starych danych też powinno zostać wycofane");
-		Assertions.assertEquals(1, pokojRepo.count());
+		Assertions.assertEquals(List.of("100"), pokojRepo.findAll().stream().map(Pokoj::getNumerPokoju).toList(),
+				"Zapis pokoi z pliku też powinien zostać wycofany");
 	}
 
 	/**
@@ -223,18 +237,6 @@ class DaneServiceTest {
 		Assertions.assertTrue(dane.studenci().isEmpty());
 	}
 
-	/** Eksport studenta bez płci: ten sam wyjątek co w raporcie, z nazwiskiem studenta. */
-	@Test
-	void testEksportuStudentaBezPlci() {
-		zapiszStudentaBezPlci();
-
-		NiekompletneDaneException blad = Assertions.assertThrows(NiekompletneDaneException.class,
-				() -> daneService.eksportuj(new ByteArrayOutputStream()));
-
-		Assertions.assertTrue(blad.getMessage().contains("Gerwazy Kapuściński"),
-				"Komunikat powinien wskazać studenta, jest: " + blad.getMessage());
-	}
-
 	/**
 	 * Krok 2.6: pełne koło na prawdziwym przykładzie (4 pokoje, 7 studentów).
 	 * Import, eksport i odczyt eksportu mają dać dokładnie te same dane co plik,
@@ -270,13 +272,15 @@ class DaneServiceTest {
 		return dane.studenci().stream().map(student -> student.getImie() + " " + student.getNazwisko() + " " + student.getPlec()).toList();
 	}
 
-	/** Student bez płci, jak Gerwazy z błędu zgłoszonego 11.11.2026. */
-	private Student zapiszStudentaBezPlci() {
-		Student gerwazy = new Student();
-		gerwazy.setImie("Gerwazy");
-		gerwazy.setNazwisko("Kapuściński");
-		gerwazy.setPlec(null);
-		return studentRepo.save(gerwazy);
+	/**
+	 * Opakowuje usługę w proxy z {@link TransactionInterceptor}, który czyta adnotacje
+	 * {@code @Transactional} z klasy usługi, tak jak Spring robi to dla beana.
+	 */
+	private DaneService wTransakcji(DaneService usluga) {
+		ProxyFactory fabryka = new ProxyFactory(usluga);
+		fabryka.setProxyTargetClass(true);
+		fabryka.addAdvice(new TransactionInterceptor(transactionManager, new AnnotationTransactionAttributeSource()));
+		return (DaneService) fabryka.getProxy();
 	}
 
 	/** Stary pokój 100 i mieszkająca w nim Ewa Nowak. */

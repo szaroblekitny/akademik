@@ -21,7 +21,6 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.core.Akademik;
 import org.wojtekz.akademik.entity.Plec;
-import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.raport.PokojRaportu;
 import org.wojtekz.akademik.raport.RaportKwaterunku;
 import org.wojtekz.akademik.raport.StudentRaportu;
@@ -218,31 +217,7 @@ class RaportServiceTest {
 		Assertions.assertFalse(html.contains("<b>Zły"), html);
 	}
 
-	/**
-	 * Student bez płci: raport nie spełniłby schematu (płeć jest wymagana), więc usługa
-	 * zgłasza wyjątek z komunikatem dla użytkownika, a nie {@code NullPointerException}.
-	 */
-	@Test
-	void testRaportuZeStudentemBezPlci() {
-		zapiszStudentaBezPlci();
-
-		NiekompletneDaneException blad = Assertions.assertThrows(NiekompletneDaneException.class,
-				() -> raportService.zapiszRaport(new ByteArrayOutputStream()));
-
-		Assertions.assertTrue(blad.getMessage().contains("Gerwazy Kapuściński"),
-				"Komunikat powinien wskazać studenta, jest: " + blad.getMessage());
-	}
-
 	// ----- pomocnicze -----
-
-	/** Student bez płci, jak Gerwazy z błędu zgłoszonego 11.11.2026. */
-	private Student zapiszStudentaBezPlci() {
-		Student gerwazy = new Student();
-		gerwazy.setImie("Gerwazy");
-		gerwazy.setNazwisko("Kapuściński");
-		gerwazy.setPlec(null);
-		return studentRepo.save(gerwazy);
-	}
 
 	private void importujPrzyklad() throws IOException {
 		try (InputStream plik = getClass().getResourceAsStream("/dane/przyklad.xml")) {

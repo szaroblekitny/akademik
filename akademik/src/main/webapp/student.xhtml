@@ -42,14 +42,14 @@
 	        		<p:column id="colimie" headerText="Imie">
 	            		<p:cellEditor>
 	                		<f:facet name="output"><h:outputText value="#{student.imie}" /></f:facet>
-	                		<f:facet name="input"><p:inputText value="#{student.imie}" class="szerokosc100procent" required="true" requiredMessage="Podaj imię studenta" /></f:facet>
+	                		<f:facet name="input"><p:inputText value="#{student.imie}" class="szerokosc100procent" maxlength="500" required="true" requiredMessage="Podaj imię studenta" /></f:facet>
 	            		</p:cellEditor>
 	        		</p:column>
 
 	        		<p:column id="colnazwisko" headerText="Nazwisko">
 	            		<p:cellEditor>
 	                		<f:facet name="output"><h:outputText value="#{student.nazwisko}" /></f:facet>
-							<f:facet name="input"><p:inputText value="#{student.nazwisko}" class="szerokosc100procent" required="true" requiredMessage="Podaj nazwisko studenta"/></f:facet>
+							<f:facet name="input"><p:inputText value="#{student.nazwisko}" class="szerokosc100procent" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta"/></f:facet>
 	            		</p:cellEditor>
 	        		</p:column>
 
@@ -85,11 +85,11 @@
         			<h:panelGrid columns="3">
         				<div>
 	        				<p:outputLabel for="studsurname" value="Imię" />
-	            			<p:inputText id="studsurname" value="#{studentBean.imie}" required="true" requiredMessage="Podaj imię studenta" />
+	            			<p:inputText id="studsurname" value="#{studentBean.imie}" maxlength="500" required="true" requiredMessage="Podaj imię studenta" />
             			</div>
             			<div>
 	        				<p:outputLabel for="studentname" value="Nazwisko" />
-	            			<p:inputText id="studentname" value="#{studentBean.nazwisko}" required="true" requiredMessage="Podaj nazwisko studenta"/>
+	            			<p:inputText id="studentname" value="#{studentBean.nazwisko}" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta"/>
             			</div>
             			<div>
             				<p:outputLabel for="studentplec" value="Płeć" />

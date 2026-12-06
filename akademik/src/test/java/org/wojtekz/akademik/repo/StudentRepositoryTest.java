@@ -4,10 +4,12 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Plec;
@@ -40,6 +42,13 @@ class StudentRepositoryTest {
 		student.setImie(KASIA);
 		student.setNazwisko(KOWALSKA);
 		student.setPlec(Plec.KOBIETA);
+	}
+
+	/** Sprzątanie po sobie, żeby pokój 101 z {@link #testFindByPokoj()} nie wchodził w drogę innym testom. */
+	@AfterEach
+	void after() {
+		studentRep.deleteAll();
+		pokojRep.deleteAll();
 	}
 
 	/**
@@ -126,6 +135,56 @@ class StudentRepositoryTest {
 			// deleteAllInBatch, bo deleteAll pomija encje z id = 0 (uznaje je za niezapisane)
 			studentRep.deleteAllInBatch();
 		}
+	}
+
+	/** Baza odrzuca studenta bez imienia, bez względu na to, którędy przyszedł zapis. */
+	@Test
+	void testStudentaBezImienia() {
+		Student bezImienia = nowyStudent(null, "Nowak", Plec.KOBIETA);
+
+		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(bezImienia));
+	}
+
+	@Test
+	void testStudentaBezNazwiska() {
+		Student bezNazwiska = nowyStudent("Anna", null, Plec.KOBIETA);
+
+		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(bezNazwiska));
+	}
+
+	/** Student bez płci nie trafiłby ani do kobiet, ani do mężczyzn, więc baza go nie przyjmuje. */
+	@Test
+	void testStudentaBezPlci() {
+		Student bezPlci = nowyStudent("Gerwazy", "Kapuściński", null);
+
+		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(bezPlci));
+	}
+
+	/** Imię i nazwisko o największej dozwolonej długości mieszczą się w bazie w całości. */
+	@Test
+	void testNajdluzszegoImieniaINazwiska() {
+		String najdluzsze = "a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA);
+		Student dlugi = nowyStudent(najdluzsze, najdluzsze, Plec.MEZCZYZNA);
+
+		long id = studentRep.saveAndFlush(dlugi).getId();
+
+		Student zBazy = studentRep.findById(id).orElseThrow();
+		Assertions.assertEquals(najdluzsze, zBazy.getImie());
+		Assertions.assertEquals(najdluzsze, zBazy.getNazwisko());
+	}
+
+	@Test
+	void testZaDlugiegoImienia() {
+		Student dlugi = nowyStudent("a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + 1), "Nowak", Plec.KOBIETA);
+
+		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(dlugi));
+	}
+
+	@Test
+	void testZaDlugiegoNazwiska() {
+		Student dlugi = nowyStudent("Anna", "a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + 1), Plec.KOBIETA);
+
+		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(dlugi));
 	}
 
 	private static Student nowyStudent(String imie, String nazwisko, Plec plec) {

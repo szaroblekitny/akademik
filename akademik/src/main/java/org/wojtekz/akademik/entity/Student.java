@@ -2,6 +2,7 @@ package org.wojtekz.akademik.entity;
 
 import java.io.Serializable;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -29,6 +30,9 @@ import jakarta.persistence.SequenceGenerator;
 @Entity
 public class Student implements Serializable, Comparable<Student> {
 	private static final long serialVersionUID = 6073222260778454843L;
+
+	/** Najdłuższe imię i nazwisko: tyle przyjmuje kolumna w bazie i schemat pliku danych. */
+	public static final int MAKS_DLUGOSC_IMIENIA_NAZWISKA = 500;
 	
 	/**
 	 * Identyfikator nadawany przez bazę z sekwencji {@code student_seq}. Nowy student ma
@@ -43,13 +47,15 @@ public class Student implements Serializable, Comparable<Student> {
 	private long id;
 	
 	/**
-	 * Imię studenta.
+	 * Imię studenta, obowiązkowe.
 	 */
+	@Column(nullable = false, length = MAKS_DLUGOSC_IMIENIA_NAZWISKA)
 	private String imie;
 	
 	/**
-	 * Nazwisko studenta.
+	 * Nazwisko studenta, obowiązkowe.
 	 */
+	@Column(nullable = false, length = MAKS_DLUGOSC_IMIENIA_NAZWISKA)
 	private String nazwisko;
 
 	/**
@@ -57,6 +63,7 @@ public class Student implements Serializable, Comparable<Student> {
 	 * i różnopłciowi studenci nie mieszkają razem.
 	 */
 	@Convert( converter = KonwerterPlci.class )
+	@Column(nullable = false)
 	private Plec plec;
 	
 	/**
