@@ -22,33 +22,33 @@
 			<p:growl id="glownemsgsbledy" showDetail="true" severity="error,fatal" sticky="true" />
 
  			<!-- obsługa przycisków -->
-			<h:form class="gornymargines">
+			<h:form id="glowny" class="gornymargines">
 				<span class="otoczkaBut">
-					<p:button outcome="student" value="Studenci" icon="pi pi-users" />
+					<p:button id="studenci" outcome="student" value="Studenci" icon="pi pi-users" />
 				</span>
 				<span class="otoczkaBut">
-					<p:button outcome="pokoj" value="Pokoje" icon="pi pi-sign-in" />
+					<p:button id="pokoje" outcome="pokoj" value="Pokoje" icon="pi pi-sign-in" />
 				</span>
 
 				<span class="otoczkaBut">
-					<p:button outcome="import" value="Import" icon="pi pi-download" />
+					<p:button id="import" outcome="import" value="Import" icon="pi pi-download" />
 				</span>
 				<span class="otoczkaBut">
-					<p:button outcome="eksport" value="Eksport" icon="pi pi-upload" />
+					<p:button id="eksport" outcome="eksport" value="Eksport" icon="pi pi-upload" />
 				</span>
 				<span class="otoczkaBut">
-					<p:button outcome="kwateruj" value="Kwaterowanie" icon="pi pi-key" />
+					<p:button id="kwaterowanie" outcome="kwateruj" value="Kwaterowanie" icon="pi pi-key" />
 				</span>
 				<!-- raport kwaterunku do pobrania (krok 2.4); w odróżnieniu od przycisków -->
 				<!-- nawigacji to commandButton, który wysyła formularz; ajax="false", bo to plik -->
 				<span class="otoczkaBut">
-					<p:commandButton value="Raport XML" icon="pi pi-file" ajax="false">
+					<p:commandButton id="raportXml" value="Raport XML" icon="pi pi-file" ajax="false">
 						<p:fileDownload value="#{raportBean.raportXml}" />
 					</p:commandButton>
 				</span>
 				<!-- raport HTML (krok 2.5): ten sam raport przekształcony arkuszem XSLT -->
 				<span class="otoczkaBut">
-					<p:commandButton value="Raport HTML" icon="pi pi-table" ajax="false">
+					<p:commandButton id="raportHtml" value="Raport HTML" icon="pi pi-table" ajax="false">
 						<p:fileDownload value="#{raportBean.raportHtml}" />
 					</p:commandButton>
 				</span>
@@ -56,7 +56,7 @@
 			
 			<!-- tabela kwaterunków -->
 			<div class="wolnewokolo">
-				<p:dataTable var="student" value="#{zakwaterujBean.studenci}">
+				<p:dataTable id="kwaterunek" var="student" value="#{zakwaterujBean.studenci}">
 		    		<p:column headerText="Pokoj">
 		        		<h:outputText value="#{student.pokoj.numerPokoju}" />
 		    		</p:column>

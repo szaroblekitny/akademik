@@ -38,9 +38,9 @@
 			<p:growl id="eksportmsgs" showDetail="true" severity="info,warn" />
 			<p:growl id="eksportmsgsbledy" showDetail="true" severity="error,fatal" sticky="true" />
 
-			<h:form>
+			<h:form id="eksportForm">
 				<div class="otoczkaBut">
-	    			<p:commandButton value="Eksport" ajax="false" onclick="PrimeFaces.monitorDownload(start, stop);" icon="pi pi-upload">
+	    			<p:commandButton id="eksport" value="Eksport" ajax="false" onclick="PrimeFaces.monitorDownload(start, stop);" icon="pi pi-upload">
 	        			<p:fileDownload value="#{eksportBean.content}" />
 	    			</p:commandButton>
     			</div>

@@ -76,9 +76,9 @@
 	        	<p:confirmDialog widgetVar="deletePokojDialog" showEffect="fade" width="300" message="Usunąć wybrany pokój ze spisu?" severity="info">
 					<!-- update: komunikat i tabela po kasowaniu; wcześniej robił to bean przez -->
 					<!-- PrimeFaces.current(), czego nie dało się przetestować (punkt B2 audytu) -->
-					<p:commandButton value="Tak" icon="pi pi-check" actionListener="#{pokojBean.deletePokoj}" process="@this"
+					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{pokojBean.deletePokoj}" process="@this"
 						update=":form:msgs :form:pokojTab" oncomplete="PF('deletePokojDialog').hide()"/>
-					<p:commandButton value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deletePokojDialog').hide()"/>
+					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deletePokojDialog').hide()"/>
 				</p:confirmDialog>
 
 				<!-- fokus - tworzenie nowego pokoju w panelu -->
@@ -106,7 +106,7 @@
 
 					<!-- update całej tabeli zamiast addRow(): przy błędzie wykrytym w beanie -->
 					<!-- (np. powtórzony numer) addRow() dorysowałby wiersz, którego nie ma -->
-					<p:commandButton value="Zapisz" styleClass="ui-priority-primary" process="@parent"
+					<p:commandButton id="zapisz" value="Zapisz" styleClass="ui-priority-primary" process="@parent"
                             update=":form:msgs :form:pokojTab" action="#{pokojBean.onAddNew()}"/>
 				</p:panel>
 				<!-- koniec nowego pokoju -->

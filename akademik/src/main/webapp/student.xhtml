@@ -84,17 +84,17 @@
 
         			<h:panelGrid columns="3">
         				<div>
-	        				<p:outputLabel for="studsurname" value="Imię" />
-	            			<p:inputText id="studsurname" value="#{studentBean.imie}" maxlength="500" required="true" requiredMessage="Podaj imię studenta" />
+	        				<p:outputLabel for="imie" value="Imię" />
+	            			<p:inputText id="imie" value="#{studentBean.imie}" maxlength="500" required="true" requiredMessage="Podaj imię studenta" />
             			</div>
             			<div>
-	        				<p:outputLabel for="studentname" value="Nazwisko" />
-	            			<p:inputText id="studentname" value="#{studentBean.nazwisko}" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta"/>
+	        				<p:outputLabel for="nazwisko" value="Nazwisko" />
+	            			<p:inputText id="nazwisko" value="#{studentBean.nazwisko}" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta"/>
             			</div>
             			<div>
-            				<p:outputLabel for="studentplec" value="Płeć" />
+            				<p:outputLabel for="plec" value="Płeć" />
             				<!-- required: bez płci student nie trafi do bazy (błąd z 11.11.2026) -->
-            				<p:selectOneRadio id="studentplec" value="#{studentBean.plec}" unselectable="false" disabled="false"
+            				<p:selectOneRadio id="plec" value="#{studentBean.plec}" unselectable="false" disabled="false"
             						required="true" requiredMessage="Wybierz płeć studenta">
 		            			<f:selectItem itemLabel="Kobieta" itemValue="KOBIETA" />
 		            			<f:selectItem itemLabel="Mężczyzna" itemValue="MEZCZYZNA" />
@@ -104,7 +104,7 @@
         			<!-- p:outputLabel sam dopisuje gwiazdkę przy polu z required="true" -->
         			<p class="przypis">Pola oznaczone gwiazdką (*) są wymagane.</p>
 
-        			<p:commandButton value="Zapisz" styleClass="ui-priority-primary" process="@parent" update=":form:msgs"
+        			<p:commandButton id="zapisz" value="Zapisz" styleClass="ui-priority-primary" process="@parent" update=":form:msgs"
                             action="#{studentBean.onAddNew()}"
                             oncomplete="if (!args.validationFailed) PF('studenci').addRow();"/>
     			</p:panel>

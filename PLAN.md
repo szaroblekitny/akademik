@@ -405,7 +405,7 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 3.2 | Nowy algorytm kwaterowania |  | zrobione: algorytm (TDD: czerwona 6 porażek na 105, zielona 105/105); `WynikKwaterowania` (C1; czerwona 3 porażki na 107, zielona 107/107); C2 (2 testy mniej, 105/105; sprawdzone w Tomcacie) | 7dc83ae (algorytm), 3ea2894 (C1), cc5e8e9 (C2) |
 | 3.3a | ID z sekwencji | #3 | zrobione (TDD: czerwona 2 błędy na 107, zielona 106/106; sprawdzone w Tomcacie) | 302ce4d |
 | 3.3b | Ograniczenia w bazie |  | zrobione (TDD: czerwona 6 porażek i 3 błędy na 112, zielona 112/112; sprawdzone w Tomcacie) | d35b625 |
-| E2E | Testy w przeglądarce: Playwright, osobny Tomcat (Cargo) i baza `akademik_e2e` |  | w toku: E2E-1 zrobione (infrastruktura i `StronaGlownaIT`; 110/110 i 1/1 IT) | |
+| E2E | Testy w przeglądarce: Playwright, osobny Tomcat (Cargo) i baza `akademik_e2e` |  | w toku: E2E-1 zrobione (infrastruktura i `StronaGlownaIT`; 110/110 i 1/1 IT); E2E-2 zrobione (stałe `id`, TDD: czerwona 23 porażki na 37 IT, zielona 37/37; sprawdzone w Tomcacie) | 0db14fb (E2E-1) |
 | 3.3c | Kody płci K i M |  | do zrobienia | |
 | 3.3d | LAZY zamiast EAGER (do rozważenia) |  | do zrobienia | |
 | 3.4 | Walidacja danych |  | do zrobienia | |

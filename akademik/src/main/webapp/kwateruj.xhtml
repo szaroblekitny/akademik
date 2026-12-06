@@ -16,16 +16,16 @@
 		</ui:define>
 
 		<ui:define name = "content">
-			<h:form>
+			<h:form id="kwaterowanie">
 				<p:growl id="kwamsgs" showDetail="true" />
 				<div class="wolnewokolo">
-					<p:commandButton id="kwabut" action="#{zakwaterujBean.zakwateruj()}"
+					<p:commandButton id="zakwateruj" action="#{zakwaterujBean.zakwateruj()}"
 						value="Kwaterowanie" icon="pi pi-key" ajax="false"
 						class="prawymargines" />
 				</div>
 
 				<div class="wolnewokolo">
-					<p:commandButton id="rozkwabut" action="#{zakwaterujBean.oproznij()}"
+					<p:commandButton id="oproznij" action="#{zakwaterujBean.oproznij()}"
 						value="Opróżnienie akademika" icon="pi pi-key" ajax="false"
 						class="prawymargines" />
 				</div>

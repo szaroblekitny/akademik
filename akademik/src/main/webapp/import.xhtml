@@ -48,12 +48,12 @@
 
 			<h:form id="importForm" enctype="multipart/form-data">
 				<div class="otoczkaBut">
-    				<p:fileUpload value="#{importBean.file}" mode="simple" skinSimple="true"/>
+    				<p:fileUpload id="plik" value="#{importBean.file}" mode="simple" skinSimple="true"/>
     			</div>
     			<div class="otoczkaBut">
     				<!-- type="button": ten przycisk niczego nie wysyła, tylko sprawdza wybór pliku -->
     				<!-- i otwiera okienko potwierdzenia -->
-    				<p:commandButton value="Importuj" type="button" icon="pi pi-download"
+    				<p:commandButton id="importuj" value="Importuj" type="button" icon="pi pi-download"
     					onclick="potwierdzImport()" />
     			</div>
 
@@ -67,9 +67,9 @@
     						a kwaterunek przepadnie.
     					</h:panelGroup>
     				</f:facet>
-    				<p:commandButton value="Tak, importuj" icon="pi pi-check" ajax="false"
+    				<p:commandButton id="importTak" value="Tak, importuj" icon="pi pi-check" ajax="false"
     					action="#{importBean.upload}" />
-    				<p:commandButton value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times"
+    				<p:commandButton id="importNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times"
     					onclick="PF('potwierdzImport').hide()" />
     			</p:confirmDialog>
 			</h:form>
