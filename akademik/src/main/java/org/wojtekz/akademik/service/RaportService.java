@@ -145,9 +145,6 @@ public class RaportService {
 	 * @return zapisany raport (np. żeby pokazać podsumowanie na ekranie)
 	 */
 	public RaportKwaterunku zapiszRaport(OutputStream out) {
-		// schemat raportu wymaga płci; bez tego sprawdzenia student bez płci dawał
-		// NullPointerException i stronę błędu (błąd zgłoszony 11.11.2026)
-		NiekompletneDaneException.sprawdzPlec(studentRepo.findByPlecIsNull());
 		// wywołanie z wnętrza klasy omija proxy, ale tu to nie szkodzi:
 		// zapiszRaport sama jest już w transakcji tylko do odczytu
 		RaportKwaterunku raport = utworzRaport();

@@ -68,18 +68,18 @@ public class Akademik {
 		this.pokojRepo = pokojRepo;
 	}
 
-	/** Meldunek, gdy wszyscy z określoną płcią dostali pokój. */
+	/** Meldunek, gdy wszyscy dostali pokój. */
 	static final String UDANE = "Kwaterowanie udane";
 
 	/**
 	 * Kwaterowanie studentów w pokojach według algorytmu opisanego w komentarzu klasy.
 	 * Praktycznie wykonywany jest zapis pokoju w rekordzie studenta; rekord pokoju
-	 * nie jest zmieniany. Przydział dostają wszyscy studenci z określoną płcią, więc wcześniejszy
+	 * nie jest zmieniany. Przydział dostają wszyscy studenci, więc wcześniejszy
 	 * przydział się nie liczy; ci, dla których zabrakło miejsca, zachowują jednak stary pokój,
 	 * dlatego aplikacja woła {@link #zakwaterujOdNowa()}, które najpierw opróżnia akademik.
 	 *
 	 * @return wynik z liczbą studentów bez pokoju i meldunkiem: {@value #UDANE} albo ile osób
-	 *         zostało bez miejsca, oraz lista studentów bez określonej płci, jeśli tacy są
+	 *         zostało bez miejsca
 	 */
 	public WynikKwaterowania zakwateruj() {
 		logg.info("------------------>>> KWATERUNEK <<<-------------------");
@@ -125,22 +125,7 @@ public class Akademik {
 					+ " (kobiet: " + bezMiejscaKobiet + ", mężczyzn: " + bezMiejscaMezczyzn + ")";
 			logg.warn("------->>> {} <<<-------", meldunek);
 		}
-
-		// Student bez płci nie trafia na żadną z dwóch list, więc kwaterowanie go pomija.
-		// Bez tego sprawdzenia meldunek mógł brzmieć „Kwaterowanie udane”, choć ktoś
-		// został bez pokoju (błąd zgłoszony 11.11.2026).
-		List<Student> bezPlci = studentRepo.findByPlecIsNull();
-		if (!bezPlci.isEmpty()) {
-			String kto = String.join(", ", bezPlci.stream()
-					.map(student -> student.getImie() + " " + student.getNazwisko())
-					.toList());
-			// w logu same ID: imiona i nazwiska to dane osobowe (punkt B3 audytu po Etapie 2)
-			logg.warn("----->>> studenci bez określonej płci, bez pokoju, ID: {}",
-					bezPlci.stream().map(Student::getId).toList());
-			String brak = "Bez określonej płci: " + kto;
-			meldunek = UDANE.equals(meldunek) ? brak : meldunek + ". " + brak;
-		}
-		int niezakwaterowani = bezMiejscaKobiet + bezMiejscaMezczyzn + bezPlci.size();
+		int niezakwaterowani = bezMiejscaKobiet + bezMiejscaMezczyzn;
 		return new WynikKwaterowania(niezakwaterowani == 0, niezakwaterowani, meldunek);
 	}
 

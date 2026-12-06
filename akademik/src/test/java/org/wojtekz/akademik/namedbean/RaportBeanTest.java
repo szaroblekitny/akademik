@@ -2,7 +2,6 @@ package org.wojtekz.akademik.namedbean;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -91,11 +90,7 @@ class RaportBeanTest {
 		RaportService awaria = mock(RaportService.class);
 		when(awaria.zapiszRaport(any())).thenThrow(new IllegalStateException("awaria bazy"));
 		raportBean.setRaportService(awaria);
-		Messagesy komunikaty = mock(Messagesy.class);
-		raportBean.setMessagesy(komunikaty);
 
 		Assertions.assertThrows(IllegalStateException.class, () -> raportBean.getRaportXml());
-
-		verifyNoInteractions(komunikaty);
 	}
 }

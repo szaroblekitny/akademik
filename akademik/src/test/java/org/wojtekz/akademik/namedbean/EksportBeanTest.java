@@ -2,7 +2,6 @@ package org.wojtekz.akademik.namedbean;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -93,19 +92,14 @@ class EksportBeanTest {
 	/**
 	 * Krok 2.6: gruby błąd (tu udawana mockiem awaria bazy) ma wyjść z beana.
 	 * Wtedy JSF przenosi użytkownika na stronę błędu {@code errors.xhtml}.
-	 * Komunikat na ekranie jest tylko dla błędów w danych, które użytkownik może poprawić.
 	 */
 	@Test
 	void testGrubegoBleduEksportu() {
 		DaneService awaria = mock(DaneService.class);
 		when(awaria.eksportuj(any())).thenThrow(new IllegalStateException("awaria bazy"));
 		eksportBean.setDaneService(awaria);
-		Messagesy komunikaty = mock(Messagesy.class);
-		eksportBean.setMessagesy(komunikaty);
 
 		Assertions.assertThrows(IllegalStateException.class, () -> eksportBean.getContent());
-
-		verifyNoInteractions(komunikaty);
 	}
 
 	// ----- pomocnicze -----

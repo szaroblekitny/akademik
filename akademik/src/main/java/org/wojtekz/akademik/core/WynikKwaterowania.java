@@ -6,8 +6,7 @@ package org.wojtekz.akademik.core;
  * i {@link #niezakwaterowani()}; {@link #komunikat()} służy tylko do wyświetlenia.
  *
  * @param udane {@code true}, gdy każdy student dostał pokój
- * @param niezakwaterowani liczba studentów bez pokoju: tych, dla których zabrakło miejsca,
- *        i tych bez określonej płci
+ * @param niezakwaterowani liczba studentów, dla których zabrakło miejsca
  * @param komunikat meldunek dla użytkownika
  */
 public record WynikKwaterowania(boolean udane, int niezakwaterowani, String komunikat) {
