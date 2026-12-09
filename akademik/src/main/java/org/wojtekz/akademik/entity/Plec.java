@@ -2,15 +2,18 @@ package org.wojtekz.akademik.entity;
 
 /**
  * Wbrew wszelkim odchyłom płcie są tylko dwie: kobieta i mężczyzna.
- * Enumeracja jest pokrętna, bo w bazie trzymamy napisy "Kobieta" lub "Mezczyzna".
- * 
+ * <p>
+ * W bazie płeć zapisuje się jednoliterowym kodem: {@code K} albo {@code M}
+ * (zamianę robi {@link KonwerterPlci}). Pliki XML i raporty używają nazw stałych
+ * ({@code KOBIETA}, {@code MEZCZYZNA}), a nie kodów.
+ *
  * @author Wojtek Zaręba
  *
  */
 public enum Plec {
-	KOBIETA("Kobieta"),
-	MEZCZYZNA("Mezczyzna");
-	
+	KOBIETA("K"),
+	MEZCZYZNA("M");
+
 	private final String code;
 
 	Plec(String code) {
@@ -18,23 +21,24 @@ public enum Plec {
 	}
 
 	/**
-	 * Zamienia napis z bazy na wartość enumeracji.
+	 * Zamienia kod z bazy na wartość enumeracji.
 	 *
-	 * @param code napis z bazy: "Kobieta" albo "Mezczyzna"
-	 * @return płeć odpowiadająca napisowi
+	 * @param code kod z bazy: "K" albo "M"
+	 * @return płeć odpowiadająca kodowi
 	 * @throws IllegalArgumentException gdy napis nie jest żadnym ze znanych kodów
 	 */
 	public static Plec fromCode(String code) {
-		if ( "Mezczyzna".equals(code) ) {
-			return MEZCZYZNA;
+		for (Plec plec : values()) {
+			if (plec.code.equals(code)) {
+				return plec;
+			}
 		}
-		if ( "Kobieta".equals(code) ) {
-			return KOBIETA;
-		}
-		// zły argument, a nie nieobsługiwana operacja (punkt C5 audytu po Etapie 2)
 		throw new IllegalArgumentException("Nieznana płeć: " + code);
 	}
 
+	/**
+	 * @return jednoliterowy kod płci zapisywany w bazie
+	 */
 	public String getCode() {
 		return code;
 	}

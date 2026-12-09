@@ -59,11 +59,14 @@ public class Student implements Serializable, Comparable<Student> {
 	private String nazwisko;
 
 	/**
-	 * Płeć studenta. Jestem skrajnym konserwatystą: sa dwie płcie
+	 * Płeć studenta. Jestem skrajnym konserwatystą: są dwie płcie
 	 * i różnopłciowi studenci nie mieszkają razem.
+	 * <p>
+	 * W bazie jednoliterowy kod ({@code K} albo {@code M}). Ograniczenie do tych dwóch
+	 * kodów Hibernate dodaje sam na podstawie {@link KonwerterPlci}, więc nie ma go tutaj.
 	 */
 	@Convert( converter = KonwerterPlci.class )
-	@Column(nullable = false)
+	@Column(nullable = false, columnDefinition = "char(1)")
 	private Plec plec;
 	
 	/**

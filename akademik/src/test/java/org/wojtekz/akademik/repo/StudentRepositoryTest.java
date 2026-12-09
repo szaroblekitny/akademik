@@ -2,6 +2,8 @@ package org.wojtekz.akademik.repo;
 
 import java.util.List;
 
+import javax.sql.DataSource;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.AfterEach;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Plec;
@@ -22,6 +25,7 @@ class StudentRepositoryTest {
 	private Student student;
 	private StudentRepository studentRep;
 	private PokojRepository pokojRep;
+	private JdbcTemplate jdbc;
 	private final static String KOWALSKA = "Kowalska";
 	private final static String KASIA = "Kasia";
 	
@@ -33,6 +37,12 @@ class StudentRepositoryTest {
 	@Autowired
 	public void setPokojRep(PokojRepository pokojRep) {
 		this.pokojRep = pokojRep;
+	}
+
+	/** Zwykłe zapytania SQL do tej samej bazy: pokazują, co naprawdę jest w kolumnach. */
+	@Autowired
+	public void setDataSource(DataSource dataSource) {
+		this.jdbc = new JdbcTemplate(dataSource);
 	}
 
 	@BeforeEach
@@ -185,6 +195,29 @@ class StudentRepositoryTest {
 		Student dlugi = nowyStudent("Anna", "a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + 1), Plec.KOBIETA);
 
 		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(dlugi));
+	}
+
+	/** W kolumnie płci zapisuje się jednoliterowy kod, a nie nazwa. */
+	@Test
+	void testKoduPlciWBazie() {
+		long id = studentRep.saveAndFlush(nowyStudent("Anna", "Nowak", Plec.KOBIETA)).getId();
+
+		Assertions.assertEquals("K", jdbc.queryForObject("SELECT plec FROM student WHERE id = ?", String.class, id));
+	}
+
+	/**
+	 * Baza przyjmuje tylko kody K i M, także przy zapisie z pominięciem aplikacji.
+	 * Wiersz wstawiony mimo to test usuwa sam: sprzątanie przez repozytorium wczytuje
+	 * encje, a nieznanego kodu nie da się zamienić na płeć.
+	 */
+	@Test
+	void testNieznanegoKoduPlci() {
+		try {
+			Assertions.assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+					"INSERT INTO student (id, imie, nazwisko, plec) VALUES (-1, 'Anna', 'Nowak', 'X')"));
+		} finally {
+			jdbc.update("DELETE FROM student WHERE id = -1");
+		}
 	}
 
 	private static Student nowyStudent(String imie, String nazwisko, Plec plec) {
