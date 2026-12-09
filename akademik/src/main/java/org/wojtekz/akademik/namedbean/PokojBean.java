@@ -256,6 +256,7 @@ public class PokojBean implements Serializable {
 	 */
 	public void wczytaj() {
 		logg.debug("-----> wczytanie pokoi z bazy");
-		pokoje = pokojRepository.findAll();
+		// razem z mieszkańcami: strona sprawdza, czy pokój jest pusty, już po zamknięciu transakcji
+		pokoje = pokojRepository.wszystkieZMieszkancami();
 	}
 }

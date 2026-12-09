@@ -2,9 +2,13 @@ package org.wojtekz.akademik.repo;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,7 +17,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
+import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Pokoj;
+import org.wojtekz.akademik.entity.Student;
 
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 class PokojRepositoryTest {
@@ -92,6 +98,49 @@ class PokojRepositoryTest {
 	}
 
 	/**
+	 * Zwykły odczyt pokoju nie pobiera listy mieszkańców: Hibernate doczyta ją
+	 * dopiero na żądanie. Tak samo przy odczycie jednego pokoju i całej listy.
+	 */
+	@Test
+	void testMieszkancowNaZadanie() {
+		zamelduj(pokoj, "Anna");
+
+		Pokoj zBazy = pokojRep.findById(pokoj.getId()).orElseThrow();
+		Pokoj zListy = pokojRep.findAll().get(0);
+
+		Assertions.assertAll(
+				() -> Assertions.assertFalse(Hibernate.isInitialized(zBazy.getZakwaterowani()),
+						"Mieszkańcy nie powinni być pobrani razem z pokojem"),
+				() -> Assertions.assertFalse(Hibernate.isInitialized(zListy.getZakwaterowani()),
+						"Mieszkańcy nie powinni być pobrani razem z listą pokoi"));
+	}
+
+	/**
+	 * {@link PokojRepository#wszystkieZMieszkancami()} pobiera mieszkańców od razu,
+	 * a każdy pokój jest w wyniku raz, także pokój z kilkoma mieszkańcami i pusty.
+	 */
+	@Test
+	void testWszystkichZMieszkancami() {
+		zamelduj(pokoj, "Anna");
+		Pokoj dwuosobowy = pokojRep.save(nowyPokoj("102", 2));
+		zamelduj(dwuosobowy, "Beata");
+		zamelduj(dwuosobowy, "Celina");
+		pokojRep.save(nowyPokoj("103", 3));
+
+		List<Pokoj> pokoje = pokojRep.wszystkieZMieszkancami();
+
+		Map<String, Pokoj> wedlugNumeru = pokoje.stream()
+				.collect(Collectors.toMap(Pokoj::getNumerPokoju, Function.identity()));
+		Assertions.assertAll(
+				() -> Assertions.assertEquals(3, pokoje.size(), "Każdy pokój powinien być w wyniku raz"),
+				() -> Assertions.assertTrue(pokoje.stream().allMatch(zBazy -> Hibernate.isInitialized(zBazy.getZakwaterowani())),
+						"Mieszkańcy powinni być pobrani razem z pokojami"),
+				() -> Assertions.assertEquals(1, wedlugNumeru.get("100").getZakwaterowani().size()),
+				() -> Assertions.assertEquals(2, wedlugNumeru.get("102").getZakwaterowani().size()),
+				() -> Assertions.assertEquals(0, wedlugNumeru.get("103").getZakwaterowani().size()));
+	}
+
+	/**
 	 * ID nadaje baza: dwa nowe pokoje zapisane bez {@code setId} dostają różne ID
 	 * większe od zera i oba trafiają do bazy.
 	 */
@@ -147,6 +196,16 @@ class PokojRepositoryTest {
 		nowy.setNumerPokoju(numer);
 		nowy.setLiczbaMiejsc(miejsc);
 		return nowy;
+	}
+
+	/** Zapisuje w bazie nową studentkę o podanym imieniu, zakwaterowaną w zapisanym już pokoju. */
+	private void zamelduj(Pokoj zapisany, String imie) {
+		Student studentka = new Student();
+		studentka.setImie(imie);
+		studentka.setNazwisko("Nowak");
+		studentka.setPlec(Plec.KOBIETA);
+		zapisany.zakwateruj(studentka);
+		studenciaki.save(studentka);
 	}
 
 }

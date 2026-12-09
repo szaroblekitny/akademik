@@ -61,7 +61,12 @@ public class Pokoj implements Serializable, Comparable<Pokoj> {
 			constraint = "liczba_miejsc >= 1"))
 	private int liczbaMiejsc;
 	
-	@OneToMany(mappedBy="pokoj", fetch=FetchType.EAGER)
+	/**
+	 * Mieszkańcy pokoju, doczytywani z bazy dopiero przy pierwszym użyciu listy, i to tylko
+	 * w otwartej transakcji. Strony, które czytają ich później, dostają pokoje
+	 * z {@link org.wojtekz.akademik.repo.PokojRepository#wszystkieZMieszkancami()}.
+	 */
+	@OneToMany(mappedBy = "pokoj", fetch = FetchType.LAZY)
 	private List<Student> zakwaterowani = new ArrayList<>();
 	
 	/**

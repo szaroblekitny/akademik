@@ -6,6 +6,7 @@ import javax.sql.DataSource;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -121,6 +122,51 @@ class StudentRepositoryTest {
 	}
 	
 	/**
+	 * Zwykły odczyt studenta nie pobiera jego pokoju: w polu jest tylko zastępnik (proxy)
+	 * znający ID, a sam pokój Hibernate doczyta dopiero na żądanie. Tak samo przy odczycie
+	 * jednego studenta i całej listy.
+	 */
+	@Test
+	void testPokojuNaZadanie() {
+		Pokoj zamieszkaly = nowyPokoj("101", 2);
+		pokojRep.save(zamieszkaly);
+		zamieszkaly.zakwateruj(student);
+		long id = studentRep.save(student).getId();
+
+		Student zBazy = studentRep.findById(id).orElseThrow();
+		Student zListy = studentRep.findAll().get(0);
+
+		Assertions.assertAll(
+				() -> Assertions.assertNotNull(zBazy.getPokoj(), "Student powinien mieć pokój"),
+				() -> Assertions.assertFalse(Hibernate.isInitialized(zBazy.getPokoj()),
+						"Pokój nie powinien być pobrany razem ze studentem"),
+				() -> Assertions.assertNotNull(zListy.getPokoj(), "Student z listy powinien mieć pokój"),
+				() -> Assertions.assertFalse(Hibernate.isInitialized(zListy.getPokoj()),
+						"Pokój nie powinien być pobrany razem z listą studentów"));
+	}
+
+	/** {@link StudentRepository#wszyscyZPokojami()} pobiera pokoje od razu, a studenci bez pokoju też są w wyniku. */
+	@Test
+	void testWszystkichZPokojami() {
+		Pokoj zamieszkaly = nowyPokoj("101", 2);
+		pokojRep.save(zamieszkaly);
+		zamieszkaly.zakwateruj(student);
+		studentRep.save(student);
+		studentRep.save(nowyStudent("Piotr", "Nowak", Plec.MEZCZYZNA));
+
+		List<Student> studenci = studentRep.wszyscyZPokojami();
+
+		Student kasia = studenci.stream().filter(zBazy -> KASIA.equals(zBazy.getImie())).findFirst().orElseThrow();
+		Student piotr = studenci.stream().filter(zBazy -> "Piotr".equals(zBazy.getImie())).findFirst().orElseThrow();
+		Assertions.assertAll(
+				() -> Assertions.assertEquals(2, studenci.size(), "W wyniku powinni być obaj studenci"),
+				() -> Assertions.assertTrue(Hibernate.isInitialized(kasia.getPokoj()),
+						"Pokój powinien być pobrany razem ze studentem"),
+				() -> Assertions.assertEquals("101", kasia.getPokoj().getNumerPokoju()),
+				() -> Assertions.assertNull(piotr.getPokoj(), "Student bez pokoju nie powinien go dostać"));
+	}
+
+	/**
 	 * ID nadaje baza: dwaj nowi studenci zapisani bez {@code setId} dostają różne ID
 	 * większe od zera i obaj trafiają do bazy.
 	 */
@@ -225,6 +271,13 @@ class StudentRepositoryTest {
 		nowy.setImie(imie);
 		nowy.setNazwisko(nazwisko);
 		nowy.setPlec(plec);
+		return nowy;
+	}
+
+	private static Pokoj nowyPokoj(String numer, int miejsc) {
+		Pokoj nowy = new Pokoj();
+		nowy.setNumerPokoju(numer);
+		nowy.setLiczbaMiejsc(miejsc);
 		return nowy;
 	}
 

@@ -70,9 +70,12 @@ public class Student implements Serializable, Comparable<Student> {
 	private Plec plec;
 	
 	/**
-	 * Pokój przydzielony studentowi podaczas kwaterunku.
+	 * Pokój przydzielony studentowi podczas kwaterunku. Odczyt studenta daje tu zastępnik
+	 * (proxy) znający tylko ID pokoju; resztę Hibernate doczyta przy pierwszym użyciu,
+	 * i to tylko w otwartej transakcji. Strony, które czytają pokój później, dostają studentów
+	 * z {@link org.wojtekz.akademik.repo.StudentRepository#wszyscyZPokojami()}.
 	 */
-	@ManyToOne(fetch = FetchType.EAGER)
+	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name="zakwaterowani", nullable=true)
 	private Pokoj pokoj;
 	

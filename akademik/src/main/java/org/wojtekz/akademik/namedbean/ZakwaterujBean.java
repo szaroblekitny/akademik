@@ -105,8 +105,9 @@ public class ZakwaterujBean implements Serializable {
 				.thenComparing(Student::getNazwisko, napisy)
 				.thenComparing(Student::getImie, napisy);
 
-		// findAll może zwrócić listę, której nie wolno zmieniać, więc sortujemy kopię
-		List<Student> wynik = new ArrayList<>(studentRepository.findAll());
+		// razem z pokojami, bo strona czyta numery pokoi po zamknięciu transakcji;
+		// repozytorium może zwrócić listę, której nie wolno zmieniać, więc sortujemy kopię
+		List<Student> wynik = new ArrayList<>(studentRepository.wszyscyZPokojami());
 		wynik.sort(kolejnosc);
 		return wynik;
 	}

@@ -2,11 +2,16 @@ package org.wojtekz.akademik.e2e;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Testy E2E strony pokoi: dodawanie, powtórzony numer i usuwanie.
+ * Testy E2E strony pokoi: dodawanie, powtórzony numer, usuwanie i edycja tylko pustych pokoi.
  */
 class PokojeIT extends PodstawaE2E {
 
@@ -43,6 +48,23 @@ class PokojeIT extends PodstawaE2E {
 
 		assertThat(komunikaty("form:msgs")).containsText("Usunięto pokój 104");
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "104")).hasCount(0);
+	}
+
+	/**
+	 * Zajętego pokoju nie da się edytować: po kwaterowaniu ołówek mają tylko puste pokoje.
+	 * Strona sprawdza to na liście mieszkańców każdego pokoju.
+	 */
+	@Test
+	void testOlowkaTylkoPrzyPustychPokojach() {
+		zakwateruj();
+		Set<String> zajete = new HashSet<>(pokojeNaStronieGlownej());
+		Assertions.assertFalse(zajete.isEmpty(), "Po kwaterowaniu część pokoi powinna być zajęta");
+
+		otworz("pokoj.xhtml");
+		for (String numer : List.of("101", "102", "103", "104")) {
+			int olowkow = zajete.contains(numer) ? 0 : 1;
+			assertThat(wiersze(TABELA, KOLUMNA_NUMERU, numer).locator(".ui-row-editor-pencil")).hasCount(olowkow);
+		}
 	}
 
 	private void dodajPokoj(String numer, String miejsca) {

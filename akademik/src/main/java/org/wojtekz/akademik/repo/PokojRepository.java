@@ -2,6 +2,7 @@ package org.wojtekz.akademik.repo;
 
 import java.util.List;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -35,5 +36,16 @@ public interface PokojRepository extends JpaRepository<Pokoj, Long> {
 	@Modifying
 	@Query("delete from Pokoj p where p.numerPokoju = ?1")
 	void deleteByNumber(String numerPokoju);
+
+	/**
+	 * Wszystkie pokoje razem z listami mieszkańców, pobranymi w tym samym zapytaniu.
+	 * Każdy pokój występuje w wyniku raz, bez względu na liczbę mieszkańców.
+	 * Dla stron, które czytają mieszkańców pokoju już po zamknięciu transakcji.
+	 *
+	 * @return wszystkie pokoje z wczytanymi mieszkańcami
+	 */
+	@EntityGraph(attributePaths = "zakwaterowani")
+	@Query("select pp from Pokoj pp")
+	List<Pokoj> wszystkieZMieszkancami();
 
 }

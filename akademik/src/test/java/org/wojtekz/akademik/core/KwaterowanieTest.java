@@ -145,7 +145,7 @@ class KwaterowanieTest {
 			sprawdzenia.add(() -> Assertions.assertNotNull(student.getPokoj(),
 					"----> bez pokoju: " + student.getImie()));
 		}
-		for (Pokoj pokoj : pokojRepo.findAll()) {
+		for (Pokoj pokoj : pokojRepo.wszystkieZMieszkancami()) {
 			List<Student> mieszkancy = pokoj.getZakwaterowani();
 			sprawdzenia.add(() -> Assertions.assertTrue(mieszkancy.size() <= pokoj.getLiczbaMiejsc(),
 					"----> przepełniony pokój " + pokoj.getNumerPokoju() + ": " + mieszkancy.size()

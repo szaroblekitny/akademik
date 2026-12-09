@@ -16,10 +16,7 @@ class KwaterowanieIT extends PodstawaE2E {
 	@Test
 	void testKwaterowaniaIOproznienia() {
 		zaimportuj();
-
-		otworz("kwateruj.xhtml");
-		element("kwaterowanie:zakwateruj").click();
-		assertThat(komunikaty("kwaterowanie:kwamsgs")).containsText("Kwaterowanie udane");
+		zakwateruj();
 
 		List<String> pokojePoKwaterowaniu = pokojeNaStronieGlownej();
 		Assertions.assertEquals(7, pokojePoKwaterowaniu.size(), "Na stronie głównej powinno być 7 studentów");
@@ -34,11 +31,5 @@ class KwaterowanieIT extends PodstawaE2E {
 		Assertions.assertEquals(7, pokojePoOproznieniu.size(), "Na stronie głównej powinno być 7 studentów");
 		Assertions.assertTrue(pokojePoOproznieniu.stream().allMatch(String::isBlank),
 				"Nikt nie powinien mieć pokoju: " + pokojePoOproznieniu);
-	}
-
-	/** Numery pokoi z pierwszej kolumny tabeli kwaterunku, po jednym na studenta. */
-	private List<String> pokojeNaStronieGlownej() {
-		otworz("akademik.xhtml");
-		return strona.locator("[id='kwaterunek_data'] > tr > td:first-child").allTextContents();
 	}
 }

@@ -294,7 +294,7 @@ class AkademikTest {
 
 	/** ID studenta → numer pokoju albo "brak", prosto z bazy. */
 	private Map<Long, String> pokojeStudentow() {
-		return studentRepo.findAll().stream().collect(Collectors.toMap(Student::getId,
+		return studentRepo.wszyscyZPokojami().stream().collect(Collectors.toMap(Student::getId,
 				student -> student.getPokoj() != null ? student.getPokoj().getNumerPokoju() : "brak"));
 	}
 

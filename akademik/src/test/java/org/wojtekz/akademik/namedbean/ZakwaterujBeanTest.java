@@ -157,7 +157,7 @@ class ZakwaterujBeanTest {
 			List<Student> drugie = zakwaterujBean.getStudenci();
 
 			Assertions.assertEquals(pierwsze, drugie);
-			Mockito.verify(liczacy, Mockito.times(1)).findAll();
+			Mockito.verify(liczacy, Mockito.times(1)).wszyscyZPokojami();
 		} finally {
 			zakwaterujBean.setStudentRepository(studentRepo);
 		}

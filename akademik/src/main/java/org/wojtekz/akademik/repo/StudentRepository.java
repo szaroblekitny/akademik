@@ -2,6 +2,7 @@ package org.wojtekz.akademik.repo;
 
 import java.util.List;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.wojtekz.akademik.entity.Plec;
@@ -44,5 +45,15 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 	 * @return lista studentek lub studentów
 	 */
 	List<Student> findByPlec(Plec plec);
+
+	/**
+	 * Wszyscy studenci razem z przydzielonymi pokojami, pobranymi w tym samym zapytaniu.
+	 * Dla stron, które czytają pokój studenta już po zamknięciu transakcji.
+	 *
+	 * @return wszyscy studenci z wczytanymi pokojami
+	 */
+	@EntityGraph(attributePaths = "pokoj")
+	@Query("select ss from Student ss")
+	List<Student> wszyscyZPokojami();
 
 }

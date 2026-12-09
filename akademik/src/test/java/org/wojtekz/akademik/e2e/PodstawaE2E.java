@@ -3,6 +3,7 @@ package org.wojtekz.akademik.e2e;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -130,5 +131,26 @@ abstract class PodstawaE2E {
 		element("importForm:importuj").click();
 		element("importForm:importTak").click();
 		assertThat(komunikaty("importmess")).containsText("wczytano pokoi 4, studentów 7");
+	}
+
+	/**
+	 * Kwateruje studentów przyciskiem na stronie kwaterowania. Przy danych z {@link #PRZYKLAD}
+	 * miejsc wystarcza dla wszystkich.
+	 */
+	protected void zakwateruj() {
+		otworz("kwateruj.xhtml");
+		element("kwaterowanie:zakwateruj").click();
+		assertThat(komunikaty("kwaterowanie:kwamsgs")).containsText("Kwaterowanie udane");
+	}
+
+	/**
+	 * Numery pokoi z pierwszej kolumny tabeli kwaterunku na stronie głównej, po jednym
+	 * na studenta. Student bez pokoju ma pusty napis.
+	 *
+	 * @return numery pokoi w kolejności wierszy tabeli
+	 */
+	protected List<String> pokojeNaStronieGlownej() {
+		otworz("akademik.xhtml");
+		return strona.locator("[id='kwaterunek_data'] > tr > td:first-child").allTextContents();
 	}
 }

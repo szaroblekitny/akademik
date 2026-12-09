@@ -77,10 +77,14 @@ public class Akademik {
 	 * nie jest zmieniany. Przydział dostają wszyscy studenci, więc wcześniejszy
 	 * przydział się nie liczy; ci, dla których zabrakło miejsca, zachowują jednak stary pokój,
 	 * dlatego aplikacja woła {@link #zakwaterujOdNowa()}, które najpierw opróżnia akademik.
+	 * <p>
+	 * Działa w jednej transakcji, bo dopisuje studentów do list mieszkańców pokoi,
+	 * a Hibernate doczytuje te listy z bazy tylko w otwartej transakcji.
 	 *
 	 * @return wynik z liczbą studentów bez pokoju i meldunkiem: {@value #UDANE} albo ile osób
 	 *         zostało bez miejsca
 	 */
+	@Transactional
 	public WynikKwaterowania zakwateruj() {
 		logg.info("------------------>>> KWATERUNEK <<<-------------------");
 
