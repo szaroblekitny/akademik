@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import javax.sql.DataSource;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.Hibernate;
@@ -15,11 +17,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
+
+import jakarta.validation.ConstraintViolationException;
 
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 class PokojRepositoryTest {
@@ -27,6 +32,7 @@ class PokojRepositoryTest {
 	
 	private PokojRepository pokojRep;
 	private StudentRepository studenciaki;
+	private JdbcTemplate jdbc;
 	private Pokoj pokoj;
 	
 	@Autowired
@@ -37,6 +43,12 @@ class PokojRepositoryTest {
 	@Autowired
 	public void setStudenciaki(StudentRepository studenciaki) {
 		this.studenciaki = studenciaki;
+	}
+
+	/** Zwykłe zapytania SQL do tej samej bazy: sprawdzają ograniczenia bazy z pominięciem encji. */
+	@Autowired
+	public void setDataSource(DataSource dataSource) {
+		this.jdbc = new JdbcTemplate(dataSource);
 	}
 
 
@@ -167,12 +179,14 @@ class PokojRepositoryTest {
 		}
 	}
 
-	/** Baza odrzuca pokój bez numeru, bez względu na to, którędy przyszedł zapis. */
+	/**
+	 * Baza odrzuca pokój bez numeru, bez względu na to, którędy przyszedł zapis.
+	 * Ograniczenia bazy sprawdzają zwykłe zapytania SQL: encję z błędem odrzuciłby
+	 * walidator, zanim zapis dotarłby do bazy ({@link #testWalidacjiPrzedZapisem()}).
+	 */
 	@Test
 	void testPokojuBezNumeru() {
-		Pokoj bezNumeru = nowyPokoj(null, 2);
-
-		Assertions.assertThrows(DataIntegrityViolationException.class, () -> pokojRep.saveAndFlush(bezNumeru));
+		odrzucaWstawienie(null, 2);
 	}
 
 	/** Numer pokoju jest unikalny: pokój 100 zapisał już {@link #before()}. */
@@ -186,9 +200,35 @@ class PokojRepositoryTest {
 	/** Pokój musi mieć co najmniej jedno miejsce. */
 	@Test
 	void testPokojuBezMiejsc() {
-		Pokoj bezMiejsc = nowyPokoj("101", 0);
+		odrzucaWstawienie("101", 0);
+	}
 
-		Assertions.assertThrows(DataIntegrityViolationException.class, () -> pokojRep.saveAndFlush(bezMiejsc));
+	/** Pokój może mieć najwyżej tyle miejsc, ile przyjmuje schemat pliku danych. */
+	@Test
+	void testPokojuZaWieluMiejsc() {
+		odrzucaWstawienie("101", Pokoj.MAKS_LICZBA_MIEJSC + 1);
+	}
+
+	/** Hibernate sprawdza encję walidatorem przed zapisem, więc błędny pokój nie dociera do bazy. */
+	@Test
+	void testWalidacjiPrzedZapisem() {
+		Pokoj zaDuzy = nowyPokoj("101", Pokoj.MAKS_LICZBA_MIEJSC + 1);
+
+		Assertions.assertThrows(ConstraintViolationException.class, () -> pokojRep.saveAndFlush(zaDuzy));
+		Assertions.assertEquals(1, pokojRep.count(), "Błędny pokój nie powinien trafić do bazy");
+	}
+
+	/**
+	 * Sprawdza, że baza odrzuca wiersz pokoju wstawiany zwykłym SQL, z pominięciem encji.
+	 * Wiersz, który mimo to wszedłby do bazy, test usuwa sam.
+	 */
+	private void odrzucaWstawienie(String numer, int miejsc) {
+		try {
+			Assertions.assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+					"INSERT INTO pokoj (id, numer_pokoju, liczba_miejsc) VALUES (-1, ?, ?)", numer, miejsc));
+		} finally {
+			jdbc.update("DELETE FROM pokoj WHERE id = -1");
+		}
 	}
 
 	private static Pokoj nowyPokoj(String numer, int miejsc) {

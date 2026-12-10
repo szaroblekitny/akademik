@@ -10,13 +10,17 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.microsoft.playwright.Locator;
+
 /**
- * Testy E2E strony pokoi: dodawanie, powtórzony numer, usuwanie i edycja tylko pustych pokoi.
+ * Testy E2E strony pokoi: dodawanie, powtórzony numer, limit miejsc, usuwanie i edycja tylko pustych pokoi.
  */
 class PokojeIT extends PodstawaE2E {
 
 	private static final String TABELA = "form:pokojTab";
 	private static final int KOLUMNA_NUMERU = 2;
+	private static final int KOLUMNA_MIEJSC = 3;
+	private static final String LICZBA_MIEJSC = "Liczba miejsc musi wynosić od 1 do 20";
 
 	@BeforeEach
 	void przygotuj() {
@@ -48,6 +52,29 @@ class PokojeIT extends PodstawaE2E {
 
 		assertThat(komunikaty("form:msgs")).containsText("Usunięto pokój 104");
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "104")).hasCount(0);
+	}
+
+	/** Więcej miejsc, niż przyjmuje schemat pliku danych, zepsułoby potem eksport. */
+	@Test
+	void testZaWieluMiejscPrzyDodawaniu() {
+		dodajPokoj("105", "25");
+
+		assertThat(komunikaty("form:msgs")).containsText(LICZBA_MIEJSC);
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "105")).hasCount(0);
+	}
+
+	/** Po odrzuconej edycji pokój ma w bazie dawną liczbę miejsc (101 ma w przykładzie jedno miejsce). */
+	@Test
+	void testZaWieluMiejscPrzyEdycji() {
+		Locator wiersz = wiersze(TABELA, KOLUMNA_NUMERU, "101");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-pencil").click();
+		wiersz.locator("[id$=':miejscaEdycja']").fill("25");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
+
+		assertThat(komunikaty("form:msgs")).containsText(LICZBA_MIEJSC);
+		otworz("pokoj.xhtml");
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "101").locator("td:nth-child(" + KOLUMNA_MIEJSC + ")"))
+				.hasText("1");
 	}
 
 	/**

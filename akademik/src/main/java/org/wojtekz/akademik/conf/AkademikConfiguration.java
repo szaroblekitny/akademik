@@ -7,6 +7,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.annotation.PersistenceExceptionTranslationPostProcessor;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 /**
  * Klasa konfiguracyjna aplikacji. Zawiera definicje beanów springa w formie klasy,
@@ -34,6 +35,18 @@ public class AkademikConfiguration {
 	public static PersistenceExceptionTranslationPostProcessor exceptionTranslation() {
 		logg.debug("----->>> PersistenceExceptionTranslationPostProcessor bean configuration");
 		return new PersistenceExceptionTranslationPostProcessor();
+	}
+
+	/**
+	 * Walidator Jakarta Validation dla beanów: sprawdza encje według adnotacji na ich polach.
+	 * {@code LocalValidatorFactoryBean} jest jednocześnie fabryką i samym walidatorem,
+	 * więc beany wstrzykują go jako {@link jakarta.validation.Validator}.
+	 *
+	 * @return walidator z implementacją Hibernate Validator
+	 */
+	@Bean
+	public LocalValidatorFactoryBean walidator() {
+		return new LocalValidatorFactoryBean();
 	}
 	
 }

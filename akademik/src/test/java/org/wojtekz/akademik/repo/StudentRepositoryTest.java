@@ -20,6 +20,8 @@ import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
 
+import jakarta.validation.ConstraintViolationException;
+
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 class StudentRepositoryTest {
 	private static final Logger logg = LogManager.getLogger();
@@ -193,27 +195,34 @@ class StudentRepositoryTest {
 		}
 	}
 
-	/** Baza odrzuca studenta bez imienia, bez względu na to, którędy przyszedł zapis. */
+	/**
+	 * Baza odrzuca studenta bez imienia, bez względu na to, którędy przyszedł zapis.
+	 * Ograniczenia bazy sprawdzają zwykłe zapytania SQL: encję z błędem odrzuciłby
+	 * walidator, zanim zapis dotarłby do bazy ({@link #testWalidacjiPrzedZapisem()}).
+	 */
 	@Test
 	void testStudentaBezImienia() {
-		Student bezImienia = nowyStudent(null, "Nowak", Plec.KOBIETA);
-
-		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(bezImienia));
+		odrzucaWstawienie(null, "Nowak", "K");
 	}
 
 	@Test
 	void testStudentaBezNazwiska() {
-		Student bezNazwiska = nowyStudent("Anna", null, Plec.KOBIETA);
-
-		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(bezNazwiska));
+		odrzucaWstawienie("Anna", null, "K");
 	}
 
 	/** Student bez płci nie trafiłby ani do kobiet, ani do mężczyzn, więc baza go nie przyjmuje. */
 	@Test
 	void testStudentaBezPlci() {
-		Student bezPlci = nowyStudent("Gerwazy", "Kapuściński", null);
+		odrzucaWstawienie("Gerwazy", "Kapuściński", null);
+	}
 
-		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(bezPlci));
+	/** Hibernate sprawdza encję walidatorem przed zapisem, więc błędny student nie dociera do bazy. */
+	@Test
+	void testWalidacjiPrzedZapisem() {
+		Student bezImienia = nowyStudent(null, "Nowak", Plec.KOBIETA);
+
+		Assertions.assertThrows(ConstraintViolationException.class, () -> studentRep.saveAndFlush(bezImienia));
+		Assertions.assertEquals(0, studentRep.count(), "Błędny student nie powinien trafić do bazy");
 	}
 
 	/** Imię i nazwisko o największej dozwolonej długości mieszczą się w bazie w całości. */
@@ -231,16 +240,12 @@ class StudentRepositoryTest {
 
 	@Test
 	void testZaDlugiegoImienia() {
-		Student dlugi = nowyStudent("a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + 1), "Nowak", Plec.KOBIETA);
-
-		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(dlugi));
+		odrzucaWstawienie("a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + 1), "Nowak", "K");
 	}
 
 	@Test
 	void testZaDlugiegoNazwiska() {
-		Student dlugi = nowyStudent("Anna", "a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + 1), Plec.KOBIETA);
-
-		Assertions.assertThrows(DataIntegrityViolationException.class, () -> studentRep.saveAndFlush(dlugi));
+		odrzucaWstawienie("Anna", "a".repeat(Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + 1), "K");
 	}
 
 	/** W kolumnie płci zapisuje się jednoliterowy kod, a nie nazwa. */
@@ -261,6 +266,19 @@ class StudentRepositoryTest {
 		try {
 			Assertions.assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
 					"INSERT INTO student (id, imie, nazwisko, plec) VALUES (-1, 'Anna', 'Nowak', 'X')"));
+		} finally {
+			jdbc.update("DELETE FROM student WHERE id = -1");
+		}
+	}
+
+	/**
+	 * Sprawdza, że baza odrzuca wiersz studenta wstawiany zwykłym SQL, z pominięciem encji.
+	 * Wiersz, który mimo to wszedłby do bazy, test usuwa sam.
+	 */
+	private void odrzucaWstawienie(String imie, String nazwisko, String kodPlci) {
+		try {
+			Assertions.assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+					"INSERT INTO student (id, imie, nazwisko, plec) VALUES (-1, ?, ?, ?)", imie, nazwisko, kodPlci));
 		} finally {
 			jdbc.update("DELETE FROM student WHERE id = -1");
 		}

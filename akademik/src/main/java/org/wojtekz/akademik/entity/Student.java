@@ -12,6 +12,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.SequenceGenerator;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 /**
  * Odzwierciedla studenta jako rekord w bazie danych.
@@ -23,6 +26,8 @@ import jakarta.persistence.SequenceGenerator;
  * <li>Plec plec
  * <li>Pokoj pokoj
  * </ul>
+ * Reguły poprawności (adnotacje Jakarta Validation) sprawdzają beany przed zapisem, JSF przy
+ * edycji wiersza i Hibernate przed każdym zapisem; komunikaty są takie, jak na ekranie.
  * 
  * @author Wojtek Zaręba
  *
@@ -49,12 +54,16 @@ public class Student implements Serializable, Comparable<Student> {
 	/**
 	 * Imię studenta, obowiązkowe.
 	 */
+	@NotBlank(message = "Podaj imię studenta")
+	@Size(max = MAKS_DLUGOSC_IMIENIA_NAZWISKA, message = "Imię może mieć najwyżej {max} znaków")
 	@Column(nullable = false, length = MAKS_DLUGOSC_IMIENIA_NAZWISKA)
 	private String imie;
 	
 	/**
 	 * Nazwisko studenta, obowiązkowe.
 	 */
+	@NotBlank(message = "Podaj nazwisko studenta")
+	@Size(max = MAKS_DLUGOSC_IMIENIA_NAZWISKA, message = "Nazwisko może mieć najwyżej {max} znaków")
 	@Column(nullable = false, length = MAKS_DLUGOSC_IMIENIA_NAZWISKA)
 	private String nazwisko;
 
@@ -65,6 +74,7 @@ public class Student implements Serializable, Comparable<Student> {
 	 * W bazie jednoliterowy kod ({@code K} albo {@code M}). Ograniczenie do tych dwóch
 	 * kodów Hibernate dodaje sam na podstawie {@link KonwerterPlci}, więc nie ma go tutaj.
 	 */
+	@NotNull(message = "Wybierz płeć studenta")
 	@Convert( converter = KonwerterPlci.class )
 	@Column(nullable = false, columnDefinition = "char(1)")
 	private Plec plec;

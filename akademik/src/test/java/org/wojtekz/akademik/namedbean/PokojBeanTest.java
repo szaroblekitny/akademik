@@ -102,13 +102,13 @@ class PokojBeanTest {
 		
 		pokoik100 = new Pokoj();
 		pokoik100.setNumerPokoju("100");
-		pokoik100.setLiczbaMiejsc(100);
+		pokoik100.setLiczbaMiejsc(10);
 		pokoik100.setZakwaterowani(new ArrayList<Student>());
 		pokojRepository.save(pokoik100);
 		
 		pokoik200 = new Pokoj();
 		pokoik200.setNumerPokoju("200");
-		pokoik200.setLiczbaMiejsc(200);
+		pokoik200.setLiczbaMiejsc(15);
 		pokoik200.setZakwaterowani(new ArrayList<Student>());
 		pokojRepository.save(pokoik200);
 		
@@ -122,7 +122,7 @@ class PokojBeanTest {
 		
 		pokoik500 = new Pokoj();
 		pokoik500.setNumerPokoju("500");
-		pokoik500.setLiczbaMiejsc(500);
+		pokoik500.setLiczbaMiejsc(20);
 		pokoik500.setZakwaterowani(studenty);
 		pokojRepository.save(pokoik500);
 
@@ -146,7 +146,7 @@ class PokojBeanTest {
 		Assertions.assertNotNull(testowanyBean, "PokBean nullem pobPok");
 		List<String> pokStrList = testowanyBean.pobierzPokoje();
 		Assertions.assertEquals(3, pokStrList.size());
-		Assertions.assertEquals("Pokoj [id=" + pokoik500.getId() + ", numerPokoju=500, liczbaMiejsc=500]", pokStrList.get(2));
+		Assertions.assertEquals("Pokoj [id=" + pokoik500.getId() + ", numerPokoju=500, liczbaMiejsc=20]", pokStrList.get(2));
 	}
 	
 	@Test
@@ -158,7 +158,7 @@ class PokojBeanTest {
 		Assertions.assertNotNull(behavior, "Zachowanie nullem");
 		logg.debug("-------> wywołanie OnRowEdit");
 		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, pokoik500));
-		verify(komunikaty).addMessage("Edycja", "Zapisany Pokoj [id=" + pokoik500.getId() + ", numerPokoju=500, liczbaMiejsc=500]");
+		verify(komunikaty).addMessage("Edycja", "Zapisany Pokoj [id=" + pokoik500.getId() + ", numerPokoju=500, liczbaMiejsc=20]");
 		Assertions.assertEquals("500", pokoik500.getNumerPokoju());
 	}
 	
@@ -225,6 +225,20 @@ class PokojBeanTest {
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("miejsc"), isNull());
 	}
 
+	/** Więcej miejsc, niż przyjmuje schemat pliku danych, zepsułoby potem eksport. */
+	@Test
+	void testDodaniaPokojuZaWieluMiejsc() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("102");
+		testowanyBean.setLiczbaMiejsc(Pokoj.MAKS_LICZBA_MIEJSC + 1);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertEquals(3, pokojRepository.count(), "Pokój z 21 miejscami nie może trafić do bazy");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"),
+				eq("Liczba miejsc musi wynosić od 1 do 20"), isNull());
+	}
+
 	@Test
 	void testDodaniaPokojuZPowtorzonymNumerem() {
 		testowanyBean.wczytaj();
@@ -248,6 +262,18 @@ class PokojBeanTest {
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("5 znaków"), isNull());
 	}
 
+	@Test
+	void testEdycjiPokojuZaWieluMiejsc() {
+		pokoik100.setLiczbaMiejsc(Pokoj.MAKS_LICZBA_MIEJSC + 1);
+
+		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, pokoik100));
+
+		Assertions.assertEquals(10, pokojRepository.findById(pokoik100.getId()).get().getLiczbaMiejsc(),
+				"Za duża liczba miejsc nie może nadpisać pokoju w bazie");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"),
+				eq("Liczba miejsc musi wynosić od 1 do 20"), isNull());
+	}
+
 	/**
 	 * Zajętego pokoju nie da się edytować (dopisane do punktu B2 15.11.2026): zmniejszenie
 	 * liczby miejsc mogłoby zostawić więcej mieszkańców niż miejsc. Dawniej edycja
@@ -262,7 +288,7 @@ class PokojBeanTest {
 
 		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, edytowany));
 
-		Assertions.assertEquals(500, pokojRepository.findById(pokoik500.getId()).get().getLiczbaMiejsc(),
+		Assertions.assertEquals(20, pokojRepository.findById(pokoik500.getId()).get().getLiczbaMiejsc(),
 				"Zmiana zajętego pokoju nie może trafić do bazy");
 		Assertions.assertNotNull(studentRepo.findById(student.getId()).get().getPokoj(),
 				"Mieszkaniec ma zostać w pokoju");

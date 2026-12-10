@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.util.List;
 
 import jakarta.faces.application.FacesMessage;
+import jakarta.validation.Validator;
 
 
 import org.apache.logging.log4j.Logger;
@@ -37,12 +38,18 @@ public class StudentBean implements Serializable {
 	
 	private transient Messagesy komunikaty;
 	private transient StudentRepository studentRepository;
+	private transient Validator walidator;
 	
 	@Autowired
 	public void setMessagesy(Messagesy komunikaty) {
 		this.komunikaty = komunikaty;
 	}
 	
+	@Autowired
+	public void setWalidator(Validator walidator) {
+		this.walidator = walidator;
+	}
+
 	@Autowired
 	public void setStudentRepo(StudentRepository studentRepo) {
 		this.studentRepository = studentRepo;
@@ -95,16 +102,16 @@ public class StudentBean implements Serializable {
 	 */
 	public void onRowEdit(RowEditEvent<Student> event) {
 		Student student = event.getObject();
-		String blad = bladImieniaLubNazwiska(student.getImie(), student.getNazwisko());
-		if (blad != null) {
-			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null);
+		student.setImie(bezSpacji(student.getImie()));
+		student.setNazwisko(bezSpacji(student.getNazwisko()));
+		List<String> bledy = Walidacja.komunikaty(walidator, student);
+		if (!bledy.isEmpty()) {
+			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null));
 			// obiekt w liście ma już błędny wpis z formularza; przy następnym
 			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
 			studenci = null;
 			return;
 		}
-		student.setImie(student.getImie().strip());
-		student.setNazwisko(student.getNazwisko().strip());
 		student.setPokoj(null);
 		studentRepository.save(student);
 		komunikaty.addMessage("Edycja studenta", "Zapisany " + student.toString());
@@ -127,24 +134,19 @@ public class StudentBean implements Serializable {
 	 */
 	public void onAddNew() {
 		logg.debug("--------> dodanie nowego studenta");
-		// Płeć jest obowiązkowa: bez niej kwaterowanie pomija studenta, a eksport i raporty
-		// nie przechodzą przez schemat. Formularz też ma required="true", ale serwer
-		// sprawdza sam, bo przeglądarce nie można ufać (błąd zgłoszony 11.11.2026).
-		// To samo dotyczy imienia i nazwiska (błąd zgłoszony tego samego dnia).
-		String blad = bladImieniaLubNazwiska(this.imie, this.nazwisko);
-		if (blad != null) {
-			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null);
-			return;
-		}
-		if (this.plec == null) {
-			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", "Wybierz płeć studenta", null);
-			return;
-		}
 		Student nowy = new Student();
 		// ID nada sekwencja bazy przy zapisie
-		nowy.setImie(this.imie.strip());
-		nowy.setNazwisko(this.nazwisko.strip());
+		nowy.setImie(bezSpacji(this.imie));
+		nowy.setNazwisko(bezSpacji(this.nazwisko));
 		nowy.setPlec(this.plec);
+		// Formularz ma required="true", ale serwer sprawdza sam, bo przeglądarce nie można
+		// ufać: bez płci kwaterowanie pominęłoby studenta, a eksport i raporty nie przeszłyby
+		// przez schemat.
+		List<String> bledy = Walidacja.komunikaty(walidator, nowy);
+		if (!bledy.isEmpty()) {
+			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
+			return;
+		}
 		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję, i ten trafia na listę
 		nowy = studentRepository.save(nowy);
 		studenci.add(nowy);
@@ -157,30 +159,15 @@ public class StudentBean implements Serializable {
 	
 
 	/**
-	 * Sprawdza imię i nazwisko. {@code isBlank()} (Java 11) uznaje za puste także
-	 * napis z samych spacji; schemat pliku danych ({@code xs:token}) i tak by je usunął
-	 * i odrzucił pusty napis, więc taki student psułby potem eksport. Długość liczy się
-	 * bez spacji na brzegach, bo takie dane trafiają do bazy; dłuższy napis odrzuciłaby
-	 * baza, a to błąd w danych, więc użytkownik dostaje komunikat, a nie stronę błędu.
+	 * Obcina spacje na brzegach, bo takie dane trafiają do bazy. Długość sprawdza walidator
+	 * już na obciętym napisie, a napis z samych spacji staje się pusty; schemat pliku danych
+	 * ({@code xs:token}) i tak by go odrzucił, więc taki student psułby potem eksport.
 	 *
-	 * @param imie imię z formularza
-	 * @param nazwisko nazwisko z formularza
-	 * @return komunikat dla użytkownika albo {@code null}, gdy oba pola są poprawne
+	 * @param napis napis z formularza
+	 * @return napis bez spacji na początku i końcu; {@code null} zostaje {@code null}
 	 */
-	private static String bladImieniaLubNazwiska(String imie, String nazwisko) {
-		if (imie == null || imie.isBlank()) {
-			return "Podaj imię studenta";
-		}
-		if (nazwisko == null || nazwisko.isBlank()) {
-			return "Podaj nazwisko studenta";
-		}
-		if (imie.strip().length() > Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA) {
-			return "Imię może mieć najwyżej " + Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + " znaków";
-		}
-		if (nazwisko.strip().length() > Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA) {
-			return "Nazwisko może mieć najwyżej " + Student.MAKS_DLUGOSC_IMIENIA_NAZWISKA + " znaków";
-		}
-		return null;
+	private static String bezSpacji(String napis) {
+		return napis == null ? null : napis.strip();
 	}
 
 	/**

@@ -40,7 +40,7 @@
 	        		<p:column headerText="Nr pokoju">
 	            		<p:cellEditor>
 	                		<f:facet name="output"><h:outputText value="#{pokoj.numerPokoju}" /></f:facet>
-	                		<f:facet name="input"><p:inputText value="#{pokoj.numerPokoju}" class="szerokosc100procent" maxlength="5"
+	                		<f:facet name="input"><p:inputText id="numerEdycja" value="#{pokoj.numerPokoju}" class="szerokosc100procent" maxlength="5"
 	                				required="true" requiredMessage="Podaj numer pokoju" /></f:facet>
 	            		</p:cellEditor>
 	        		</p:column>
@@ -48,11 +48,9 @@
 	        		<p:column headerText="Liczba miejsc">
 	            		<p:cellEditor>
 	                		<f:facet name="output"><h:outputText value="#{pokoj.liczbaMiejsc}" /></f:facet>
-							<f:facet name="input"><p:inputText value="#{pokoj.liczbaMiejsc}" class="szerokosc100procent"
-								required="true" requiredMessage="Podaj liczbę miejsc"
-								validatorMessage="Liczba miejsc musi wynosić co najmniej 1">
-								<f:validateLongRange minimum="1" />
-							</p:inputText></f:facet>
+							<!-- granice liczby miejsc sprawdza JSF według adnotacji na polu encji -->
+							<f:facet name="input"><p:inputText id="miejscaEdycja" value="#{pokoj.liczbaMiejsc}" class="szerokosc100procent"
+								required="true" requiredMessage="Podaj liczbę miejsc" /></f:facet>
 	            		</p:cellEditor>
 	        		</p:column>
 
@@ -60,7 +58,7 @@
 	        		<p:column class="kolumnaedycji">
 	            		<!-- zajętego pokoju nie edytujemy (punkt B2 audytu); bean sprawdza to też sam, -->
 	            		<!-- bo lista na ekranie mogła się zestarzeć -->
-	            		<p:rowEditor rendered="#{empty pokoj.zakwaterowani}" />
+	            		<p:rowEditor id="edycja" rendered="#{empty pokoj.zakwaterowani}" />
 	        		</p:column>
 	        		
 	        		<!-- guzik kasowania -->
@@ -86,6 +84,9 @@
 
 					<p:focus context="panel"/>
 
+					<!-- granice liczby miejsc sprawdza bean według adnotacji na polu encji; komentarz -->
+					<!-- nie może być w środku panelGrid, bo ten każdy element, także komentarz, -->
+					<!-- stawia w osobnej komórce tabeli -->
 					<h:panelGrid columns="3">
 						<div>
 							<p:outputLabel for="numerPok" value="Numer pokoju" />
@@ -95,10 +96,7 @@
 						<div>
 							<p:outputLabel for="liczbaMiejsc" value="Liczba miejsc" />
 							<p:inputText id="liczbaMiejsc" value="#{pokojBean.liczbaMiejsc}"
-								required="true" requiredMessage="Podaj liczbę miejsc"
-								validatorMessage="Liczba miejsc musi wynosić co najmniej 1">
-								<f:validateLongRange minimum="1" />
-							</p:inputText>
+								required="true" requiredMessage="Podaj liczbę miejsc" />
 						</div>
 					</h:panelGrid>
 					<!-- p:outputLabel sam dopisuje gwiazdkę przy polu z required="true" -->

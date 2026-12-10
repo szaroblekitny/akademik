@@ -15,6 +15,10 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 
 
@@ -27,9 +31,13 @@ import jakarta.persistence.UniqueConstraint;
  * <li>int liczbaMiejsc
  * <li>List &lt;Student&gt; lista zakwaterowanych studentów
  * </ul>
- * Ograniczenia w bazie: numer pokoju jest obowiązkowy i unikalny, a pokój ma co najmniej
- * jedno miejsce. Są zapisane w adnotacjach, więc ma je też baza testowa, której schemat
- * powstaje z encji.
+ * Ograniczenia w bazie: numer pokoju jest obowiązkowy i unikalny, a pokój ma od 1
+ * do {@value #MAKS_LICZBA_MIEJSC} miejsc. Są zapisane w adnotacjach, więc ma je też baza
+ * testowa, której schemat powstaje z encji.
+ * <p>
+ * Reguły poprawności (adnotacje Jakarta Validation) sprawdzają beany przed zapisem, JSF przy
+ * edycji wiersza i Hibernate przed każdym zapisem; komunikaty są takie, jak na ekranie.
+ * Unikalności numeru walidator nie sprawdzi, bo do tego trzeba zapytać bazę.
  * 
  * @author Wojtek Zaręba
  *
@@ -41,6 +49,10 @@ public class Pokoj implements Serializable, Comparable<Pokoj> {
 
 	/** Najdłuższy numer pokoju: tyle przyjmuje kolumna w bazie i schemat pliku danych. */
 	public static final int MAKS_DLUGOSC_NUMERU = 5;
+	/** Najwięcej miejsc w pokoju: tyle przyjmuje baza i schemat pliku danych. */
+	public static final int MAKS_LICZBA_MIEJSC = 20;
+	/** Jeden komunikat dla obu granic liczby miejsc. */
+	private static final String KOMUNIKAT_LICZBY_MIEJSC = "Liczba miejsc musi wynosić od 1 do " + MAKS_LICZBA_MIEJSC;
 
 	/**
 	 * Identyfikator nadawany przez bazę z sekwencji {@code pokoj_seq}. Nowy pokój ma
@@ -54,11 +66,15 @@ public class Pokoj implements Serializable, Comparable<Pokoj> {
 	@SequenceGenerator(name = "pokoj_seq", sequenceName = "pokoj_seq", allocationSize = 1)
 	private long id;
 	
+	@NotBlank(message = "Podaj numer pokoju")
+	@Size(max = MAKS_DLUGOSC_NUMERU, message = "Numer pokoju może mieć najwyżej {max} znaków")
 	@Column(name = "numer_pokoju", nullable = false, length = MAKS_DLUGOSC_NUMERU)
 	private String numerPokoju;
 	
+	@Min(value = 1, message = KOMUNIKAT_LICZBY_MIEJSC)
+	@Max(value = MAKS_LICZBA_MIEJSC, message = KOMUNIKAT_LICZBY_MIEJSC)
 	@Column(name = "liczba_miejsc", check = @CheckConstraint(name = "pokoj_liczba_miejsc_check",
-			constraint = "liczba_miejsc >= 1"))
+			constraint = "liczba_miejsc BETWEEN 1 AND " + MAKS_LICZBA_MIEJSC))
 	private int liczbaMiejsc;
 	
 	/**
