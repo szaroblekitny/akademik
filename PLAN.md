@@ -295,14 +295,25 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
 
 **3.5 Ręczne dodawanie, edycja i kasowanie rekordów.** Ekrany pokoi i studentów dostaną pełną obsługę: dodaj, popraw, usuń. To, co jest dziś na ekranach, sprawdzimy w kroku 1.6 i tu uzupełnimy braki.
 
-- *Ustalenia z 1.6 (8.11.2026):* ekran studentów nie ma przycisku kasowania (pokoje mają). W tym kroku poprawimy też wygląd i zachowanie ekranów: obecny wygląd jest do przemyślenia, a szczegóły ustalimy przed startem kroku. Przy okazji znikną martwe znaczniki `<link href="akademik.css">` z nagłówków stron. Do wyglądu należy też czcionka z Google Fonts w `template/template.xhtml` (punkt C6 audytu po Etapie 2, 15.11.2026): każde wejście na stronę to zapytanie do zewnętrznego serwera (prywatność), a bez internetu czcionki nie ma. Zamiast niej czcionka w `resources` aplikacji albo systemowa.
+- Ekran studentów nie ma przycisków kasowania (pokoje mają), więc trzeba je dodać, powinny być widoczne, ale nieaktywne, jeśli student jest zakwaterowany. To samo dotyczy przycisków kasowania dla pokojów.
+- Na ekranie pokoi ołówek edycji (`p:rowEditor`) znika przy pokojach, w których ktoś mieszka. To wygląda jak błąd, bo nic nie mówi użytkownikowi. Robimy wyszarzony ołówek z podpowiedzią „Pokój zajęty, najpierw opróżnij akademik”. To samo dotyczy ołówka edycji studenta. Zakwaterowanego studenta nie można edytować.
+- Pokoje są wyświetlane w przypadkowej kolejności (`findAll()` bez `ORDER BY`); mają być uporządkowane według numeru, tak jak studenci na stronie głównej od kroku 2.7. 
 
-- *Uwagi z Tomcata (6.12.2026):* na ekranie pokoi ołówek edycji (`p:rowEditor`) znika przy pokojach, w których ktoś mieszka. To zamierzone (punkt B2 audytu po Etapie 2), ale wygląda jak błąd, bo nic nie mówi użytkownikowi; lepiej np. wyszarzony ołówek z podpowiedzią „Pokój zajęty, najpierw opróżnij akademik”. Do tego pokoje są wyświetlane w przypadkowej kolejności (`findAll()` bez `ORDER BY`); mają być uporządkowane według numeru, tak jak studenci na stronie głównej od kroku 2.7.
+- W tym kroku poprawimy wygląd i zachowanie ekranów:
+  - Zmienimy ogólną kolorystykę na błękitno-niebieską, obecnie cały ekran jest w zasadzie biały, teraz kolorem dominującym będzie jasno-błękitny.
+  - Aplikacja rozciąga się na całą szerokość przeglądarki, przez co trzeba biegać wzrokiem z lewa na prawo prawie przez cały ekran. Można znacznie zmniejszyć szerokość. Dodatkowo zmniejszamy wysokość rekordów, tak żeby więcej mieściło się na ekranie.
+  - W gruncie rzeczy studenci są prezentowani dwa razy w podobnym układzie: raz na strone głównej, a raz na stronie "Studenci", gdzie można wpisywać dane. Można to ograniczyć do jednej strony pokazującej stan akademika.
+  - Żeby było łatwiej czytać rekordy, kolejne parzyste rekordy będą miały lekko ciemniejszy odcień tła.
+  - Przyciski zrobimy jako menu z lewej strony, kolor ciemniejszy i ciemne litery. Menu będzie widoczne zawsze, więc nie będą konieczne przyciski "Do strony głównej".
+  - Dodawanie nowego studenta i pokoju jako wyskakujące okienko, a nie pola pod rekordami danych. Przyciski dodawania jako pozycje menu. Po dodaniu rekordu okienko ma znikać, a wpisane dane znikać z jego pól (obecnie można było omyłkowo dodać dwóch jednakowych studentów klikając dwa razy "Zapisz").
+  - Import: przycisk "Choose" jest zbędny: po prostu ma wyskoczyć okienko, gdzie wpisujemy nazwę pliku do zaimportowania.
+  - Kwaterowanie nie musi wywoływać nowej strony, wystarczy przycisk "Opróżnienie akademika" w menu.
+  - Raport HTML nie będzie eksportowany do pliku, tylko będzie wyświetlana strona z raportem, podobnym do obecnie eksportowanego.
+
+- Znikną martwe znaczniki `<link href="akademik.css">` z nagłówków stron.
+- Do wyglądu należy też czcionka z Google Fonts w `template/template.xhtml` (punkt C6 audytu po Etapie 2, 15.11.2026): każde wejście na stronę to zapytanie do zewnętrznego serwera (prywatność), a bez internetu czcionki nie ma. Zamiast niej czcionka w `resources` aplikacji albo systemowa.
 - *Dodawanie studenta (zauważone przy 3.4, 10.12.2026):* w `student.xhtml` przycisk dodawania woła `addRow()`, gdy JSF nie wykrył błędu, więc błąd wykryty dopiero w beanie (np. imię z samych spacji) może dorysować pusty wiersz. Na ekranie pokoi rozwiązuje to odświeżenie całej tabeli zamiast `addRow()`.
-- *Edycja studenta (zauważone przy 3.3d, 9.12.2026):* poprawienie imienia albo nazwiska w wierszu (`StudentBean.onRowEdit`) wymeldowuje studenta z pokoju (`setPokoj(null)`). Do decyzji, czy to zamierzone.
 - *Issues:* [#12](https://github.com/szaroblekitny/akademik/issues/12) (closes).
-- *Objaśnienie:* w PrimeFaces wygodne są `p:dataTable` z edycją w wierszu (`editable="true"`) i `p:dialog` z formularzem dla nowego rekordu. Walidacja z 3.4 zadziała w obu miejscach bez dodatkowego kodu, a ID nada sekwencja z 3.3, dlatego ten krok jest po nich.
-- *Rozstrzygnięte wcześniej (punkt B2 audytu po Etapie 2, 15.11.2026):* pokoju, w którym ktoś mieszka, nie da się ani skasować, ani edytować; jest komunikat „Najpierw opróżnij akademik”. Ten krok tego nie zmienia.
 
 **3.6 Generator danych (opcjonalny).** Program pomocniczy tworzy pliki XML z losowymi pokojami i studentami w zadanej liczbie, np. 50 pokoi i 150 studentów.
 
@@ -413,7 +424,7 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | E2E | Testy w przeglądarce: Playwright, osobny Tomcat (Cargo) i baza `akademik_e2e` |  | zrobione: E2E-1 (infrastruktura i `StronaGlownaIT`; 110/110 i 1/1 IT); E2E-2 (stałe `id`, TDD: czerwona 23 porażki na 37 IT, zielona 37/37); E2E-3 (11 scenariuszy od importu pliku, TDD: czerwona 3 błędy na 48 IT, zielona 48/48); sprawdzone w Tomcacie | 0db14fb (E2E-1), 0ea1847 (E2E-2), 40d9e0f (E2E-3) |
 | 3.3c | Kody płci K i M |  | zrobione (TDD: czerwona 3 porażki i 1 błąd na 114, zielona 114/114 i 49/49 IT; migracja obu baz; sprawdzone w Tomcacie) | 4825a73 |
 | 3.3d | LAZY zamiast EAGER |  | zrobione (TDD: czerwona 3 porażki na 118 i 50/50 IT, zielona 118/118 i 50/50 IT; sprawdzone w Tomcacie) | 1ba22ba |
-| 3.4 | Walidacja danych |  | zrobione (TDD: czerwona 17 porażek na 138 i 2 na 52 IT, zielona 138/138 i 52/52 IT; migracja obu baz; sprawdzone w Tomcacie) | |
+| 3.4 | Walidacja danych |  | zrobione (TDD: czerwona 17 porażek na 138 i 2 na 52 IT, zielona 138/138 i 52/52 IT; migracja obu baz; sprawdzone w Tomcacie) | 32f64a5 |
 | 3.5 | Dodawanie, edycja, kasowanie rekordów | #12 | do zrobienia | |
 | 3.6 | Generator danych (opcjonalny) | #21 | do zrobienia | |
 | 3.7 | Logowanie użytkowników |  | do zrobienia | |
