@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Locator;
 
 /**
- * Testy E2E strony pokoi: dodawanie, powtórzony numer, limit miejsc, usuwanie i edycja tylko pustych pokoi.
+ * Testy E2E strony pokoi: dodawanie, powtórzony numer, limit miejsc, usuwanie, edycja tylko pustych pokoi
+ * i kolejność według numeru.
  */
 class PokojeIT extends PodstawaE2E {
 
@@ -21,6 +22,7 @@ class PokojeIT extends PodstawaE2E {
 	private static final int KOLUMNA_NUMERU = 2;
 	private static final int KOLUMNA_MIEJSC = 3;
 	private static final String LICZBA_MIEJSC = "Liczba miejsc musi wynosić od 1 do 20";
+	private static final String OLOWEK_WYSZARZONY = "[id$=':edycjaZablokowana']";
 
 	@BeforeEach
 	void przygotuj() {
@@ -78,20 +80,38 @@ class PokojeIT extends PodstawaE2E {
 	}
 
 	/**
-	 * Zajętego pokoju nie da się edytować: po kwaterowaniu ołówek mają tylko puste pokoje.
-	 * Strona sprawdza to na liście mieszkańców każdego pokoju.
+	 * Zajętego pokoju nie da się edytować: po kwaterowaniu aktywny ołówek mają tylko puste
+	 * pokoje, a zajęte mają wyszarzony, z podpowiedzią, dlaczego. Strona sprawdza to
+	 * na liście mieszkańców każdego pokoju.
 	 */
 	@Test
-	void testOlowkaTylkoPrzyPustychPokojach() {
+	void testWyszarzonegoOlowkaPrzyZajetychPokojach() {
 		zakwateruj();
 		Set<String> zajete = new HashSet<>(pokojeNaStronieGlownej());
 		Assertions.assertFalse(zajete.isEmpty(), "Po kwaterowaniu część pokoi powinna być zajęta");
 
 		otworz("pokoj.xhtml");
 		for (String numer : List.of("101", "102", "103", "104")) {
-			int olowkow = zajete.contains(numer) ? 0 : 1;
-			assertThat(wiersze(TABELA, KOLUMNA_NUMERU, numer).locator(".ui-row-editor-pencil")).hasCount(olowkow);
+			Locator wiersz = wiersze(TABELA, KOLUMNA_NUMERU, numer);
+			boolean zajety = zajete.contains(numer);
+			assertThat(wiersz.locator(".ui-row-editor-pencil")).hasCount(zajety ? 0 : 1);
+			assertThat(wiersz.locator(OLOWEK_WYSZARZONY)).hasCount(zajety ? 1 : 0);
+			if (zajety) {
+				assertThat(wiersz.locator(OLOWEK_WYSZARZONY))
+						.hasAttribute("title", "Pokój zajęty, najpierw opróżnij akademik");
+			}
 		}
+	}
+
+	/** Pokoje są uporządkowane według numeru: pokój 100 dodany po imporcie stoi na początku. */
+	@Test
+	void testKolejnosciPokoi() {
+		dodajPokoj("100", "2");
+		assertThat(komunikaty("form:msgs")).containsText("numerPokoju=100");
+
+		otworz("pokoj.xhtml");
+		assertThat(element(TABELA + "_data").locator(":scope > tr > td:nth-child(" + KOLUMNA_NUMERU + ")"))
+				.hasText(new String[] {"100", "101", "102", "103", "104"});
 	}
 
 	private void dodajPokoj(String numer, String miejsca) {

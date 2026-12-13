@@ -215,6 +215,31 @@ class StudentBeanTest {
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja studenta"), contains("nazwisko"), isNull());
 	}
 
+	/**
+	 * Zakwaterowanego studenta nie da się edytować: zmiana danych nie trafia do bazy,
+	 * a student zostaje w swoim pokoju. Dawniej edycja po cichu go wymeldowywała.
+	 */
+	@Test
+	void testEdycjiZakwaterowanegoStudenta() {
+		Pokoj pokoj = new Pokoj();
+		pokoj.setNumerPokoju("777");
+		pokoj.setLiczbaMiejsc(2);
+		pokojRepo.save(pokoj);
+		student.setPokoj(pokoj);
+		studentRepo.save(student);
+		Student edytowany = studentRepo.findById(student.getId()).get();
+		edytowany.setNazwisko("Zmieniony");
+
+		studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, edytowany));
+
+		Student wBazie = studentRepo.findById(student.getId()).get();
+		Assertions.assertEquals(SMIESZNY, wBazie.getNazwisko(),
+				"Zmiana zakwaterowanego studenta nie może trafić do bazy");
+		Assertions.assertNotNull(wBazie.getPokoj(), "Student ma zostać w pokoju");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja studenta"),
+				contains("zakwaterowan"), isNull());
+	}
+
 	/** Za długie imię daje komunikat, a nie stronę błędu: to błąd w danych, który użytkownik poprawi. */
 	@Test
 	void testDodaniaStudentaZaDlugimImieniem() {

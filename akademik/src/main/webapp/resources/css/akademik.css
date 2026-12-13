@@ -70,6 +70,13 @@ h2, h3 {
 	margin-left:8px;
 }
 
+/* ołówek w miejscu p:rowEditor przy wierszu, którego nie wolno edytować */
+.olowekNieaktywny {
+	margin-left:8px;
+	opacity: 0.35;
+	cursor: not-allowed;
+}
+
 .czerwonyblad {
 	color: red;
 	padding: 40px;

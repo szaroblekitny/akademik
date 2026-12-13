@@ -95,16 +95,30 @@ public class StudentBean implements Serializable {
 	}
 		
 	/**
-	 * Reakcja na zdarzenie edycji rekordu. Wyświetla komunikat,
-	 * wykwaterowuje studenta i zapisuje poprawiony rekord do bazy.
+	 * Reakcja na zdarzenie edycji rekordu. Wyświetla komunikat i zapisuje poprawiony
+	 * rekord do bazy.
+	 * <p>
+	 * Zakwaterowanego studenta nie zmieniamy, bo zmiana danych (np. płci) mogłaby nie pasować
+	 * do pokoju, w którym mieszka. Strona pokazuje wtedy wyszarzony ołówek, ale bean sprawdza
+	 * stan w bazie sam, bo lista na ekranie mogła się zestarzeć.
 	 * 
 	 * @param event zdarzenie edycji z komponentu p:cellEditor
 	 */
 	public void onRowEdit(RowEditEvent<Student> event) {
 		Student student = event.getObject();
-		student.setImie(bezSpacji(student.getImie()));
-		student.setNazwisko(bezSpacji(student.getNazwisko()));
-		List<String> bledy = Walidacja.komunikaty(walidator, student);
+
+		// stan z bazy, a nie z listy na ekranie, która mogła się zestarzeć
+		boolean zakwaterowany = studentRepository.findById(student.getId())
+				.map(zBazy -> zBazy.getPokoj() != null)
+				.orElse(false);
+		List<String> bledy;
+		if (zakwaterowany) {
+			bledy = List.of("Nie można zmienić danych zakwaterowanego studenta. Najpierw opróżnij akademik.");
+		} else {
+			student.setImie(bezSpacji(student.getImie()));
+			student.setNazwisko(bezSpacji(student.getNazwisko()));
+			bledy = Walidacja.komunikaty(walidator, student);
+		}
 		if (!bledy.isEmpty()) {
 			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null));
 			// obiekt w liście ma już błędny wpis z formularza; przy następnym
@@ -112,6 +126,8 @@ public class StudentBean implements Serializable {
 			studenci = null;
 			return;
 		}
+		// w bazie student nie ma pokoju; obiekt z listy mógł mieć nieaktualny,
+		// a zapis przywróciłby go w bazie
 		student.setPokoj(null);
 		studentRepository.save(student);
 		komunikaty.addMessage("Edycja studenta", "Zapisany " + student.toString());

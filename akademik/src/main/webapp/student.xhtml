@@ -28,6 +28,10 @@
 				<!-- wyskakujące komunikaty -->
 				<p:growl id="msgs" showDetail="true"/>
 
+				<!-- podpowiedź przy wyszarzonym ołówku: pokazuje tekst z atrybutu title, ale szybciej -->
+				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
+				<p:tooltip globalSelector=".olowekNieaktywny" showDelay="100" />
+
 				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="true" class="dolnymargines">
 	        		<f:facet name="header">Studenci</f:facet>
 
@@ -71,9 +75,14 @@
 	        			</p:cellEditor>
 	    			</p:column>
 
-	        		<!-- guzik edycji -->
+	        		<!-- guzik edycji; zakwaterowanego studenta nie edytujemy, bean sprawdza to też sam, -->
+	        		<!-- bo lista na ekranie mogła się zestarzeć; p:rowEditor nie ma atrybutu disabled, -->
+	        		<!-- więc zamiast niego stoi wyszarzona ikona z podpowiedzią -->
 	        		<p:column id="guzikedycji" class="kolumnaedycji">
-	            		<p:rowEditor id="edycja" />
+	            		<p:rowEditor id="edycja" rendered="#{empty student.pokoj}" />
+	            		<h:outputText id="edycjaZablokowana" rendered="#{not empty student.pokoj}"
+	            			styleClass="pi pi-pencil olowekNieaktywny"
+	            			title="Student zakwaterowany, najpierw opróżnij akademik" />
 	        		</p:column>
 	        	</p:dataTable>
 

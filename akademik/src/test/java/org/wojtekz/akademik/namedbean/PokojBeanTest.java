@@ -361,4 +361,22 @@ class PokojBeanTest {
 				testowanyBean.getPokoje().stream().map(Pokoj::getNumerPokoju).toList(),
 				"Po wczytaniu lista ma odpowiadać bazie, a nie stanowi sprzed zmiany");
 	}
+
+	/**
+	 * Pokoje na stronie są uporządkowane według numeru, a nie w kolejności zapisu w bazie:
+	 * pokój 150 zapisany po 500 ma stanąć między 100 a 200.
+	 */
+	@Test
+	void testKolejnosciPokoi() {
+		Pokoj pokoik150 = new Pokoj();
+		pokoik150.setNumerPokoju("150");
+		pokoik150.setLiczbaMiejsc(2);
+		pokojRepository.save(pokoik150);
+
+		testowanyBean.wczytaj();
+
+		Assertions.assertEquals(List.of("100", "150", "200", "500"),
+				testowanyBean.getPokoje().stream().map(Pokoj::getNumerPokoju).toList(),
+				"Pokoje mają być uporządkowane według numeru");
+	}
 }

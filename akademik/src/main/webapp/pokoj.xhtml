@@ -26,6 +26,10 @@
 			<h:form id="form">
 				<!-- wyskakujące komunikaty -->
 				<p:growl id="msgs" sticky="true" showDetail="true"/>
+
+				<!-- podpowiedź przy wyszarzonym ołówku: pokazuje tekst z atrybutu title, ale szybciej -->
+				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
+				<p:tooltip globalSelector=".olowekNieaktywny" showDelay="100" />
 			
 				<p:dataTable id="pokojTab" widgetVar="pokoje" var="pokoj" value="#{pokojBean.pokoje}" editable="true" class="dolnymargines" rowKey="#{pokoj.id}">
 	        		<f:facet name="header">Edycja</f:facet>
@@ -57,8 +61,12 @@
 	        		<!-- guzik edycji -->
 	        		<p:column class="kolumnaedycji">
 	            		<!-- zajętego pokoju nie edytujemy (punkt B2 audytu); bean sprawdza to też sam, -->
-	            		<!-- bo lista na ekranie mogła się zestarzeć -->
+	            		<!-- bo lista na ekranie mogła się zestarzeć; p:rowEditor nie ma atrybutu disabled, -->
+	            		<!-- więc zamiast niego stoi wyszarzona ikona z podpowiedzią -->
 	            		<p:rowEditor id="edycja" rendered="#{empty pokoj.zakwaterowani}" />
+	            		<h:outputText id="edycjaZablokowana" rendered="#{not empty pokoj.zakwaterowani}"
+	            			styleClass="pi pi-pencil olowekNieaktywny"
+	            			title="Pokój zajęty, najpierw opróżnij akademik" />
 	        		</p:column>
 	        		
 	        		<!-- guzik kasowania -->

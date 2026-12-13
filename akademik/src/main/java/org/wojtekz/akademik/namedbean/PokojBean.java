@@ -2,6 +2,7 @@ package org.wojtekz.akademik.namedbean;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import jakarta.faces.application.FacesMessage;
@@ -13,6 +14,7 @@ import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
+import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
@@ -259,10 +261,16 @@ public class PokojBean implements Serializable {
 	 * czy zmianach na innym ekranie lista nie jest już nieaktualna. Między kliknięciami
 	 * na tej samej stronie (AJAX) lista zostaje w sesji, bo edycja wierszy w tabeli
 	 * PrimeFaces potrzebuje tej samej listy między żądaniami.
+	 * <p>
+	 * Pokoje są uporządkowane według numeru w kolejności {@link PolskaKolejnosc}, tak jak
+	 * na stronie głównej, więc kolejność nie zależy od bazy.
 	 */
 	public void wczytaj() {
 		logg.debug("-----> wczytanie pokoi z bazy");
-		// razem z mieszkańcami: strona sprawdza, czy pokój jest pusty, już po zamknięciu transakcji
-		pokoje = pokojRepository.wszystkieZMieszkancami();
+		// razem z mieszkańcami: strona sprawdza, czy pokój jest pusty, już po zamknięciu transakcji;
+		// repozytorium może zwrócić listę, której nie wolno zmieniać, więc sortujemy kopię
+		List<Pokoj> wczytane = new ArrayList<>(pokojRepository.wszystkieZMieszkancami());
+		wczytane.sort(Comparator.comparing(Pokoj::getNumerPokoju, PolskaKolejnosc.napisow()));
+		pokoje = wczytane;
 	}
 }
