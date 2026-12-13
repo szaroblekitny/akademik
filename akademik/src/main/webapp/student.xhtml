@@ -28,9 +28,9 @@
 				<!-- wyskakujące komunikaty -->
 				<p:growl id="msgs" showDetail="true"/>
 
-				<!-- podpowiedź przy wyszarzonym ołówku: pokazuje tekst z atrybutu title, ale szybciej -->
+				<!-- podpowiedź przy wyszarzonym ołówku i koszu: pokazuje tekst z atrybutu title, ale szybciej -->
 				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
-				<p:tooltip globalSelector=".olowekNieaktywny" showDelay="100" />
+				<p:tooltip globalSelector=".olowekNieaktywny, .koszNieaktywny" showDelay="100" />
 
 				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="true" class="dolnymargines">
 	        		<f:facet name="header">Studenci</f:facet>
@@ -84,7 +84,25 @@
 	            			styleClass="pi pi-pencil olowekNieaktywny"
 	            			title="Student zakwaterowany, najpierw opróżnij akademik" />
 	        		</p:column>
+
+	        		<!-- guzik kasowania; zakwaterowanego studenta nie kasujemy, bean sprawdza to też sam, -->
+	        		<!-- a zamiast kosza stoi wyszarzona ikona z podpowiedzią, tak jak przy ołówku -->
+	        		<p:column class="kolumnakasowania">
+						<p:commandButton id="usun" rendered="#{empty student.pokoj}" class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" oncomplete="PF('deleteStudentDialog').show()">
+							<f:setPropertyActionListener value="#{student}" target="#{studentBean.wybranyStudent}"/>
+						</p:commandButton>
+						<h:outputText id="usunZablokowany" rendered="#{not empty student.pokoj}"
+							styleClass="pi pi-trash koszNieaktywny"
+							title="Student zakwaterowany, najpierw opróżnij akademik" />
+	        		</p:column>
 	        	</p:dataTable>
+
+				<!-- potwierdzenie kasowania i wywołanie metody studentBean.deleteStudent -->
+	        	<p:confirmDialog widgetVar="deleteStudentDialog" showEffect="fade" width="300" message="Usunąć wybranego studenta ze spisu?" severity="info">
+					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{studentBean.deleteStudent}" process="@this"
+						update=":form:msgs :form:studentTab" oncomplete="PF('deleteStudentDialog').hide()"/>
+					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deleteStudentDialog').hide()"/>
+				</p:confirmDialog>
 
        			<!-- fokus - tworzenie nowego studenta w panelu -->
        			<p:panel id="panel" header="Nowy student">

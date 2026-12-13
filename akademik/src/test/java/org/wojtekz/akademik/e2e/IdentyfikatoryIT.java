@@ -47,6 +47,8 @@ class IdentyfikatoryIT extends PodstawaE2E {
 		"student.xhtml, form:nazwisko",
 		"student.xhtml, form:plec",
 		"student.xhtml, form:zapisz",
+		"student.xhtml, form:usunTak",
+		"student.xhtml, form:usunNie",
 		"kwateruj.xhtml, kwaterowanie:kwamsgs",
 		"kwateruj.xhtml, kwaterowanie:zakwateruj",
 		"kwateruj.xhtml, kwaterowanie:oproznij",

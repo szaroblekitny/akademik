@@ -70,11 +70,20 @@ h2, h3 {
 	margin-left:8px;
 }
 
-/* ołówek w miejscu p:rowEditor przy wierszu, którego nie wolno edytować */
-.olowekNieaktywny {
-	margin-left:8px;
+/* ołówek w miejscu p:rowEditor i kosz w miejscu przycisku kasowania przy wierszu, */
+/* którego nie wolno zmieniać ani usuwać */
+.olowekNieaktywny, .koszNieaktywny {
 	opacity: 0.35;
 	cursor: not-allowed;
+}
+
+.olowekNieaktywny {
+	margin-left:8px;
+}
+
+/* mniej więcej pod ikoną okrągłego przycisku kasowania */
+.koszNieaktywny {
+	margin-left:0.75rem;
 }
 
 .czerwonyblad {

@@ -8,13 +8,16 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Locator;
 
 /**
- * Testy E2E strony studentów: dodawanie, edycja wiersza tabeli i blokada edycji zakwaterowanych.
+ * Testy E2E strony studentów: dodawanie, edycja wiersza tabeli, usuwanie i blokada edycji
+ * oraz usuwania zakwaterowanych.
  */
 class StudenciIT extends PodstawaE2E {
 
 	private static final String TABELA = "form:studentTab";
 	private static final int KOLUMNA_NAZWISKA = 3;
 	private static final String OLOWEK_WYSZARZONY = "[id$=':edycjaZablokowana']";
+	private static final String KOSZ = "[id$=':usun']";
+	private static final String KOSZ_WYSZARZONY = "[id$=':usunZablokowany']";
 
 	@BeforeEach
 	void przygotuj() {
@@ -67,6 +70,29 @@ class StudenciIT extends PodstawaE2E {
 		assertThat(tabela.locator(".ui-row-editor-pencil")).hasCount(0);
 		assertThat(tabela.locator(OLOWEK_WYSZARZONY)).hasCount(7);
 		assertThat(tabela.locator(OLOWEK_WYSZARZONY).first())
+				.hasAttribute("title", "Student zakwaterowany, najpierw opróżnij akademik");
+	}
+
+	/** Po imporcie nikt nie jest zakwaterowany, więc każdego studenta można usunąć. */
+	@Test
+	void testUsunieciaStudenta() {
+		wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur").locator(KOSZ).click();
+		element("form:usunTak").click();
+
+		assertThat(komunikaty("form:msgs")).containsText("Usunięto studenta");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur")).hasCount(0);
+	}
+
+	/** Zakwaterowanego studenta nie da się usunąć: zamiast kosza ma wyszarzony kosz z podpowiedzią. */
+	@Test
+	void testWyszarzonegoKoszaPrzyZakwaterowanych() {
+		zakwateruj();
+
+		otworz("student.xhtml");
+		Locator tabela = element(TABELA + "_data");
+		assertThat(tabela.locator(KOSZ)).hasCount(0);
+		assertThat(tabela.locator(KOSZ_WYSZARZONY)).hasCount(7);
+		assertThat(tabela.locator(KOSZ_WYSZARZONY).first())
 				.hasAttribute("title", "Student zakwaterowany, najpierw opróżnij akademik");
 	}
 }

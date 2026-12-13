@@ -30,6 +30,7 @@ public class StudentBean implements Serializable {
 	private static final Logger logg = LogManager.getLogger();
 
 	private transient List<Student> studenci;
+	private transient Student wybranyStudent;
 	
 	// dane dodane w celu dodania studenta do listy
 	private transient String imie;
@@ -55,6 +56,14 @@ public class StudentBean implements Serializable {
 		this.studentRepository = studentRepo;
 	}
 	
+
+	public Student getWybranyStudent() {
+		return wybranyStudent;
+	}
+
+	public void setWybranyStudent(Student wybranyStudent) {
+		this.wybranyStudent = wybranyStudent;
+	}
 
 	public String getImie() {
 		return imie;
@@ -107,12 +116,8 @@ public class StudentBean implements Serializable {
 	public void onRowEdit(RowEditEvent<Student> event) {
 		Student student = event.getObject();
 
-		// stan z bazy, a nie z listy na ekranie, która mogła się zestarzeć
-		boolean zakwaterowany = studentRepository.findById(student.getId())
-				.map(zBazy -> zBazy.getPokoj() != null)
-				.orElse(false);
 		List<String> bledy;
-		if (zakwaterowany) {
+		if (zakwaterowanyWBazie(student)) {
 			bledy = List.of("Nie można zmienić danych zakwaterowanego studenta. Najpierw opróżnij akademik.");
 		} else {
 			student.setImie(bezSpacji(student.getImie()));
@@ -173,6 +178,43 @@ public class StudentBean implements Serializable {
 		this.plec = null;
 	}
 	
+
+	/**
+	 * Usuwa wybranego studenta z bazy i z listy na ekranie. Pytanie o potwierdzenie zadaje
+	 * strona, a metoda wyświetla komunikat z wynikiem.
+	 * <p>
+	 * Zakwaterowanego studenta nie kasujemy, bo zostawiłby wolne miejsce w pokoju bez śladu
+	 * w kwaterunku: zamiast tego jest komunikat. Strona pokazuje wtedy wyszarzony kosz, ale
+	 * bean sprawdza stan w bazie sam, bo lista na ekranie mogła się zestarzeć. Komunikaty
+	 * i tabelę odświeża atrybut {@code update} przycisku na stronie.
+	 */
+	public void deleteStudent() {
+		logg.debug("-----> usunięcie studenta {}", wybranyStudent.getId());
+		String ktory = wybranyStudent.getImie() + " " + wybranyStudent.getNazwisko();
+		if (zakwaterowanyWBazie(wybranyStudent)) {
+			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
+					"Nie można usunąć zakwaterowanego studenta " + ktory + ". Najpierw opróżnij akademik.", null);
+			return;
+		}
+		studentRepository.delete(wybranyStudent);
+		komunikaty.addMessage("Usunięcie", "Usunięto studenta " + ktory);
+		logg.info("-----> Usunięty student {}", wybranyStudent.getId());
+		studenci.remove(wybranyStudent);
+		wybranyStudent = null;
+	}
+
+	/**
+	 * Sprawdza w bazie, a nie na liście na ekranie, która mogła się zestarzeć, czy student
+	 * mieszka w pokoju.
+	 *
+	 * @param student student z listy na ekranie
+	 * @return {@code true}, gdy student jest w bazie i ma pokój
+	 */
+	private boolean zakwaterowanyWBazie(Student student) {
+		return studentRepository.findById(student.getId())
+				.map(zBazy -> zBazy.getPokoj() != null)
+				.orElse(false);
+	}
 
 	/**
 	 * Obcina spacje na brzegach, bo takie dane trafiają do bazy. Długość sprawdza walidator

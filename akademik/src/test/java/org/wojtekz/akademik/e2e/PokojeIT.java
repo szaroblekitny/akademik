@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Locator;
 
 /**
- * Testy E2E strony pokoi: dodawanie, powtórzony numer, limit miejsc, usuwanie, edycja tylko pustych pokoi
+ * Testy E2E strony pokoi: dodawanie, powtórzony numer, limit miejsc, usuwanie, edycja i usuwanie tylko pustych pokoi
  * i kolejność według numeru.
  */
 class PokojeIT extends PodstawaE2E {
@@ -23,6 +23,8 @@ class PokojeIT extends PodstawaE2E {
 	private static final int KOLUMNA_MIEJSC = 3;
 	private static final String LICZBA_MIEJSC = "Liczba miejsc musi wynosić od 1 do 20";
 	private static final String OLOWEK_WYSZARZONY = "[id$=':edycjaZablokowana']";
+	private static final String KOSZ = "[id$=':usun']";
+	private static final String KOSZ_WYSZARZONY = "[id$=':usunZablokowany']";
 
 	@BeforeEach
 	void przygotuj() {
@@ -49,7 +51,7 @@ class PokojeIT extends PodstawaE2E {
 	/** Po imporcie nikt nie jest zakwaterowany, więc każdy pokój można usunąć. */
 	@Test
 	void testUsunieciaPokoju() {
-		wiersze(TABELA, KOLUMNA_NUMERU, "104").locator("[id$=':usun']").click();
+		wiersze(TABELA, KOLUMNA_NUMERU, "104").locator(KOSZ).click();
 		element("form:usunTak").click();
 
 		assertThat(komunikaty("form:msgs")).containsText("Usunięto pokój 104");
@@ -98,6 +100,25 @@ class PokojeIT extends PodstawaE2E {
 			assertThat(wiersz.locator(OLOWEK_WYSZARZONY)).hasCount(zajety ? 1 : 0);
 			if (zajety) {
 				assertThat(wiersz.locator(OLOWEK_WYSZARZONY))
+						.hasAttribute("title", "Pokój zajęty, najpierw opróżnij akademik");
+			}
+		}
+	}
+
+	/** Zajętego pokoju nie da się usunąć: zamiast kosza ma wyszarzony kosz z podpowiedzią. */
+	@Test
+	void testWyszarzonegoKoszaPrzyZajetychPokojach() {
+		zakwateruj();
+		Set<String> zajete = new HashSet<>(pokojeNaStronieGlownej());
+
+		otworz("pokoj.xhtml");
+		for (String numer : List.of("101", "102", "103", "104")) {
+			Locator wiersz = wiersze(TABELA, KOLUMNA_NUMERU, numer);
+			boolean zajety = zajete.contains(numer);
+			assertThat(wiersz.locator(KOSZ)).hasCount(zajety ? 0 : 1);
+			assertThat(wiersz.locator(KOSZ_WYSZARZONY)).hasCount(zajety ? 1 : 0);
+			if (zajety) {
+				assertThat(wiersz.locator(KOSZ_WYSZARZONY))
 						.hasAttribute("title", "Pokój zajęty, najpierw opróżnij akademik");
 			}
 		}

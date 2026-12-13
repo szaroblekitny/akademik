@@ -240,6 +240,46 @@ class StudentBeanTest {
 				contains("zakwaterowan"), isNull());
 	}
 
+	/** Niezakwaterowany student znika z bazy i z listy na ekranie. */
+	@Test
+	void testUsunieciaNiezakwaterowanegoStudenta() {
+		studentRepo.save(student);
+		studentBean.wczytaj();
+		studentBean.setWybranyStudent(zListy(student.getId()));
+
+		studentBean.deleteStudent();
+
+		Assertions.assertTrue(studentRepo.findById(student.getId()).isEmpty(), "Student powinien zniknąć z bazy");
+		Assertions.assertTrue(studentBean.getStudenci().stream().noneMatch(naLiscie -> naLiscie.getId() == student.getId()),
+				"Student powinien zniknąć z listy");
+		verify(komunikaty).addMessage("Usunięcie", "Usunięto studenta " + KLAPA + " " + SMIESZNY);
+	}
+
+	/** Zakwaterowanego studenta nie kasujemy: komunikat zamiast skasowania, student zostaje w pokoju. */
+	@Test
+	void testUsunieciaZakwaterowanegoStudenta() {
+		Pokoj pokoj = new Pokoj();
+		pokoj.setNumerPokoju("777");
+		pokoj.setLiczbaMiejsc(2);
+		pokojRepo.save(pokoj);
+		student.setPokoj(pokoj);
+		studentRepo.save(student);
+		studentBean.wczytaj();
+		studentBean.setWybranyStudent(zListy(student.getId()));
+
+		studentBean.deleteStudent();
+
+		Assertions.assertTrue(studentRepo.findById(student.getId()).isPresent(), "Zakwaterowany student nie może zniknąć");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Usunięcie"), contains("zakwaterowan"), isNull());
+	}
+
+	/** Student z listy beana, tak jak wybiera go strona (ten sam obiekt, nie kopia z bazy). */
+	private Student zListy(long id) {
+		return studentBean.getStudenci().stream()
+				.filter(naLiscie -> naLiscie.getId() == id)
+				.findFirst().orElseThrow();
+	}
+
 	/** Za długie imię daje komunikat, a nie stronę błędu: to błąd w danych, który użytkownik poprawi. */
 	@Test
 	void testDodaniaStudentaZaDlugimImieniem() {
