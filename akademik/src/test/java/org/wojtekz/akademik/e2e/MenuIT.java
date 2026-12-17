@@ -13,12 +13,12 @@ import com.microsoft.playwright.Locator;
 /**
  * Testy E2E menu z lewej strony: jest na każdej stronie, wyróżnia bieżącą stronę i prowadzi
  * do pozostałych. Menu zastępuje przyciski nawigacji ze strony głównej i przycisk
- * „Do strony głównej” w stopce.
+ * „Do strony głównej” w stopce. Stroną główną jest strona studentów.
  */
 class MenuIT extends PodstawaE2E {
 
 	private static final String[] POZYCJE = {
-		"Strona główna", "Studenci", "Pokoje", "Import", "Eksport", "Kwaterowanie"
+		"Studenci", "Pokoje", "Import", "Eksport", "Kwaterowanie"
 	};
 
 	/**
@@ -30,8 +30,7 @@ class MenuIT extends PodstawaE2E {
 	 */
 	@ParameterizedTest(name = "{0}")
 	@CsvSource({
-		"akademik.xhtml, menu:stronaGlowna",
-		"student.xhtml, menu:studenci",
+		"akademik.xhtml, menu:studenci",
 		"pokoj.xhtml, menu:pokoje",
 		"import.xhtml, menu:import",
 		"eksport.xhtml, menu:eksport",
@@ -50,7 +49,7 @@ class MenuIT extends PodstawaE2E {
 	/** Pozycja menu przenosi na swoją stronę. */
 	@Test
 	void testPrzejsciaZMenu() {
-		otworz("student.xhtml");
+		otworz("akademik.xhtml");
 
 		element("menu:pokoje").click();
 

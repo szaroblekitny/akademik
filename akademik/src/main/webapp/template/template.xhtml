@@ -35,10 +35,9 @@
 				<!-- pozycje z outcome to zwykłe odnośniki, a bieżąca strona dostaje klasę biezacaStrona -->
 				<h:form id="menu" class="menuBoczne">
 					<p:menu id="menuGlowne">
-						<p:menuitem id="stronaGlowna" value="Strona główna" outcome="akademik" icon="pi pi-home"
+						<!-- strona główna to strona studentów -->
+						<p:menuitem id="studenci" value="Studenci" outcome="akademik" icon="pi pi-home"
 							styleClass="#{view.viewId eq '/akademik.xhtml' ? 'biezacaStrona' : ''}" />
-						<p:menuitem id="studenci" value="Studenci" outcome="student" icon="pi pi-users"
-							styleClass="#{view.viewId eq '/student.xhtml' ? 'biezacaStrona' : ''}" />
 						<p:menuitem id="pokoje" value="Pokoje" outcome="pokoj" icon="pi pi-sign-in"
 							styleClass="#{view.viewId eq '/pokoj.xhtml' ? 'biezacaStrona' : ''}" />
 						<p:menuitem id="import" value="Import" outcome="import" icon="pi pi-download"

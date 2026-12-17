@@ -2,7 +2,6 @@ package org.wojtekz.akademik.namedbean;
 
 import static org.mockito.Mockito.mock;
 
-import java.util.List;
 import java.util.Optional;
 
 import jakarta.faces.application.FacesMessage;
@@ -13,14 +12,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.AdditionalAnswers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.web.WebAppConfiguration;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Plec;
-import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
@@ -108,76 +105,6 @@ class ZakwaterujBeanTest {
 	}
 
 
-	/**
-	 * Krok 2.7 (issue #16): strona główna pokazuje studentów według numerów pokoi,
-	 * w pokoju według nazwisk, a studentów bez pokoju na końcu.
-	 * <p>
-	 * Dane są dobrane tak, żeby wychwycić dwa błędy:
-	 * <ul>
-	 * <li>kolejność ID (jak w {@code findAll()}) jest inna niż oczekiwana;</li>
-	 * <li>zwykłe {@code String.compareTo} porównuje kody znaków, więc postawiłoby
-	 *     „Tarka” przed „Świerk” i „Mak” przed „Łoś”; polska kolejność liter
-	 *     ({@code Collator}) daje odwrotnie.</li>
-	 * </ul>
-	 */
-	@Test
-	void testKolejnosciNaStronieGlownej() {
-		studentRepo.deleteAll();
-		pokojRepo.deleteAll();
-		Pokoj pokoj102 = pokoj("102");
-		Pokoj pokoj101 = pokoj("101");
-		pokojRepo.saveAll(List.of(pokoj102, pokoj101));
-		studentRepo.saveAll(List.of(
-				student("Jan", "Zając", pokoj102),
-				student("Ewa", "Tarka", pokoj101),
-				student("Adam", "Mak", null),
-				student("Piotr", "Świerk", pokoj101),
-				student("Olek", "Łoś", null)));
-
-		List<String> kolejnosc = zakwaterujBean.getStudenci().stream()
-				.map(Student::getNazwisko)
-				.toList();
-
-		Assertions.assertEquals(List.of("Świerk", "Tarka", "Zając", "Łoś", "Mak"), kolejnosc);
-	}
-
-	/**
-	 * Punkt C4 audytu po Etapie 2: JSF woła getter tabeli kilka razy przy jednym rysowaniu
-	 * strony (pomiar w Tomcacie: dwa razy), więc lista ma iść z bazy raz na żądanie.
-	 * W teście całą metodę obsługuje jedno żądanie ({@code @WebAppConfiguration}).
-	 */
-	@Test
-	void testJednegoPobraniaStudentowNaZadanie() {
-		// mock przekazujący wywołania do prawdziwego repozytorium: liczy wywołania,
-		// a dane nadal idą z bazy
-		StudentRepository liczacy = mock(StudentRepository.class, AdditionalAnswers.delegatesTo(studentRepo));
-		zakwaterujBean.setStudentRepository(liczacy);
-		try {
-			List<Student> pierwsze = zakwaterujBean.getStudenci();
-			List<Student> drugie = zakwaterujBean.getStudenci();
-
-			Assertions.assertEquals(pierwsze, drugie);
-			Mockito.verify(liczacy, Mockito.times(1)).wszyscyZPokojami();
-		} finally {
-			zakwaterujBean.setStudentRepository(studentRepo);
-		}
-	}
-
-	/**
-	 * Punkt C4: lista zapamiętana w żądaniu nie może przeżyć kwaterowania; po akcji
-	 * tabela ma pokazać nowe przydziały, a nie stan sprzed akcji.
-	 */
-	@Test
-	void testSwiezejListyPoKwaterowaniu() {
-		Assertions.assertTrue(zakwaterujBean.getStudenci().stream().allMatch(student -> student.getPokoj() == null),
-				"----> przed kwaterowaniem nikt nie powinien mieć pokoju");
-
-		zakwaterujBean.zakwateruj();
-
-		Assertions.assertTrue(zakwaterujBean.getStudenci().stream().anyMatch(student -> student.getPokoj() != null),
-				"----> po kwaterowaniu lista powinna pokazać przydziały");
-	}
-
 	/** Wszyscy mają pokój (dane testowe: 9 miejsc na 6 osób): komunikat informacyjny. */
 	@Test
 	void testKomunikatuUdanegoKwaterowania() {
@@ -194,7 +121,7 @@ class ZakwaterujBeanTest {
 	@Test
 	void testKomunikatuNieudanegoKwaterowania() {
 		for (int numer = 101; numer <= 104; numer++) {
-			studentRepo.save(student("Dodatkowy", "Student" + numer, null));
+			studentRepo.save(student("Dodatkowy", "Student" + numer));
 		}
 
 		zakwaterujBean.zakwateruj();
@@ -203,19 +130,11 @@ class ZakwaterujBeanTest {
 				Mockito.startsWith("Bez miejsca zostało osób: 1"), Mockito.isNull());
 	}
 
-	private static Pokoj pokoj(String numer) {
-		Pokoj pokoj = new Pokoj();
-		pokoj.setNumerPokoju(numer);
-		pokoj.setLiczbaMiejsc(3);
-		return pokoj;
-	}
-
-	private static Student student(String imie, String nazwisko, Pokoj pokoj) {
+	private static Student student(String imie, String nazwisko) {
 		Student student = new Student();
 		student.setImie(imie);
 		student.setNazwisko(nazwisko);
 		student.setPlec(Plec.MEZCZYZNA);
-		student.setPokoj(pokoj);
 		return student;
 	}
 }

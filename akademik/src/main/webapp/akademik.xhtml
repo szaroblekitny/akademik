@@ -1,15 +1,21 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html lang="pl" xmlns="http://www.w3.org/1999/xhtml"
-      xmlns:ui="jakarta.faces.facelets"
+	  xmlns:ui="jakarta.faces.facelets"
       xmlns:f="jakarta.faces.core"
       xmlns:h="jakarta.faces.html"
       xmlns:p="http://primefaces.org/ui">
-
 <h:head>
 	<title>Akademik</title>
-</h:head> 
+</h:head>
 <h:body>
 	<ui:composition template = "template/template.xhtml">
+		<!-- przy każdym wejściu na stronę (GET, nie przy kliknięciach AJAX) lista wczytuje się
+		     z bazy na nowo, więc po imporcie czy kwaterowaniu nie jest nieaktualna (audyt A3) -->
+		<ui:define name="metadata">
+			<f:metadata>
+				<f:viewAction action="#{studentBean.wczytaj}"/>
+			</f:metadata>
+		</ui:define>
     	<ui:define name="header">
 			<h2>Obsługa akademika</h2>
 		</ui:define>
@@ -19,46 +25,140 @@
 			<p:growl id="glownemsgs" showDetail="true" severity="info,warn" />
 			<p:growl id="glownemsgsbledy" showDetail="true" severity="error,fatal" sticky="true" />
 
- 			<!-- obsługa przycisków -->
+			<!-- raporty kwaterunku do pobrania; nawigacja jest w menu szablonu, a to commandButton, -->
+			<!-- który wysyła formularz; ajax="false", bo to plik -->
 			<h:form id="glowny" class="gornymargines">
-				<!-- raport kwaterunku do pobrania (krok 2.4); nawigacja jest w menu szablonu, -->
-				<!-- a to commandButton, który wysyła formularz; ajax="false", bo to plik -->
 				<span class="otoczkaBut">
 					<p:commandButton id="raportXml" value="Raport XML" icon="pi pi-file" ajax="false">
 						<p:fileDownload value="#{raportBean.raportXml}" />
 					</p:commandButton>
 				</span>
-				<!-- raport HTML (krok 2.5): ten sam raport przekształcony arkuszem XSLT -->
+				<!-- ten sam raport przekształcony arkuszem XSLT -->
 				<span class="otoczkaBut">
 					<p:commandButton id="raportHtml" value="Raport HTML" icon="pi pi-table" ajax="false">
 						<p:fileDownload value="#{raportBean.raportHtml}" />
 					</p:commandButton>
 				</span>
 			</h:form>
-			
-			<!-- tabela kwaterunków -->
-			<div class="wolnewokolo">
-				<p:dataTable id="kwaterunek" var="student" value="#{zakwaterujBean.studenci}" size="small" stripedRows="true">
-		    		<p:column headerText="Pokoj">
-		        		<h:outputText value="#{student.pokoj.numerPokoju}" />
-		    		</p:column>
 
-		    		<p:column headerText="Imię">
-		        		<h:outputText value="#{student.imie}" />
-		    		</p:column>
+			<!-- tabela studentów z pokojami: przegląd stanu akademika, edycja i kasowanie -->
+			<h:form id="form">
+				<!-- wyskakujące komunikaty -->
+				<p:growl id="msgs" showDetail="true"/>
 
-					<p:column headerText="Nazwisko">
-		        		<h:outputText value="#{student.nazwisko}" />
-		    		</p:column>
+				<!-- podpowiedź przy wyszarzonym ołówku i koszu: pokazuje tekst z atrybutu title, ale szybciej -->
+				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
+				<p:tooltip globalSelector=".olowekNieaktywny, .koszNieaktywny" showDelay="100" />
 
-		    		<p:column headerText="Płeć">
-		        		<h:outputText value="#{student.plec}" />
-		    		</p:column>
+				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="true" class="dolnymargines" size="small" stripedRows="true">
+	        		<f:facet name="header">Studenci</f:facet>
 
-				</p:dataTable>
-			</div>
+	        		<p:ajax event="rowEdit" listener="#{studentBean.onRowEdit}" update=":form:msgs" />
+	        		<p:ajax event="rowEditCancel" listener="#{studentBean.onRowCancel}" update=":form:msgs" />
 
+	        		<!-- pokój tylko wyświetlany: przydziela go kwaterowanie -->
+	        		<p:column id="colpokoj" headerText="Pokój">
+	            		<h:outputText value="#{student.pokoj.numerPokoju}" />
+	        		</p:column>
+
+	        		<p:column id="colimie" headerText="Imię">
+	            		<p:cellEditor>
+	                		<f:facet name="output"><h:outputText value="#{student.imie}" /></f:facet>
+	                		<f:facet name="input"><p:inputText id="imieEdycja" value="#{student.imie}" class="szerokosc100procent" maxlength="500" required="true" requiredMessage="Podaj imię studenta" /></f:facet>
+	            		</p:cellEditor>
+	        		</p:column>
+
+	        		<p:column id="colnazwisko" headerText="Nazwisko">
+	            		<p:cellEditor>
+	                		<f:facet name="output"><h:outputText value="#{student.nazwisko}" /></f:facet>
+							<f:facet name="input"><p:inputText id="nazwiskoEdycja" value="#{student.nazwisko}" class="szerokosc100procent" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta"/></f:facet>
+	            		</p:cellEditor>
+	        		</p:column>
+
+	        		<!-- Płcie -->
+	        		<p:column id="colplec" headerText="Płeć">
+	        			<p:cellEditor>
+	                		<f:facet name="output">
+		        			<h:outputText value="#{student.plec eq 'KOBIETA' ? 'Kobieta' : 'Mężczyzna'}" />
+		        			</f:facet>
+		        			<f:facet name="input">
+		        			<p:selectOneRadio value="#{student.plec}" unselectable="false" disabled="false">
+		            			<f:selectItem itemLabel="Kobieta" itemValue="KOBIETA" />
+		            			<f:selectItem itemLabel="Mężczyzna" itemValue="MEZCZYZNA" />
+		        			</p:selectOneRadio>
+		        			</f:facet>
+	        			</p:cellEditor>
+	    			</p:column>
+
+	 				<!-- Id tylko wyświetlane, na końcu wiersza -->
+	        		<p:column id="colidstudenta" headerText="Id studenta">
+	            		<h:outputText value="#{student.id}" />
+	        		</p:column>
+
+	        		<!-- guzik edycji; zakwaterowanego studenta nie edytujemy, bean sprawdza to też sam, -->
+	        		<!-- bo lista na ekranie mogła się zestarzeć; p:rowEditor nie ma atrybutu disabled, -->
+	        		<!-- więc zamiast niego stoi wyszarzona ikona z podpowiedzią -->
+	        		<p:column id="guzikedycji" class="kolumnaedycji">
+	            		<p:rowEditor id="edycja" rendered="#{empty student.pokoj}" />
+	            		<h:outputText id="edycjaZablokowana" rendered="#{not empty student.pokoj}"
+	            			styleClass="pi pi-pencil olowekNieaktywny"
+	            			title="Student zakwaterowany, najpierw opróżnij akademik" />
+	        		</p:column>
+
+	        		<!-- guzik kasowania; zakwaterowanego studenta nie kasujemy, bean sprawdza to też sam, -->
+	        		<!-- a zamiast kosza stoi wyszarzona ikona z podpowiedzią, tak jak przy ołówku -->
+	        		<p:column class="kolumnakasowania">
+						<p:commandButton id="usun" rendered="#{empty student.pokoj}" class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" oncomplete="PF('deleteStudentDialog').show()">
+							<f:setPropertyActionListener value="#{student}" target="#{studentBean.wybranyStudent}"/>
+						</p:commandButton>
+						<h:outputText id="usunZablokowany" rendered="#{not empty student.pokoj}"
+							styleClass="pi pi-trash koszNieaktywny"
+							title="Student zakwaterowany, najpierw opróżnij akademik" />
+	        		</p:column>
+	        	</p:dataTable>
+
+				<!-- potwierdzenie kasowania i wywołanie metody studentBean.deleteStudent -->
+	        	<p:confirmDialog widgetVar="deleteStudentDialog" showEffect="fade" width="300" message="Usunąć wybranego studenta ze spisu?" severity="info">
+					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{studentBean.deleteStudent}" process="@this"
+						update=":form:msgs :form:studentTab" oncomplete="PF('deleteStudentDialog').hide()"/>
+					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deleteStudentDialog').hide()"/>
+				</p:confirmDialog>
+
+       			<!-- fokus - tworzenie nowego studenta w panelu -->
+       			<p:panel id="panel" header="Nowy student">
+
+        			<p:focus context="panel"/>
+
+        			<h:panelGrid columns="3">
+        				<div>
+	        				<p:outputLabel for="imie" value="Imię" />
+	            			<p:inputText id="imie" value="#{studentBean.imie}" maxlength="500" required="true" requiredMessage="Podaj imię studenta" />
+            			</div>
+            			<div>
+	        				<p:outputLabel for="nazwisko" value="Nazwisko" />
+	            			<p:inputText id="nazwisko" value="#{studentBean.nazwisko}" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta"/>
+            			</div>
+            			<div>
+            				<p:outputLabel for="plec" value="Płeć" />
+            				<!-- required: bez płci student nie trafi do bazy (błąd z 11.11.2026) -->
+            				<p:selectOneRadio id="plec" value="#{studentBean.plec}" unselectable="false" disabled="false"
+            						required="true" requiredMessage="Wybierz płeć studenta">
+		            			<f:selectItem itemLabel="Kobieta" itemValue="KOBIETA" />
+		            			<f:selectItem itemLabel="Mężczyzna" itemValue="MEZCZYZNA" />
+		        			</p:selectOneRadio>
+            			</div>
+        			</h:panelGrid>
+        			<!-- p:outputLabel sam dopisuje gwiazdkę przy polu z required="true" -->
+        			<p class="przypis">Pola oznaczone gwiazdką (*) są wymagane.</p>
+
+        			<p:commandButton id="zapisz" value="Zapisz" styleClass="ui-priority-primary" process="@parent" update=":form:msgs"
+                            action="#{studentBean.onAddNew()}"
+                            oncomplete="if (!args.validationFailed) PF('studenci').addRow();"/>
+    			</p:panel>
+
+			</h:form>
 		</ui:define>
 	</ui:composition>
+
 </h:body>
 </html>

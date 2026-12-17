@@ -2,14 +2,17 @@ package org.wojtekz.akademik.e2e;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
+import java.util.List;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Locator;
 
 /**
- * Testy E2E strony studentów: dodawanie, edycja wiersza tabeli, usuwanie i blokada edycji
- * oraz usuwania zakwaterowanych.
+ * Testy E2E strony studentów, czyli strony głównej: kolumny i kolejność tabeli, dodawanie,
+ * edycja wiersza, usuwanie i blokada edycji oraz usuwania zakwaterowanych.
  */
 class StudenciIT extends PodstawaE2E {
 
@@ -22,7 +25,25 @@ class StudenciIT extends PodstawaE2E {
 	@BeforeEach
 	void przygotuj() {
 		zaimportuj();
-		otworz("student.xhtml");
+		otworz("akademik.xhtml");
+	}
+
+	/** Tabela pokazuje pokój na początku wiersza, a identyfikator studenta przed przyciskami. */
+	@Test
+	void testKolumnTabeli() {
+		assertThat(element(TABELA).locator("thead th"))
+				.hasText(new String[] {"Pokój", "Imię", "Nazwisko", "Płeć", "Id studenta", "", ""});
+	}
+
+	/** Po kwaterowaniu studenci są uporządkowani według numerów pokoi. */
+	@Test
+	void testKolejnosciPoKwaterowaniu() {
+		zakwateruj();
+
+		List<String> pokoje = pokojeNaStronieGlownej();
+
+		Assertions.assertEquals(7, pokoje.size(), "W tabeli powinno być 7 studentów: " + pokoje);
+		Assertions.assertEquals(pokoje.stream().sorted().toList(), pokoje, "Studenci według pokoi");
 	}
 
 	@Test
@@ -65,7 +86,7 @@ class StudenciIT extends PodstawaE2E {
 	void testWyszarzonegoOlowkaPrzyZakwaterowanych() {
 		zakwateruj();
 
-		otworz("student.xhtml");
+		otworz("akademik.xhtml");
 		Locator tabela = element(TABELA + "_data");
 		assertThat(tabela.locator(".ui-row-editor-pencil")).hasCount(0);
 		assertThat(tabela.locator(OLOWEK_WYSZARZONY)).hasCount(7);
@@ -88,7 +109,7 @@ class StudenciIT extends PodstawaE2E {
 	void testWyszarzonegoKoszaPrzyZakwaterowanych() {
 		zakwateruj();
 
-		otworz("student.xhtml");
+		otworz("akademik.xhtml");
 		Locator tabela = element(TABELA + "_data");
 		assertThat(tabela.locator(KOSZ)).hasCount(0);
 		assertThat(tabela.locator(KOSZ_WYSZARZONY)).hasCount(7);

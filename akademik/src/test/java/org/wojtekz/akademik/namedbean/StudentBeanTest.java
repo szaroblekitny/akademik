@@ -12,6 +12,7 @@ import jakarta.faces.component.behavior.Behavior;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -238,6 +239,66 @@ class StudentBeanTest {
 		Assertions.assertNotNull(wBazie.getPokoj(), "Student ma zostać w pokoju");
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja studenta"),
 				contains("zakwaterowan"), isNull());
+	}
+
+	/**
+	 * Lista na stronie studentów: według numerów pokoi, w pokoju według nazwisk i imion,
+	 * a studenci bez pokoju na końcu. Dane są dobrane tak, żeby wychwycić dwa błędy:
+	 * <ul>
+	 * <li>kolejność ID (jak w {@code findAll()}) jest inna niż oczekiwana;</li>
+	 * <li>zwykłe {@code String.compareTo} porównuje kody znaków, więc postawiłoby
+	 *     „Tarka” przed „Świerk” i „Mak” przed „Łoś”; polska kolejność liter
+	 *     ({@code Collator}) daje odwrotnie.</li>
+	 * </ul>
+	 */
+	@Test
+	void testKolejnosciStudentow() {
+		studentRepo.deleteAll();
+		pokojRepo.deleteAll();
+		Pokoj pokoj102 = pokoj("102");
+		Pokoj pokoj101 = pokoj("101");
+		pokojRepo.saveAll(List.of(pokoj102, pokoj101));
+		studentRepo.saveAll(List.of(
+				student("Jan", "Zając", pokoj102),
+				student("Ewa", "Tarka", pokoj101),
+				student("Adam", "Mak", null),
+				student("Piotr", "Świerk", pokoj101),
+				student("Olek", "Łoś", null)));
+
+		studentBean.wczytaj();
+
+		Assertions.assertEquals(List.of("Świerk", "Tarka", "Zając", "Łoś", "Mak"),
+				studentBean.getStudenci().stream().map(Student::getNazwisko).toList());
+	}
+
+	/** Strona czyta numer pokoju po zamknięciu transakcji, więc pokój ma przyjść razem ze studentem. */
+	@Test
+	void testPokojuWczytanegoZeStudentem() {
+		Pokoj pokoj = pokoj("777");
+		pokojRepo.save(pokoj);
+		student.setPokoj(pokoj);
+		studentRepo.save(student);
+
+		studentBean.wczytaj();
+
+		Assertions.assertTrue(Hibernate.isInitialized(zListy(student.getId()).getPokoj()),
+				"Pokój studenta powinien być wczytany razem z listą");
+	}
+
+	private static Pokoj pokoj(String numer) {
+		Pokoj pokoj = new Pokoj();
+		pokoj.setNumerPokoju(numer);
+		pokoj.setLiczbaMiejsc(3);
+		return pokoj;
+	}
+
+	private static Student student(String imie, String nazwisko, Pokoj pokoj) {
+		Student student = new Student();
+		student.setImie(imie);
+		student.setNazwisko(nazwisko);
+		student.setPlec(Plec.MEZCZYZNA);
+		student.setPokoj(pokoj);
+		return student;
 	}
 
 	/** Niezakwaterowany student znika z bazy i z listy na ekranie. */

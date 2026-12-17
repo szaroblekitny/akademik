@@ -1,6 +1,8 @@
 package org.wojtekz.akademik.namedbean;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import jakarta.faces.application.FacesMessage;
@@ -13,6 +15,7 @@ import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
+import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.StudentRepository;
@@ -90,10 +93,10 @@ public class StudentBean implements Serializable {
 	}
 
 	/**
-	 * Lista studentów dla PrimeFaces. Brana z bazy <b>tylko</b>
-	 * w przypadku, gdy jest nullem. 
+	 * Lista studentów dla tabeli na stronie głównej. Brana z bazy <b>tylko</b>
+	 * w przypadku, gdy jest nullem; kolejność opisuje {@link #wczytaj()}.
 	 * 
-	 * @return po prostu wszyscy studenci jako lista
+	 * @return wszyscy studenci w kolejności do wyświetlenia
 	 */
 	public List<Student> getStudenci() {
 		logg.trace("---------> początek getStudenci");
@@ -234,9 +237,31 @@ public class StudentBean implements Serializable {
 	 * czy zmianach na innym ekranie lista nie jest już nieaktualna. Między kliknięciami
 	 * na tej samej stronie (AJAX) lista zostaje w sesji, bo edycja wierszy w tabeli
 	 * PrimeFaces potrzebuje tej samej listy między żądaniami.
+	 * <p>
+	 * Studenci są uporządkowani według numerów pokoi, w pokoju według nazwisk i imion,
+	 * a studenci bez pokoju idą na koniec. Sortuje Java, a nie baza ({@code ORDER BY}):
+	 * {@link PolskaKolejnosc} (polski {@code Collator}) daje tę samą kolejność liter
+	 * w testach (HSQLDB), w Tomcacie (PostgreSQL) i w raporcie kwaterunku, niezależnie
+	 * od ustawień bazy.
 	 */
 	public void wczytaj() {
 		logg.debug("---------> wczytanie studentów z bazy");
-		studenci = studentRepository.findAll();
+		// nowy komparator przy każdym wywołaniu, bo Collator nie jest bezpieczny wielowątkowo
+		Comparator<String> napisy = PolskaKolejnosc.napisow();
+		Comparator<Student> kolejnosc = Comparator
+				.comparing(StudentBean::numerPokoju, napisy)
+				.thenComparing(Student::getNazwisko, napisy)
+				.thenComparing(Student::getImie, napisy);
+
+		// razem z pokojami, bo strona czyta numery pokoi po zamknięciu transakcji;
+		// repozytorium może zwrócić listę, której nie wolno zmieniać, więc sortujemy kopię
+		List<Student> wczytani = new ArrayList<>(studentRepository.wszyscyZPokojami());
+		wczytani.sort(kolejnosc);
+		studenci = wczytani;
+	}
+
+	/** @return numer pokoju studenta albo {@code null}, gdy student nie ma pokoju */
+	private static String numerPokoju(Student student) {
+		return student.getPokoj() == null ? null : student.getPokoj().getNumerPokoju();
 	}
 }

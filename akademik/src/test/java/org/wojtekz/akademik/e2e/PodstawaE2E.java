@@ -144,13 +144,13 @@ abstract class PodstawaE2E {
 	}
 
 	/**
-	 * Numery pokoi z pierwszej kolumny tabeli kwaterunku na stronie głównej, po jednym
+	 * Numery pokoi z pierwszej kolumny tabeli studentów na stronie głównej, po jednym
 	 * na studenta. Student bez pokoju ma pusty napis.
 	 *
 	 * @return numery pokoi w kolejności wierszy tabeli
 	 */
 	protected List<String> pokojeNaStronieGlownej() {
 		otworz("akademik.xhtml");
-		return strona.locator("[id='kwaterunek_data'] > tr > td:first-child").allTextContents();
+		return strona.locator("[id='form:studentTab_data'] > tr > td:first-child").allTextContents();
 	}
 }
