@@ -7,7 +7,6 @@
       xmlns:p="http://primefaces.org/ui">
 <h:head>
 	<title>Akademik</title>
-	<link rel="stylesheet" type="text/css" href="akademik.css"/>
 </h:head>
 <h:body>
 	<ui:composition template = "template/template.xhtml">
@@ -32,7 +31,7 @@
 				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
 				<p:tooltip globalSelector=".olowekNieaktywny, .koszNieaktywny" showDelay="100" />
 
-				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="true" class="dolnymargines">
+				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="true" class="dolnymargines" size="small" stripedRows="true">
 	        		<f:facet name="header">Studenci</f:facet>
 
 	        		<p:ajax event="rowEdit" listener="#{studentBean.onRowEdit}" update=":form:msgs" />

@@ -16,29 +16,46 @@
 		<h:outputStylesheet name="css/akademik.css"/>
 		<!-- adres bezwzględny: względne "favicon.ico" pod /faces/ trafiało do FacesServlet -->
 		<link rel="icon" href="#{request.contextPath}/favicon.ico"/>
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato" />
+		<!-- czcionka systemowa (akademik.css), bez Google Fonts: każde wejście na stronę -->
+		<!-- byłoby zapytaniem do zewnętrznego serwera, a bez internetu czcionki i tak by nie było -->
 	</h:head>
 	<!-- międzymordzie -->
 	<h:body>
-		<!-- wnętrze body szablonu -->
-		<div class="naglowek">
-			<ui:insert name="header" >
-				<ui:include src="header.xhtml" />
-			</ui:insert>
-		</div>
-		<br/>
+		<!-- wnętrze body szablonu: wąska kolumna na środku, w niej nagłówek, a pod nim menu i treść -->
+		<div class="uklad">
+			<div class="naglowek">
+				<ui:insert name="header" >
+					<ui:include src="header.xhtml" />
+				</ui:insert>
+			</div>
 
-		<div class="zawartosc">
-			<ui:insert name="content" >
-				<ui:include src="contents.xhtml" />
-			</ui:insert>
-		</div>
-		<br/>
+			<div class="srodek">
+				<!-- menu widoczne zawsze, więc strony nie potrzebują przycisków powrotu; własny -->
+				<!-- formularz, bo formularzy JSF nie można zagnieżdżać, a strony mają swoje; -->
+				<!-- pozycje z outcome to zwykłe odnośniki, a bieżąca strona dostaje klasę biezacaStrona -->
+				<h:form id="menu" class="menuBoczne">
+					<p:menu id="menuGlowne">
+						<p:menuitem id="stronaGlowna" value="Strona główna" outcome="akademik" icon="pi pi-home"
+							styleClass="#{view.viewId eq '/akademik.xhtml' ? 'biezacaStrona' : ''}" />
+						<p:menuitem id="studenci" value="Studenci" outcome="student" icon="pi pi-users"
+							styleClass="#{view.viewId eq '/student.xhtml' ? 'biezacaStrona' : ''}" />
+						<p:menuitem id="pokoje" value="Pokoje" outcome="pokoj" icon="pi pi-sign-in"
+							styleClass="#{view.viewId eq '/pokoj.xhtml' ? 'biezacaStrona' : ''}" />
+						<p:menuitem id="import" value="Import" outcome="import" icon="pi pi-download"
+							styleClass="#{view.viewId eq '/import.xhtml' ? 'biezacaStrona' : ''}" />
+						<p:menuitem id="eksport" value="Eksport" outcome="eksport" icon="pi pi-upload"
+							styleClass="#{view.viewId eq '/eksport.xhtml' ? 'biezacaStrona' : ''}" />
+						<p:menuitem id="kwaterowanie" value="Kwaterowanie" outcome="kwateruj" icon="pi pi-key"
+							styleClass="#{view.viewId eq '/kwateruj.xhtml' ? 'biezacaStrona' : ''}" />
+					</p:menu>
+				</h:form>
 
-		<div class="dolek">
-			<ui:insert name="footer" >
-				<ui:include src="footer.xhtml" />
-			</ui:insert>
+				<div class="zawartosc">
+					<ui:insert name="content" >
+						<ui:include src="contents.xhtml" />
+					</ui:insert>
+				</div>
+			</div>
 		</div>
 	<!-- koniec body szablonu -->
 	</h:body>

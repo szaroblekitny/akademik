@@ -26,11 +26,12 @@ class IdentyfikatoryIT extends PodstawaE2E {
 	@ParameterizedTest(name = "{0}: {1}")
 	@CsvSource({
 		"akademik.xhtml, glownemsgs",
-		"akademik.xhtml, glowny:studenci",
-		"akademik.xhtml, glowny:pokoje",
-		"akademik.xhtml, glowny:import",
-		"akademik.xhtml, glowny:eksport",
-		"akademik.xhtml, glowny:kwaterowanie",
+		"akademik.xhtml, menu:stronaGlowna",
+		"akademik.xhtml, menu:studenci",
+		"akademik.xhtml, menu:pokoje",
+		"akademik.xhtml, menu:import",
+		"akademik.xhtml, menu:eksport",
+		"akademik.xhtml, menu:kwaterowanie",
 		"akademik.xhtml, glowny:raportXml",
 		"akademik.xhtml, glowny:raportHtml",
 		"akademik.xhtml, kwaterunek",

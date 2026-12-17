@@ -7,8 +7,6 @@
 
 <h:head>
 	<title>Akademik</title>
-	<h:outputStylesheet name="primeicons/primeicons.css" library="primefaces" />
-	<link rel="stylesheet" type="text/css" href="akademik.css"/>
 </h:head> 
 <h:body>
 	<ui:composition template = "template/template.xhtml">
@@ -23,24 +21,8 @@
 
  			<!-- obsługa przycisków -->
 			<h:form id="glowny" class="gornymargines">
-				<span class="otoczkaBut">
-					<p:button id="studenci" outcome="student" value="Studenci" icon="pi pi-users" />
-				</span>
-				<span class="otoczkaBut">
-					<p:button id="pokoje" outcome="pokoj" value="Pokoje" icon="pi pi-sign-in" />
-				</span>
-
-				<span class="otoczkaBut">
-					<p:button id="import" outcome="import" value="Import" icon="pi pi-download" />
-				</span>
-				<span class="otoczkaBut">
-					<p:button id="eksport" outcome="eksport" value="Eksport" icon="pi pi-upload" />
-				</span>
-				<span class="otoczkaBut">
-					<p:button id="kwaterowanie" outcome="kwateruj" value="Kwaterowanie" icon="pi pi-key" />
-				</span>
-				<!-- raport kwaterunku do pobrania (krok 2.4); w odróżnieniu od przycisków -->
-				<!-- nawigacji to commandButton, który wysyła formularz; ajax="false", bo to plik -->
+				<!-- raport kwaterunku do pobrania (krok 2.4); nawigacja jest w menu szablonu, -->
+				<!-- a to commandButton, który wysyła formularz; ajax="false", bo to plik -->
 				<span class="otoczkaBut">
 					<p:commandButton id="raportXml" value="Raport XML" icon="pi pi-file" ajax="false">
 						<p:fileDownload value="#{raportBean.raportXml}" />
@@ -56,7 +38,7 @@
 			
 			<!-- tabela kwaterunków -->
 			<div class="wolnewokolo">
-				<p:dataTable id="kwaterunek" var="student" value="#{zakwaterujBean.studenci}">
+				<p:dataTable id="kwaterunek" var="student" value="#{zakwaterujBean.studenci}" size="small" stripedRows="true">
 		    		<p:column headerText="Pokoj">
 		        		<h:outputText value="#{student.pokoj.numerPokoju}" />
 		    		</p:column>
@@ -77,8 +59,6 @@
 			</div>
 
 		</ui:define>
-		<!-- pusty footer, zachowuje tylko css -->
-		<ui:define name="footer"/>
 	</ui:composition>
 </h:body>
 </html>

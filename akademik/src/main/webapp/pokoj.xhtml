@@ -7,7 +7,6 @@
 
 <h:head>
 	<title>Akademik</title>
-	<link rel="stylesheet" type="text/css" href="akademik.css"/>
 </h:head> 
 <h:body>
 	<ui:composition template = "template/template.xhtml">
@@ -31,7 +30,7 @@
 				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
 				<p:tooltip globalSelector=".olowekNieaktywny, .koszNieaktywny" showDelay="100" />
 			
-				<p:dataTable id="pokojTab" widgetVar="pokoje" var="pokoj" value="#{pokojBean.pokoje}" editable="true" class="dolnymargines" rowKey="#{pokoj.id}">
+				<p:dataTable id="pokojTab" widgetVar="pokoje" var="pokoj" value="#{pokojBean.pokoje}" editable="true" class="dolnymargines" rowKey="#{pokoj.id}" size="small" stripedRows="true">
 	        		<f:facet name="header">Edycja</f:facet>
 
 					<p:ajax event="rowEdit" listener="#{pokojBean.onRowEdit}" update=":form:msgs" />

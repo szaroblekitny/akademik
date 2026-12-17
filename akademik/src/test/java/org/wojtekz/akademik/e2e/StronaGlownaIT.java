@@ -13,8 +13,8 @@ import com.microsoft.playwright.options.AriaRole;
 class StronaGlownaIT extends PodstawaE2E {
 
 	/**
-	 * Strona główna pokazuje nagłówek i tabelę kwaterunków. Tabela czyta studentów z bazy,
-	 * więc błąd połączenia z bazą przeniósłby na stronę błędu i nagłówka by nie było.
+	 * Strona główna pokazuje nagłówek, menu i tabelę kwaterunków. Tabela czyta studentów
+	 * z bazy, więc błąd połączenia z bazą przeniósłby na stronę błędu i nagłówka by nie było.
 	 */
 	@Test
 	void testOtwarciaStronyGlownej() {
@@ -23,7 +23,7 @@ class StronaGlownaIT extends PodstawaE2E {
 		assertThat(strona).hasTitle("Akademik");
 		assertThat(strona.getByRole(AriaRole.HEADING,
 				new Page.GetByRoleOptions().setName("Obsługa akademika"))).isVisible();
-		assertThat(strona.getByRole(AriaRole.BUTTON,
-				new Page.GetByRoleOptions().setName("Kwaterowanie"))).isVisible();
+		assertThat(element("menu:kwaterowanie")).isVisible();
+		assertThat(element("menu:kwaterowanie")).hasText("Kwaterowanie");
 	}
 }
