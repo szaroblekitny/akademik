@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Locator;
 
 /**
- * Testy E2E strony pokoi: dodawanie, powtórzony numer, limit miejsc, usuwanie, edycja i usuwanie tylko pustych pokoi
- * i kolejność według numeru.
+ * Testy E2E strony pokoi: dodawanie w okienku otwieranym z menu, powtórzony numer, limit miejsc,
+ * usuwanie, edycja i usuwanie tylko pustych pokoi i kolejność według numeru.
  */
 class PokojeIT extends PodstawaE2E {
 
@@ -25,6 +25,9 @@ class PokojeIT extends PodstawaE2E {
 	private static final String OLOWEK_WYSZARZONY = "[id$=':edycjaZablokowana']";
 	private static final String KOSZ = "[id$=':usun']";
 	private static final String KOSZ_WYSZARZONY = "[id$=':usunZablokowany']";
+	private static final String OKNO = "oknoPokoju";
+	private static final String BLEDY = "nowyPokoj:bledy";
+	private static final String KOMUNIKATY_OKIENEK = "okienkamsgs";
 
 	@BeforeEach
 	void przygotuj() {
@@ -32,20 +35,57 @@ class PokojeIT extends PodstawaE2E {
 		otworz("pokoj.xhtml");
 	}
 
+	/** Po udanym zapisie okienko się zamyka, a tabela pokazuje nowy pokój. */
 	@Test
 	void testDodaniaPokoju() {
 		dodajPokoj("105", "2");
 
-		assertThat(komunikaty("form:msgs")).containsText("numerPokoju=105");
+		assertThat(komunikaty(KOMUNIKATY_OKIENEK)).containsText("numerPokoju=105");
+		assertThat(element(OKNO)).isHidden();
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "105")).hasCount(1);
 	}
 
+	/** Błąd wykryty w beanie zostawia okienko otwarte, z komunikatem w okienku. */
 	@Test
 	void testPowtorzonegoNumeru() {
 		dodajPokoj("101", "2");
 
-		assertThat(komunikaty("form:msgs")).containsText("Pokój o numerze 101 już jest");
+		assertThat(element(BLEDY)).containsText("Pokój o numerze 101 już jest");
+		assertThat(element(OKNO)).isVisible();
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "101")).hasCount(1);
+	}
+
+	/** Puste pola sprawdza JSF; okienko też zostaje otwarte. */
+	@Test
+	void testPustegoNumeruPrzyDodawaniu() {
+		dodajPokoj("", "2");
+
+		assertThat(element(BLEDY)).containsText("Podaj numer pokoju");
+		assertThat(element(OKNO)).isVisible();
+	}
+
+	/** Anulowanie zamyka okienko i czyści pola, więc po ponownym otwarciu nie ma starych wpisów. */
+	@Test
+	void testAnulowaniaOkienka() {
+		element("menu:nowyPokoj").click();
+		element("nowyPokoj:numer").fill("105");
+		element("nowyPokoj:anuluj").click();
+		assertThat(element(OKNO)).isHidden();
+
+		element("menu:nowyPokoj").click();
+		assertThat(element(OKNO)).isVisible();
+		assertThat(element("nowyPokoj:numer")).hasValue("");
+	}
+
+	/** Okienko jest w szablonie, więc pokój da się dodać także z innej strony. */
+	@Test
+	void testDodaniaPokojuZInnejStrony() {
+		otworz("import.xhtml");
+		dodajPokoj("105", "2");
+
+		assertThat(komunikaty(KOMUNIKATY_OKIENEK)).containsText("numerPokoju=105");
+		otworz("pokoj.xhtml");
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "105")).hasCount(1);
 	}
 
 	/** Po imporcie nikt nie jest zakwaterowany, więc każdy pokój można usunąć. */
@@ -63,7 +103,8 @@ class PokojeIT extends PodstawaE2E {
 	void testZaWieluMiejscPrzyDodawaniu() {
 		dodajPokoj("105", "25");
 
-		assertThat(komunikaty("form:msgs")).containsText(LICZBA_MIEJSC);
+		assertThat(element(BLEDY)).containsText(LICZBA_MIEJSC);
+		assertThat(element(OKNO)).isVisible();
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "105")).hasCount(0);
 	}
 
@@ -124,20 +165,23 @@ class PokojeIT extends PodstawaE2E {
 		}
 	}
 
-	/** Pokoje są uporządkowane według numeru: pokój 100 dodany po imporcie stoi na początku. */
+	/**
+	 * Pokoje są uporządkowane według numeru: pokój 100 dodany po imporcie od razu stoi
+	 * na początku, bez ponownego wejścia na stronę.
+	 */
 	@Test
 	void testKolejnosciPokoi() {
 		dodajPokoj("100", "2");
-		assertThat(komunikaty("form:msgs")).containsText("numerPokoju=100");
+		assertThat(komunikaty(KOMUNIKATY_OKIENEK)).containsText("numerPokoju=100");
 
-		otworz("pokoj.xhtml");
 		assertThat(element(TABELA + "_data").locator(":scope > tr > td:nth-child(" + KOLUMNA_NUMERU + ")"))
 				.hasText(new String[] {"100", "101", "102", "103", "104"});
 	}
 
 	private void dodajPokoj(String numer, String miejsca) {
-		element("form:numerPok").fill(numer);
-		element("form:liczbaMiejsc").fill(miejsca);
-		element("form:zapisz").click();
+		element("menu:nowyPokoj").click();
+		element("nowyPokoj:numer").fill(numer);
+		element("nowyPokoj:miejsca").fill(miejsca);
+		element("nowyPokoj:zapisz").click();
 	}
 }

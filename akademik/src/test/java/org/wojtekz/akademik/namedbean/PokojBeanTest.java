@@ -225,6 +225,19 @@ class PokojBeanTest {
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("miejsc"), isNull());
 	}
 
+	/** Bez podanej liczby miejsc pokój też nie trafia do bazy, a bean nie rzuca wyjątku. */
+	@Test
+	void testDodaniaPokojuBezPodanejLiczbyMiejsc() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("300");
+		testowanyBean.setLiczbaMiejsc(null);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertEquals(3, pokojRepository.count(), "Pokój bez liczby miejsc nie może trafić do bazy");
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Tworzenie"), contains("miejsc"), isNull());
+	}
+
 	/** Więcej miejsc, niż przyjmuje schemat pliku danych, zepsułoby potem eksport. */
 	@Test
 	void testDodaniaPokojuZaWieluMiejsc() {
@@ -378,5 +391,49 @@ class PokojBeanTest {
 		Assertions.assertEquals(List.of("100", "150", "200", "500"),
 				testowanyBean.getPokoje().stream().map(Pokoj::getNumerPokoju).toList(),
 				"Pokoje mają być uporządkowane według numeru");
+	}
+
+	/**
+	 * Błąd wykryty w beanie oznacza żądanie jako nieudane, żeby okienko nowego pokoju
+	 * zostało otwarte; udany zapis tego nie robi.
+	 */
+	@Test
+	void testOznaczeniaNiepowodzeniaPrzyDodawaniu() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("200");
+		testowanyBean.setLiczbaMiejsc(2);
+		testowanyBean.onAddNew();
+		verify(komunikaty, times(1)).oznaczNiepowodzenie();
+
+		testowanyBean.setNumerPokoju("300");
+		testowanyBean.setLiczbaMiejsc(2);
+		testowanyBean.onAddNew();
+		verify(komunikaty, times(1)).oznaczNiepowodzenie();
+	}
+
+	/** Nowy pokój staje na liście od razu na swoim miejscu, a nie na końcu. */
+	@Test
+	void testKolejnosciPoDodaniu() {
+		testowanyBean.wczytaj();
+		testowanyBean.setNumerPokoju("150");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		testowanyBean.onAddNew();
+
+		Assertions.assertEquals(List.of("100", "150", "200", "500"),
+				testowanyBean.getPokoje().stream().map(Pokoj::getNumerPokoju).toList(),
+				"Nowy pokój ma stanąć według numeru");
+	}
+
+	/** Zamknięcie okienka bez zapisu czyści jego pola. */
+	@Test
+	void testAnulowaniaNowegoPokoju() {
+		testowanyBean.setNumerPokoju("300");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		testowanyBean.anulujNowy();
+
+		Assertions.assertNull(testowanyBean.getNumerPokoju(), "Numer pokoju");
+		Assertions.assertNull(testowanyBean.getLiczbaMiejsc(), "Liczba miejsc");
 	}
 }

@@ -403,4 +403,52 @@ class StudentBeanTest {
 				studentBean.getStudenci().stream().map(Student::getNazwisko).toList(),
 				"Po wczytaniu lista ma odpowiadać bazie, a nie stanowi sprzed zmiany");
 	}
+
+	/**
+	 * Błąd wykryty w beanie oznacza żądanie jako nieudane, żeby okienko nowego studenta
+	 * zostało otwarte; udany zapis tego nie robi.
+	 */
+	@Test
+	void testOznaczeniaNiepowodzeniaPrzyDodawaniu() {
+		studentBean.wczytaj();
+		studentBean.setImie("Gerwazy");
+		studentBean.setNazwisko("Kapuściński");
+		studentBean.setPlec(null);
+		studentBean.onAddNew();
+		verify(komunikaty, times(1)).oznaczNiepowodzenie();
+
+		studentBean.setPlec(Plec.MEZCZYZNA);
+		studentBean.onAddNew();
+		verify(komunikaty, times(1)).oznaczNiepowodzenie();
+	}
+
+	/** Nowy student staje na liście od razu na swoim miejscu, a nie na końcu. */
+	@Test
+	void testKolejnosciPoDodaniu() {
+		studentBean.wczytaj();
+		studentBean.setImie("Gerwazy");
+		studentBean.setNazwisko("Bąk");
+		studentBean.setPlec(Plec.MEZCZYZNA);
+
+		studentBean.onAddNew();
+		List<Long> poDodaniu = studentBean.getStudenci().stream().map(Student::getId).toList();
+		studentBean.wczytaj();
+		List<Long> wczytani = studentBean.getStudenci().stream().map(Student::getId).toList();
+
+		Assertions.assertEquals(wczytani, poDodaniu, "Lista po dodaniu ma mieć kolejność listy wczytanej na nowo");
+	}
+
+	/** Zamknięcie okienka bez zapisu czyści jego pola. */
+	@Test
+	void testAnulowaniaNowegoStudenta() {
+		studentBean.setImie("Gerwazy");
+		studentBean.setNazwisko("Kapuściński");
+		studentBean.setPlec(Plec.MEZCZYZNA);
+
+		studentBean.anulujNowego();
+
+		Assertions.assertNull(studentBean.getImie(), "Imię");
+		Assertions.assertNull(studentBean.getNazwisko(), "Nazwisko");
+		Assertions.assertNull(studentBean.getPlec(), "Płeć");
+	}
 }

@@ -153,3 +153,22 @@ body .ui-datatable .ui-datatable-data > tr > td.kolumnakasowania .ui-button.roun
 	color: #555;
 	margin: 0.3em 0 0.8em 0;
 }
+
+/* okienka dodawania: pola obok siebie, w każdym etykieta nad polem */
+.polaOkienka {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin-bottom: 0.5rem;
+}
+
+.poleOkienka {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.przyciskiOkienka {
+	display: flex;
+	gap: 0.5rem;
+}

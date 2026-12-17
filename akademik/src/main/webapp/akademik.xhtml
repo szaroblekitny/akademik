@@ -41,7 +41,8 @@
 				</span>
 			</h:form>
 
-			<!-- tabela studentów z pokojami: przegląd stanu akademika, edycja i kasowanie -->
+			<!-- tabela studentów z pokojami: przegląd stanu akademika, edycja i kasowanie; -->
+			<!-- nowego studenta dodaje okienko z menu, które odświeża tabelę po klasie tabelaStudentow -->
 			<h:form id="form">
 				<!-- wyskakujące komunikaty -->
 				<p:growl id="msgs" showDetail="true"/>
@@ -50,7 +51,7 @@
 				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
 				<p:tooltip globalSelector=".olowekNieaktywny, .koszNieaktywny" showDelay="100" />
 
-				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="true" class="dolnymargines" size="small" stripedRows="true">
+				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="true" styleClass="dolnymargines tabelaStudentow" size="small" stripedRows="true">
 	        		<f:facet name="header">Studenci</f:facet>
 
 	        		<p:ajax event="rowEdit" listener="#{studentBean.onRowEdit}" update=":form:msgs" />
@@ -123,38 +124,6 @@
 						update=":form:msgs :form:studentTab" oncomplete="PF('deleteStudentDialog').hide()"/>
 					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deleteStudentDialog').hide()"/>
 				</p:confirmDialog>
-
-       			<!-- fokus - tworzenie nowego studenta w panelu -->
-       			<p:panel id="panel" header="Nowy student">
-
-        			<p:focus context="panel"/>
-
-        			<h:panelGrid columns="3">
-        				<div>
-	        				<p:outputLabel for="imie" value="Imię" />
-	            			<p:inputText id="imie" value="#{studentBean.imie}" maxlength="500" required="true" requiredMessage="Podaj imię studenta" />
-            			</div>
-            			<div>
-	        				<p:outputLabel for="nazwisko" value="Nazwisko" />
-	            			<p:inputText id="nazwisko" value="#{studentBean.nazwisko}" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta"/>
-            			</div>
-            			<div>
-            				<p:outputLabel for="plec" value="Płeć" />
-            				<!-- required: bez płci student nie trafi do bazy (błąd z 11.11.2026) -->
-            				<p:selectOneRadio id="plec" value="#{studentBean.plec}" unselectable="false" disabled="false"
-            						required="true" requiredMessage="Wybierz płeć studenta">
-		            			<f:selectItem itemLabel="Kobieta" itemValue="KOBIETA" />
-		            			<f:selectItem itemLabel="Mężczyzna" itemValue="MEZCZYZNA" />
-		        			</p:selectOneRadio>
-            			</div>
-        			</h:panelGrid>
-        			<!-- p:outputLabel sam dopisuje gwiazdkę przy polu z required="true" -->
-        			<p class="przypis">Pola oznaczone gwiazdką (*) są wymagane.</p>
-
-        			<p:commandButton id="zapisz" value="Zapisz" styleClass="ui-priority-primary" process="@parent" update=":form:msgs"
-                            action="#{studentBean.onAddNew()}"
-                            oncomplete="if (!args.validationFailed) PF('studenci').addRow();"/>
-    			</p:panel>
 
 			</h:form>
 		</ui:define>

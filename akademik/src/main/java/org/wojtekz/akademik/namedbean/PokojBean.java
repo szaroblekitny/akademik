@@ -40,7 +40,8 @@ public class PokojBean implements Serializable {
 	private transient Pokoj wybranyPokoj;
 	
 	private transient String numerPokoju;
-	private transient int liczbaMiejsc;
+	// Integer, a nie int, żeby puste pole okienka było puste, a nie pokazywało 0
+	private transient Integer liczbaMiejsc;
 	
 	private transient PokojRepository pokojRepository;
 	private transient StudentRepository studentRepository;
@@ -64,11 +65,11 @@ public class PokojBean implements Serializable {
 		this.numerPokoju = numerPokoju;
 	}
 
-	public int getLiczbaMiejsc() {
+	public Integer getLiczbaMiejsc() {
 		return liczbaMiejsc;
 	}
 
-	public void setLiczbaMiejsc(int liczbaMiejsc) {
+	public void setLiczbaMiejsc(Integer liczbaMiejsc) {
 		this.liczbaMiejsc = liczbaMiejsc;
 	}
 
@@ -178,32 +179,44 @@ public class PokojBean implements Serializable {
 	
 	
 	/**
-	 * Nowy rekord. Metoda wywoływana w panelu tworzenia nowego pokoju strony pokoj.xhtml.
+	 * Nowy rekord. Metoda wywoływana w okienku nowego pokoju.
 	 * Tworzy pokój z danych przekazanych z formatki i zapisuje rekord w bazie;
-	 * ID nadaje sekwencja bazy przy zapisie.
-	 * 
+	 * ID nadaje sekwencja bazy przy zapisie. Po zapisie lista wczytuje się na nowo,
+	 * więc nowy pokój stoi od razu na swoim miejscu według numeru.
+	 * <p>
+	 * Przy błędzie w danych żądanie jest oznaczone jako nieudane, więc okienko zostaje
+	 * otwarte i pokazuje komunikaty.
 	 */
 	public void onAddNew() {
 		logg.debug("-----> dodanie nowego pokoju");
 		Pokoj nowyPokoj = new Pokoj();
 		// ID nada sekwencja bazy przy zapisie
-		nowyPokoj.setLiczbaMiejsc(this.liczbaMiejsc);
+		// brak liczby (formularz ma required, ale przeglądarce nie można ufać) to 0, które odrzuci walidacja
+		nowyPokoj.setLiczbaMiejsc(this.liczbaMiejsc == null ? 0 : this.liczbaMiejsc);
 		nowyPokoj.setNumerPokoju(bezSpacji(this.numerPokoju));
 		List<String> bledy = bledyDanychPokoju(nowyPokoj);
 		if (!bledy.isEmpty()) {
 			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
+			komunikaty.oznaczNiepowodzenie();
 			return;
 		}
-		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję, i ten trafia na listę
+		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję
 		logg.debug("-----> zapis pokoju {} do bazy", nowyPokoj.getNumerPokoju());
 		nowyPokoj = pokojRepository.save(nowyPokoj);
-		pokoje.add(nowyPokoj);
+		wczytaj();
 		komunikaty.addMessage("Tworzenie", "Nowy pokój " + nowyPokoj.toString());
 		logg.info("-----> Dodany pokój {}", nowyPokoj.getNumerPokoju());
-		this.numerPokoju = null;
-		this.liczbaMiejsc = 0;
+		anulujNowy();
 	}
 
+
+	/**
+	 * Czyści pola okienka nowego pokoju, gdy użytkownik je zamyka bez zapisu.
+	 */
+	public void anulujNowy() {
+		this.numerPokoju = null;
+		this.liczbaMiejsc = null;
+	}
 
 	/**
 	 * Usuwa pokój przez kliknięcie przycisku. Usuwa pokój z listy pokoi utworzonej na potrzeby

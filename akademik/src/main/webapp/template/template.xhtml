@@ -38,8 +38,13 @@
 						<!-- strona główna to strona studentów -->
 						<p:menuitem id="studenci" value="Studenci" outcome="akademik" icon="pi pi-home"
 							styleClass="#{view.viewId eq '/akademik.xhtml' ? 'biezacaStrona' : ''}" />
+						<!-- pozycje „Nowy …” nie prowadzą do strony, tylko otwierają okienko szablonu -->
+						<p:menuitem id="nowyStudent" value="Nowy student" url="#" icon="pi pi-user-plus"
+							onclick="PF('oknoStudenta').show(); return false;" />
 						<p:menuitem id="pokoje" value="Pokoje" outcome="pokoj" icon="pi pi-sign-in"
 							styleClass="#{view.viewId eq '/pokoj.xhtml' ? 'biezacaStrona' : ''}" />
+						<p:menuitem id="nowyPokoj" value="Nowy pokój" url="#" icon="pi pi-plus"
+							onclick="PF('oknoPokoju').show(); return false;" />
 						<p:menuitem id="import" value="Import" outcome="import" icon="pi pi-download"
 							styleClass="#{view.viewId eq '/import.xhtml' ? 'biezacaStrona' : ''}" />
 						<p:menuitem id="eksport" value="Eksport" outcome="eksport" icon="pi pi-upload"
@@ -56,6 +61,87 @@
 				</div>
 			</div>
 		</div>
+		<!-- okienka dodawania, otwierane z menu na każdej stronie; każde ma własny formularz, -->
+		<!-- bo formularzy JSF nie można zagnieżdżać. Zapis odświeża tabelę po klasie, więc -->
+		<!-- na stronie bez tej tabeli nic się nie odświeża. Okienko zamyka się tylko po udanym -->
+		<!-- zapisie: błąd w polu wykrywa JSF, a błąd w danych bean, i oba ustawiają validationFailed. -->
+		<!-- Każde zamknięcie (Anuluj, krzyżyk, Escape) czyści pola przez p:remoteCommand. -->
+
+		<!-- komunikat o udanym zapisie; błędy pokazuje samo okienko. redisplay="false" tu i w okienkach: -->
+		<!-- przy przeładowaniu całej strony (np. kwaterowanie) okienka nie powtarzają komunikatów, -->
+		<!-- które pokazała już strona; okienka stoją po treści strony, więc komunikat pokazuje ona pierwsza -->
+		<p:growl id="okienkamsgs" showDetail="true" severity="info" redisplay="false" />
+
+		<p:dialog id="oknoStudenta" widgetVar="oknoStudenta" header="Nowy student" modal="true"
+				resizable="false" onHide="anulujStudenta()">
+			<h:form id="nowyStudent">
+				<p:messages id="bledy" showDetail="true" severity="error,fatal" redisplay="false" />
+				<!-- zwykłe div z CSS zamiast h:panelGrid, który każdy kawałek HTML, także znacznik div, -->
+				<!-- stawia w osobnej komórce tabeli, więc etykiety i pola się rozjeżdżały -->
+				<div class="polaOkienka">
+					<div class="poleOkienka">
+						<p:outputLabel for="imie" value="Imię" />
+						<p:inputText id="imie" value="#{studentBean.imie}" maxlength="500" required="true" requiredMessage="Podaj imię studenta" />
+					</div>
+					<div class="poleOkienka">
+						<p:outputLabel for="nazwisko" value="Nazwisko" />
+						<p:inputText id="nazwisko" value="#{studentBean.nazwisko}" maxlength="500" required="true" requiredMessage="Podaj nazwisko studenta" />
+					</div>
+					<div class="poleOkienka">
+						<p:outputLabel for="plec" value="Płeć" />
+						<p:selectOneRadio id="plec" value="#{studentBean.plec}" unselectable="false"
+								required="true" requiredMessage="Wybierz płeć studenta">
+							<f:selectItem itemLabel="Kobieta" itemValue="KOBIETA" />
+							<f:selectItem itemLabel="Mężczyzna" itemValue="MEZCZYZNA" />
+						</p:selectOneRadio>
+					</div>
+				</div>
+				<!-- p:outputLabel sam dopisuje gwiazdkę przy polu z required="true" -->
+				<p class="przypis">Pola oznaczone gwiazdką (*) są wymagane.</p>
+
+				<div class="przyciskiOkienka">
+					<p:commandButton id="zapisz" value="Zapisz" styleClass="ui-priority-primary" process="@form"
+							update="@form :okienkamsgs @(.tabelaStudentow)" action="#{studentBean.onAddNew()}"
+							oncomplete="if (!args.validationFailed) PF('oknoStudenta').hide();" />
+					<p:commandButton id="anuluj" value="Anuluj" type="button" styleClass="ui-button-secondary"
+							onclick="PF('oknoStudenta').hide();" />
+				</div>
+				<!-- resetValues: pola po błędzie pamiętają wpisany tekst, więc samo czyszczenie beana nie wystarcza -->
+				<p:remoteCommand name="anulujStudenta" action="#{studentBean.anulujNowego}" process="@this"
+						update="@form" resetValues="true" />
+			</h:form>
+		</p:dialog>
+
+		<p:dialog id="oknoPokoju" widgetVar="oknoPokoju" header="Nowy pokój" modal="true"
+				resizable="false" onHide="anulujPokoj()">
+			<h:form id="nowyPokoj">
+				<p:messages id="bledy" showDetail="true" severity="error,fatal" redisplay="false" />
+				<!-- granice liczby miejsc sprawdza bean według adnotacji na polu encji -->
+				<div class="polaOkienka">
+					<div class="poleOkienka">
+						<p:outputLabel for="numer" value="Numer pokoju" />
+						<p:inputText id="numer" value="#{pokojBean.numerPokoju}" maxlength="5"
+							required="true" requiredMessage="Podaj numer pokoju" />
+					</div>
+					<div class="poleOkienka">
+						<p:outputLabel for="miejsca" value="Liczba miejsc" />
+						<p:inputText id="miejsca" value="#{pokojBean.liczbaMiejsc}"
+							required="true" requiredMessage="Podaj liczbę miejsc" />
+					</div>
+				</div>
+				<p class="przypis">Pola oznaczone gwiazdką (*) są wymagane.</p>
+
+				<div class="przyciskiOkienka">
+					<p:commandButton id="zapisz" value="Zapisz" styleClass="ui-priority-primary" process="@form"
+							update="@form :okienkamsgs @(.tabelaPokoi)" action="#{pokojBean.onAddNew()}"
+							oncomplete="if (!args.validationFailed) PF('oknoPokoju').hide();" />
+					<p:commandButton id="anuluj" value="Anuluj" type="button" styleClass="ui-button-secondary"
+							onclick="PF('oknoPokoju').hide();" />
+				</div>
+				<p:remoteCommand name="anulujPokoj" action="#{pokojBean.anulujNowy}" process="@this"
+						update="@form" resetValues="true" />
+			</h:form>
+		</p:dialog>
 	<!-- koniec body szablonu -->
 	</h:body>
 

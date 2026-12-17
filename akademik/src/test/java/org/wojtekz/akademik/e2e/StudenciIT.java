@@ -11,8 +11,9 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Locator;
 
 /**
- * Testy E2E strony studentów, czyli strony głównej: kolumny i kolejność tabeli, dodawanie,
- * edycja wiersza, usuwanie i blokada edycji oraz usuwania zakwaterowanych.
+ * Testy E2E strony studentów, czyli strony głównej: kolumny i kolejność tabeli, dodawanie
+ * w okienku otwieranym z menu, edycja wiersza, usuwanie i blokada edycji oraz usuwania
+ * zakwaterowanych.
  */
 class StudenciIT extends PodstawaE2E {
 
@@ -21,6 +22,7 @@ class StudenciIT extends PodstawaE2E {
 	private static final String OLOWEK_WYSZARZONY = "[id$=':edycjaZablokowana']";
 	private static final String KOSZ = "[id$=':usun']";
 	private static final String KOSZ_WYSZARZONY = "[id$=':usunZablokowany']";
+	private static final String OKNO = "oknoStudenta";
 
 	@BeforeEach
 	void przygotuj() {
@@ -46,15 +48,50 @@ class StudenciIT extends PodstawaE2E {
 		Assertions.assertEquals(pokoje.stream().sorted().toList(), pokoje, "Studenci według pokoi");
 	}
 
+	/** Po udanym zapisie okienko się zamyka, a tabela pokazuje nowego studenta. */
 	@Test
 	void testDodaniaStudenta() {
-		element("form:imie").fill("Anna");
-		element("form:nazwisko").fill("Nowak");
-		element("form:plec").getByText("Kobieta").click();
-		element("form:zapisz").click();
+		dodajStudenta("Anna", "Nowak", "Kobieta");
 
-		assertThat(komunikaty("form:msgs")).containsText("Nowy student");
+		assertThat(komunikaty("okienkamsgs")).containsText("Nowy student");
+		assertThat(element(OKNO)).isHidden();
 		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Nowak")).hasCount(1);
+	}
+
+	/**
+	 * Po imporcie nikt nie ma pokoju, więc studenci są uporządkowani według nazwisk:
+	 * nowy student stoi od razu na swoim miejscu, a nie na końcu tabeli.
+	 */
+	@Test
+	void testMiejscaNowegoStudenta() {
+		dodajStudenta("Adam", "Abacki", "Mężczyzna");
+
+		assertThat(element(OKNO)).isHidden();
+		assertThat(element(TABELA + "_data").locator(":scope > tr").first()
+				.locator("td:nth-child(" + KOLUMNA_NAZWISKA + ") .ui-cell-editor-output")).hasText("Abacki");
+	}
+
+	/** Puste pola zostawiają okienko otwarte, z komunikatami w okienku. */
+	@Test
+	void testPustegoStudenta() {
+		element("menu:nowyStudent").click();
+		element("nowyStudent:zapisz").click();
+
+		assertThat(element("nowyStudent:bledy")).containsText("Podaj imię studenta");
+		assertThat(element(OKNO)).isVisible();
+	}
+
+	/** Anulowanie zamyka okienko i czyści pola, więc po ponownym otwarciu nie ma starych wpisów. */
+	@Test
+	void testAnulowaniaOkienka() {
+		element("menu:nowyStudent").click();
+		element("nowyStudent:imie").fill("Anna");
+		element("nowyStudent:anuluj").click();
+		assertThat(element(OKNO)).isHidden();
+
+		element("menu:nowyStudent").click();
+		assertThat(element(OKNO)).isVisible();
+		assertThat(element("nowyStudent:imie")).hasValue("");
 	}
 
 	@Test
@@ -115,5 +152,13 @@ class StudenciIT extends PodstawaE2E {
 		assertThat(tabela.locator(KOSZ_WYSZARZONY)).hasCount(7);
 		assertThat(tabela.locator(KOSZ_WYSZARZONY).first())
 				.hasAttribute("title", "Student zakwaterowany, najpierw opróżnij akademik");
+	}
+
+	private void dodajStudenta(String imie, String nazwisko, String plec) {
+		element("menu:nowyStudent").click();
+		element("nowyStudent:imie").fill(imie);
+		element("nowyStudent:nazwisko").fill(nazwisko);
+		element("nowyStudent:plec").getByText(plec).click();
+		element("nowyStudent:zapisz").click();
 	}
 }

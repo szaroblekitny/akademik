@@ -53,4 +53,13 @@ public class Messagesy {
 	public void addMessage(String title, String message) {
 		addMessage(title, message, null);
 	}
+
+	/**
+	 * Oznacza bieżące żądanie jako nieudane, tak jak robi to JSF przy błędzie walidacji
+	 * pola. Strona dostaje wtedy {@code args.validationFailed}, więc może na przykład
+	 * nie zamykać okienka, gdy bean znalazł błąd w danych.
+	 */
+	public void oznaczNiepowodzenie() {
+		FacesContext.getCurrentInstance().validationFailed();
+	}
 }

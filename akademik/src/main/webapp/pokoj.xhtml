@@ -30,7 +30,8 @@
 				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
 				<p:tooltip globalSelector=".olowekNieaktywny, .koszNieaktywny" showDelay="100" />
 			
-				<p:dataTable id="pokojTab" widgetVar="pokoje" var="pokoj" value="#{pokojBean.pokoje}" editable="true" class="dolnymargines" rowKey="#{pokoj.id}" size="small" stripedRows="true">
+				<!-- nowy pokój dodaje okienko z menu, które odświeża tabelę po klasie tabelaPokoi -->
+				<p:dataTable id="pokojTab" widgetVar="pokoje" var="pokoj" value="#{pokojBean.pokoje}" editable="true" styleClass="dolnymargines tabelaPokoi" rowKey="#{pokoj.id}" size="small" stripedRows="true">
 	        		<f:facet name="header">Edycja</f:facet>
 
 					<p:ajax event="rowEdit" listener="#{pokojBean.onRowEdit}" update=":form:msgs" />
@@ -90,35 +91,6 @@
 					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deletePokojDialog').hide()"/>
 				</p:confirmDialog>
 
-				<!-- fokus - tworzenie nowego pokoju w panelu -->
-				<p:panel id="panel" header="Nowy pokój">
-
-					<p:focus context="panel"/>
-
-					<!-- granice liczby miejsc sprawdza bean według adnotacji na polu encji; komentarz -->
-					<!-- nie może być w środku panelGrid, bo ten każdy element, także komentarz, -->
-					<!-- stawia w osobnej komórce tabeli -->
-					<h:panelGrid columns="3">
-						<div>
-							<p:outputLabel for="numerPok" value="Numer pokoju" />
-							<p:inputText id="numerPok" value="#{pokojBean.numerPokoju}" maxlength="5"
-								required="true" requiredMessage="Podaj numer pokoju" />
-						</div>
-						<div>
-							<p:outputLabel for="liczbaMiejsc" value="Liczba miejsc" />
-							<p:inputText id="liczbaMiejsc" value="#{pokojBean.liczbaMiejsc}"
-								required="true" requiredMessage="Podaj liczbę miejsc" />
-						</div>
-					</h:panelGrid>
-					<!-- p:outputLabel sam dopisuje gwiazdkę przy polu z required="true" -->
-					<p class="przypis">Pola oznaczone gwiazdką (*) są wymagane.</p>
-
-					<!-- update całej tabeli zamiast addRow(): przy błędzie wykrytym w beanie -->
-					<!-- (np. powtórzony numer) addRow() dorysowałby wiersz, którego nie ma -->
-					<p:commandButton id="zapisz" value="Zapisz" styleClass="ui-priority-primary" process="@parent"
-                            update=":form:msgs :form:pokojTab" action="#{pokojBean.onAddNew()}"/>
-				</p:panel>
-				<!-- koniec nowego pokoju -->
 			</h:form>
 		</ui:define> 
 

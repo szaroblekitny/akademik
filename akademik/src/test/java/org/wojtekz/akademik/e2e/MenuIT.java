@@ -13,12 +13,13 @@ import com.microsoft.playwright.Locator;
 /**
  * Testy E2E menu z lewej strony: jest na każdej stronie, wyróżnia bieżącą stronę i prowadzi
  * do pozostałych. Menu zastępuje przyciski nawigacji ze strony głównej i przycisk
- * „Do strony głównej” w stopce. Stroną główną jest strona studentów.
+ * „Do strony głównej” w stopce. Stroną główną jest strona studentów. Pozycje „Nowy student”
+ * i „Nowy pokój” nie prowadzą do strony, tylko otwierają okienko.
  */
 class MenuIT extends PodstawaE2E {
 
 	private static final String[] POZYCJE = {
-		"Studenci", "Pokoje", "Import", "Eksport", "Kwaterowanie"
+		"Studenci", "Nowy student", "Pokoje", "Nowy pokój", "Import", "Eksport", "Kwaterowanie"
 	};
 
 	/**

@@ -151,10 +151,13 @@ public class StudentBean implements Serializable {
 	}
 
 	/**
-	 * Nowy rekord. Metoda wywoływana w panelu tworzenia nowego studenta.
+	 * Nowy rekord. Metoda wywoływana w okienku nowego studenta.
 	 * Tworzy studenta z danych przekazanych z formatki i zapisuje rekord w bazie;
-	 * ID nadaje sekwencja bazy przy zapisie.
-	 * 
+	 * ID nadaje sekwencja bazy przy zapisie. Po zapisie lista wczytuje się na nowo,
+	 * więc nowy student stoi od razu na swoim miejscu w kolejności.
+	 * <p>
+	 * Przy błędzie w danych żądanie jest oznaczone jako nieudane, więc okienko zostaje
+	 * otwarte i pokazuje komunikaty.
 	 */
 	public void onAddNew() {
 		logg.debug("--------> dodanie nowego studenta");
@@ -169,18 +172,26 @@ public class StudentBean implements Serializable {
 		List<String> bledy = Walidacja.komunikaty(walidator, nowy);
 		if (!bledy.isEmpty()) {
 			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
+			komunikaty.oznaczNiepowodzenie();
 			return;
 		}
-		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję, i ten trafia na listę
+		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję
 		nowy = studentRepository.save(nowy);
-		studenci.add(nowy);
+		wczytaj();
 		komunikaty.addMessage("Tworzenie", "Nowy student " + nowy.toString());
 		logg.info("-----> Nowy student {} zapisany", nowy.getId());
+		anulujNowego();
+	}
+	
+
+	/**
+	 * Czyści pola okienka nowego studenta, gdy użytkownik je zamyka bez zapisu.
+	 */
+	public void anulujNowego() {
 		this.imie = null;
 		this.nazwisko = null;
 		this.plec = null;
 	}
-	
 
 	/**
 	 * Usuwa wybranego studenta z bazy i z listy na ekranie. Pytanie o potwierdzenie zadaje
