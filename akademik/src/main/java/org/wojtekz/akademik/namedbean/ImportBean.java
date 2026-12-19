@@ -39,6 +39,8 @@ public class ImportBean implements Serializable {
 
 	private transient UploadedFile upFile;
 
+	private transient Nawigacja nawigacja;
+
 	@Autowired
 	public void setMessagesy(Messagesy komunikaty) {
 		this.komunikaty = komunikaty;
@@ -47,6 +49,11 @@ public class ImportBean implements Serializable {
 	@Autowired
 	public void setDaneService(DaneService daneService) {
 		this.daneService = daneService;
+	}
+
+	@Autowired
+	public void setNawigacja(Nawigacja nawigacja) {
+		this.nawigacja = nawigacja;
 	}
 
 	public UploadedFile getFile() {
@@ -60,13 +67,15 @@ public class ImportBean implements Serializable {
 	/**
 	 * Wczytuje przesłany plik do bazy w miejsce dotychczasowych danych
 	 * i dodaje komunikat JSF z wynikiem albo z opisem błędu.
+	 *
+	 * @return przekierowanie na bieżącą stronę, żeby tabele pokazały nowe dane
 	 */
-	public void upload() {
+	public String upload() {
 		logg.debug("-------> ImportBean upload");
 		// bez wybranego pliku PrimeFaces może dać null albo pusty plik o rozmiarze 0
 		if (upFile == null || upFile.getSize() == 0) {
 			komunikaty.addMessage(IMPORT_PLIKU, "Brak pliku");
-			return;
+			return nawigacja.odswiezStrone();
 		}
 
 		String nazwa = upFile.getFileName();
@@ -85,5 +94,7 @@ public class ImportBean implements Serializable {
 			// więc opakowujemy go w niekontrolowany UncheckedIOException (Java 8).
 			throw new UncheckedIOException("Nie da się odczytać przesłanego pliku " + nazwa, ee);
 		}
+		// także po błędzie w pliku: komunikat przejdzie przez przekierowanie
+		return nawigacja.odswiezStrone();
 	}
 }

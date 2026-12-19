@@ -3,14 +3,28 @@ package org.wojtekz.akademik.entity;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** Testy {@link Plec#fromCode(String)} (punkt C5 audytu po Etapie 2). */
+/** Testy kodów płci zapisywanych w bazie: {@link Plec#getCode()} i {@link Plec#fromCode(String)}. */
 class PlecTest {
 
-	/** Napisy zapisywane w bazie zamieniają się na właściwe wartości. */
+	/** W bazie płeć to jedna litera: K albo M. */
+	@Test
+	void testKodow() {
+		Assertions.assertEquals("K", Plec.KOBIETA.getCode());
+		Assertions.assertEquals("M", Plec.MEZCZYZNA.getCode());
+	}
+
+	/** Kody zapisywane w bazie zamieniają się na właściwe wartości. */
 	@Test
 	void testZnanychKodow() {
-		Assertions.assertEquals(Plec.KOBIETA, Plec.fromCode("Kobieta"));
-		Assertions.assertEquals(Plec.MEZCZYZNA, Plec.fromCode("Mezczyzna"));
+		Assertions.assertEquals(Plec.KOBIETA, Plec.fromCode("K"));
+		Assertions.assertEquals(Plec.MEZCZYZNA, Plec.fromCode("M"));
+	}
+
+	/** Dawne długie napisy nie są już kodami płci. */
+	@Test
+	void testDawnychNapisow() {
+		Assertions.assertThrows(IllegalArgumentException.class, () -> Plec.fromCode("Kobieta"));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> Plec.fromCode("Mezczyzna"));
 	}
 
 	/** Każda wartość zamienia się na kod i z powrotem na siebie. */

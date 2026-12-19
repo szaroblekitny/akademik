@@ -25,6 +25,16 @@
         <param-value>Development</param-value>
     </context-param>
 
+    <!-- Facelets buduje stronę w pamięci (do 64 KB), zanim wyśle ją przeglądarce. -->
+    <!-- Większa strona wychodzi do przeglądarki wcześniej (odpowiedź jest „zatwierdzona”) -->
+    <!-- i Mojarra nie może już na końcu żądania zapisać ciasteczka Flash. Loguje wtedy -->
+    <!-- ostrzeżenie JSF1095, ale komunikaty przeniesione przez przekierowanie są już -->
+    <!-- odtworzone na początku żądania, więc użytkownik ich nie traci. -->
+    <context-param>
+        <param-name>jakarta.faces.FACELETS_BUFFER_SIZE</param-name>
+        <param-value>65536</param-value>
+    </context-param>
+
     <context-param>
     	<param-name>primefaces.THEME</param-name>
     	<!-- PrimeFaces 15 ma wbudowany tylko motyw saga-blue; nova-light już nie istnieje -->

@@ -1,9 +1,9 @@
 CREATE TABLE public.student
 (
     id integer NOT NULL,
-    imie text COLLATE pg_catalog."default",
-    nazwisko text COLLATE pg_catalog."default",
-    plec text COLLATE pg_catalog."default",
+    imie varchar(500) NOT NULL,
+    nazwisko varchar(500) NOT NULL,
+    plec char(1) NOT NULL CONSTRAINT student_plec_check CHECK (plec IN ('K', 'M')),
     zakwaterowani integer,
     CONSTRAINT student_pkey PRIMARY KEY (id),
     CONSTRAINT fk_student_pokoj FOREIGN KEY (zakwaterowani)
@@ -15,4 +15,5 @@ CREATE TABLE public.student
 
 TABLESPACE pg_default;
 
-
+-- ID nadaje aplikacja z tej sekwencji (Hibernate: nextval przy zapisie nowego studenta)
+CREATE SEQUENCE public.student_seq OWNED BY public.student.id;

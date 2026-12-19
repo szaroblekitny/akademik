@@ -14,6 +14,14 @@ import org.wojtekz.akademik.repo.StudentRepository;
 
 /**
  * Klasa przygotowująca dane testowe: 3 pokoje i 6 studentów.
+ * <p>
+ * Obiekty mają ID od 1, żeby testy bez bazy (np. porównania) miały na czym pracować.
+ * W bazie ID nadaje sekwencja, więc przy zapisie metody {@code wrzucTrocheDanychDoBazy}
+ * zerują ID (encja z {@code id = 0} jest dla Spring Data nowa) i zapisują obiekty w kolejności
+ * dotychczasowych ID. Sekwencja daje wtedy ID w tej samej kolejności, a po zapisie obiekty
+ * mają ID z bazy, które testy mogą odczytać getterami (np. {@code getPokoj1().getId()}).
+ * Ten sam obiekt można zapisać ponownie w kolejnym teście, bo przy każdym zapisie
+ * dostaje nowe ID.
  * 
  * @author Wojtek Zaręba
  *
@@ -131,6 +139,7 @@ public class DaneTestowe {
 	 * 
 	 * @param lista lista obiektów wrzucanych do tabeli określonym przez typ listy
 	 */
+	@SuppressWarnings("unchecked")
 	public <T> void wrzucTrocheDanychDoBazy(List<T> lista) {
 		logg.trace("----->>> wrzucTrocheDanychDoBazy start ");
 		
@@ -147,8 +156,9 @@ public class DaneTestowe {
 			if (className.equals("Student")) {
 				logg.debug("----->>> wrzucam dane studentów");
 				studentRepo.deleteAll();
-				for (T stud : lista) {
-					studentRepo.save((Student) stud);
+				for (Student student : wedlugId((List<Student>) lista)) {
+					student.setId(0);
+					studentRepo.save(student);
 				}
 			}
 			
@@ -156,12 +166,20 @@ public class DaneTestowe {
 				logg.debug("----->>> wrzucam dane pokoi");
 
 				pokojRepo.deleteAll();
-				for (T pok : lista) {
-					pokojRepo.save((Pokoj) pok);
+				for (Pokoj pokoj : wedlugId((List<Pokoj>) lista)) {
+					pokoj.setId(0);
+					pokojRepo.save(pokoj);
 				}
 			}
 		}
 		logg.trace("----->>> wrzucTrocheDanychDoBazy koniec ");
+	}
+
+	/** Kopia listy posortowana po ID (porządek naturalny encji). */
+	private static <E extends Comparable<E>> List<E> wedlugId(List<E> encje) {
+		List<E> posortowane = new ArrayList<>(encje);
+		posortowane.sort(null);
+		return posortowane;
 	}
 
 	/**

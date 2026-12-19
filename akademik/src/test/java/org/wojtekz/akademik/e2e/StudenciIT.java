@@ -1,0 +1,173 @@
+package org.wojtekz.akademik.e2e;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.microsoft.playwright.Locator;
+
+/**
+ * Testy E2E strony studentów, czyli strony głównej: kolumny i kolejność tabeli, dodawanie
+ * w okienku otwieranym z menu, edycja wiersza, usuwanie i blokada edycji oraz usuwania
+ * zakwaterowanych.
+ */
+class StudenciIT extends PodstawaE2E {
+
+	private static final String TABELA = "form:studentTab";
+	private static final int KOLUMNA_NAZWISKA = 3;
+	private static final String OLOWEK_WYSZARZONY = "[id$=':edycjaZablokowana']";
+	private static final String KOSZ = "[id$=':usun']";
+	private static final String KOSZ_WYSZARZONY = "[id$=':usunZablokowany']";
+	private static final String OKNO = "oknoStudenta";
+	/** Widoczne nazwiska; komórka z edytorem zawiera też ukryte pole edycji. */
+	private static final String NAZWISKA = "[id='form:studentTab_data'] > tr > td:nth-child(3) .ui-cell-editor-output";
+
+	@BeforeEach
+	void przygotuj() {
+		zaimportuj();
+		otworz("akademik.xhtml");
+	}
+
+	/** Tabela pokazuje pokój na początku wiersza, a identyfikator studenta przed przyciskami. */
+	@Test
+	void testKolumnTabeli() {
+		assertThat(element(TABELA).locator("thead th"))
+				.hasText(new String[] {"Pokój", "Imię", "Nazwisko", "Płeć", "Id studenta", "", ""});
+	}
+
+	/**
+	 * Studenci stoją według nazwisk, a kwaterowanie nie zmienia kolejności wierszy:
+	 * pokoje z mieszkańcami pokazuje raport.
+	 */
+	@Test
+	void testKolejnosciNiezaleznejOdKwaterowania() {
+		List<String> alfabetycznie = List.of("Kaleta", "Kaptur", "Kapucyn", "Kowal", "Kowalska", "Kowalski", "Kulka");
+		Assertions.assertEquals(alfabetycznie, nazwiskaWTabeli(), "Przed kwaterowaniem");
+
+		zakwateruj();
+
+		Assertions.assertEquals(alfabetycznie, nazwiskaWTabeli(), "Po kwaterowaniu");
+	}
+
+	/** Po udanym zapisie okienko się zamyka, a tabela pokazuje nowego studenta. */
+	@Test
+	void testDodaniaStudenta() {
+		dodajStudenta("Anna", "Nowak", "Kobieta");
+
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Nowy student");
+		assertThat(element(OKNO)).isHidden();
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Nowak")).hasCount(1);
+	}
+
+	/**
+	 * Po imporcie nikt nie ma pokoju, więc studenci są uporządkowani według nazwisk:
+	 * nowy student stoi od razu na swoim miejscu, a nie na końcu tabeli.
+	 */
+	@Test
+	void testMiejscaNowegoStudenta() {
+		dodajStudenta("Adam", "Abacki", "Mężczyzna");
+
+		assertThat(element(OKNO)).isHidden();
+		assertThat(element(TABELA + "_data").locator(":scope > tr").first()
+				.locator("td:nth-child(" + KOLUMNA_NAZWISKA + ") .ui-cell-editor-output")).hasText("Abacki");
+	}
+
+	/** Puste pola zostawiają okienko otwarte, z komunikatami w okienku. */
+	@Test
+	void testPustegoStudenta() {
+		element("menu:nowyStudent").click();
+		element("nowyStudent:zapisz").click();
+
+		assertThat(element("nowyStudent:bledy")).containsText("Podaj imię studenta");
+		assertThat(element(OKNO)).isVisible();
+	}
+
+	/** Anulowanie zamyka okienko i czyści pola, więc po ponownym otwarciu nie ma starych wpisów. */
+	@Test
+	void testAnulowaniaOkienka() {
+		element("menu:nowyStudent").click();
+		element("nowyStudent:imie").fill("Anna");
+		element("nowyStudent:anuluj").click();
+		assertThat(element(OKNO)).isHidden();
+
+		element("menu:nowyStudent").click();
+		assertThat(element(OKNO)).isVisible();
+		assertThat(element("nowyStudent:imie")).hasValue("");
+	}
+
+	@Test
+	void testEdycjiNazwiska() {
+		Locator wiersz = wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-pencil").click();
+		wiersz.locator("[id$=':nazwiskoEdycja']").fill("Kapturowa");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
+
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("nazwisko=Kapturowa");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kapturowa")).hasCount(1);
+	}
+
+	@Test
+	void testPustegoNazwiskaPrzyEdycji() {
+		Locator wiersz = wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-pencil").click();
+		wiersz.locator("[id$=':nazwiskoEdycja']").fill("");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
+
+		assertThat(komunikaty(DYMEK_BLEDOW)).containsText("Podaj nazwisko studenta");
+	}
+
+	/**
+	 * Zakwaterowanego studenta nie da się edytować: zamiast ołówka ma wyszarzony ołówek
+	 * z podpowiedzią. Przy danych z przykładu kwaterowanie mieści wszystkich 7 studentów.
+	 */
+	@Test
+	void testWyszarzonegoOlowkaPrzyZakwaterowanych() {
+		zakwateruj();
+
+		otworz("akademik.xhtml");
+		Locator tabela = element(TABELA + "_data");
+		assertThat(tabela.locator(".ui-row-editor-pencil")).hasCount(0);
+		assertThat(tabela.locator(OLOWEK_WYSZARZONY)).hasCount(7);
+		assertThat(tabela.locator(OLOWEK_WYSZARZONY).first())
+				.hasAttribute("title", "Student zakwaterowany, najpierw opróżnij akademik");
+	}
+
+	/** Po imporcie nikt nie jest zakwaterowany, więc każdego studenta można usunąć. */
+	@Test
+	void testUsunieciaStudenta() {
+		wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur").locator(KOSZ).click();
+		element("form:usunTak").click();
+
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Usunięto studenta");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur")).hasCount(0);
+	}
+
+	/** Zakwaterowanego studenta nie da się usunąć: zamiast kosza ma wyszarzony kosz z podpowiedzią. */
+	@Test
+	void testWyszarzonegoKoszaPrzyZakwaterowanych() {
+		zakwateruj();
+
+		otworz("akademik.xhtml");
+		Locator tabela = element(TABELA + "_data");
+		assertThat(tabela.locator(KOSZ)).hasCount(0);
+		assertThat(tabela.locator(KOSZ_WYSZARZONY)).hasCount(7);
+		assertThat(tabela.locator(KOSZ_WYSZARZONY).first())
+				.hasAttribute("title", "Student zakwaterowany, najpierw opróżnij akademik");
+	}
+
+	private void dodajStudenta(String imie, String nazwisko, String plec) {
+		element("menu:nowyStudent").click();
+		element("nowyStudent:imie").fill(imie);
+		element("nowyStudent:nazwisko").fill(nazwisko);
+		element("nowyStudent:plec").getByText(plec).click();
+		element("nowyStudent:zapisz").click();
+	}
+
+	private List<String> nazwiskaWTabeli() {
+		return strona.locator(NAZWISKA).allTextContents().stream().map(String::strip).toList();
+	}
+}

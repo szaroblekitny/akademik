@@ -1,19 +1,13 @@
 package org.wojtekz.akademik.namedbean;
 
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 
-import jakarta.faces.application.FacesMessage;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -66,8 +60,8 @@ class EksportBeanTest {
 
 	@Test
 	void testEksportuDoPliku() throws IOException {
-		pokojRepo.saveAll(List.of(pokoj(1, "101", 2), pokoj(2, "102", 3)));
-		studentRepo.save(student(1, "Łucja", "Żółć", Plec.KOBIETA));
+		pokojRepo.saveAll(List.of(pokoj("101", 2), pokoj("102", 3)));
+		studentRepo.save(student("Łucja", "Żółć", Plec.KOBIETA));
 
 		StreamedContent plik = eksportBean.getContent();
 
@@ -86,45 +80,26 @@ class EksportBeanTest {
 	 */
 	@Test
 	void testEksportuAktualnychDanych() throws IOException {
-		pokojRepo.save(pokoj(1, "101", 2));
+		pokojRepo.save(pokoj("101", 2));
 		Assertions.assertEquals(1, przeczytaj(eksportBean.getContent()).pokoje().size());
 
-		pokojRepo.save(pokoj(2, "102", 3));
+		pokojRepo.save(pokoj("102", 3));
 
 		Assertions.assertEquals(2, przeczytaj(eksportBean.getContent()).pokoje().size(),
 				"Drugi eksport w tej samej sesji powinien zobaczyć nowy pokój");
 	}
 
-	/** Błąd w danych: brak pliku i komunikat zamiast przejścia na stronę błędu. */
-	@Test
-	void testEksportuStudentaBezPlci() {
-		Student gerwazy = student(1, "Gerwazy", "Kapuściński", null);
-		studentRepo.save(gerwazy);
-		Messagesy komunikaty = mock(Messagesy.class);
-		eksportBean.setMessagesy(komunikaty);
-
-		Assertions.assertNull(eksportBean.getContent(), "Bez pliku do pobrania");
-
-		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Eksport"),
-				contains("Gerwazy Kapuściński"), isNull());
-	}
-
 	/**
 	 * Krok 2.6: gruby błąd (tu udawana mockiem awaria bazy) ma wyjść z beana.
 	 * Wtedy JSF przenosi użytkownika na stronę błędu {@code errors.xhtml}.
-	 * Komunikat na ekranie jest tylko dla błędów w danych, które użytkownik może poprawić.
 	 */
 	@Test
 	void testGrubegoBleduEksportu() {
 		DaneService awaria = mock(DaneService.class);
 		when(awaria.eksportuj(any())).thenThrow(new IllegalStateException("awaria bazy"));
 		eksportBean.setDaneService(awaria);
-		Messagesy komunikaty = mock(Messagesy.class);
-		eksportBean.setMessagesy(komunikaty);
 
 		Assertions.assertThrows(IllegalStateException.class, () -> eksportBean.getContent());
-
-		verifyNoInteractions(komunikaty);
 	}
 
 	// ----- pomocnicze -----
@@ -135,17 +110,15 @@ class EksportBeanTest {
 		}
 	}
 
-	private static Pokoj pokoj(long id, String numer, int miejsc) {
+	private static Pokoj pokoj(String numer, int miejsc) {
 		Pokoj pokoj = new Pokoj();
-		pokoj.setId(id);
 		pokoj.setNumerPokoju(numer);
 		pokoj.setLiczbaMiejsc(miejsc);
 		return pokoj;
 	}
 
-	private static Student student(long id, String imie, String nazwisko, Plec plec) {
+	private static Student student(String imie, String nazwisko, Plec plec) {
 		Student student = new Student();
-		student.setId(id);
 		student.setImie(imie);
 		student.setNazwisko(nazwisko);
 		student.setPlec(plec);

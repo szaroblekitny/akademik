@@ -2,9 +2,11 @@ package org.wojtekz.akademik.namedbean;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import jakarta.faces.application.FacesMessage;
+import jakarta.validation.Validator;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -12,6 +14,7 @@ import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
+import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
@@ -37,14 +40,13 @@ public class PokojBean implements Serializable {
 	private transient Pokoj wybranyPokoj;
 	
 	private transient String numerPokoju;
-	private transient int liczbaMiejsc;
+	// Integer, a nie int, żeby puste pole okienka było puste, a nie pokazywało 0
+	private transient Integer liczbaMiejsc;
 	
 	private transient PokojRepository pokojRepository;
 	private transient StudentRepository studentRepository;
 	private transient Messagesy komunikaty;
-
-	/** Najdłuższy numer pokoju: tyle przyjmuje kolumna w bazie i schemat pliku danych. */
-	static final int MAKS_DLUGOSC_NUMERU = 5;
+	private transient Validator walidator;
 
 
 	public Pokoj getWybranyPokoj() {
@@ -63,11 +65,11 @@ public class PokojBean implements Serializable {
 		this.numerPokoju = numerPokoju;
 	}
 
-	public int getLiczbaMiejsc() {
+	public Integer getLiczbaMiejsc() {
 		return liczbaMiejsc;
 	}
 
-	public void setLiczbaMiejsc(int liczbaMiejsc) {
+	public void setLiczbaMiejsc(Integer liczbaMiejsc) {
 		this.liczbaMiejsc = liczbaMiejsc;
 	}
 
@@ -79,6 +81,11 @@ public class PokojBean implements Serializable {
 	@Autowired
 	public void setStudentRepository(StudentRepository studentRepository) {
 		this.studentRepository = studentRepository;
+	}
+
+	@Autowired
+	public void setWalidator(Validator walidator) {
+		this.walidator = walidator;
 	}
 
 	@Autowired
@@ -140,18 +147,21 @@ public class PokojBean implements Serializable {
 
 		// stan z bazy, a nie z listy na ekranie, która mogła się zestarzeć
 		int mieszkancow = studentRepository.findByPokoj(pokoj).size();
-		String blad = mieszkancow > 0
-				? "Nie można zmienić tego pokoju, bo ktoś w nim mieszka (liczba mieszkańców: "
-						+ mieszkancow + "). Najpierw opróżnij akademik."
-				: bladDanychPokoju(pokoj.getNumerPokoju(), pokoj.getLiczbaMiejsc(), pokoj.getId());
-		if (blad != null) {
-			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null);
+		List<String> bledy;
+		if (mieszkancow > 0) {
+			bledy = List.of("Nie można zmienić tego pokoju, bo ktoś w nim mieszka (liczba mieszkańców: "
+					+ mieszkancow + "). Najpierw opróżnij akademik.");
+		} else {
+			pokoj.setNumerPokoju(bezSpacji(pokoj.getNumerPokoju()));
+			bledy = bledyDanychPokoju(pokoj);
+		}
+		if (!bledy.isEmpty()) {
+			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null));
 			// obiekt w liście ma już błędny wpis z formularza; przy następnym
 			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
 			pokoje = null;
 			return;
 		}
-		pokoj.setNumerPokoju(pokoj.getNumerPokoju().strip());
 
 		logg.debug("---> przed zapisaniem pokoju {}", pokoj);
 		pokojRepository.save(pokoj);
@@ -169,35 +179,44 @@ public class PokojBean implements Serializable {
 	
 	
 	/**
-	 * Nowy rekord. Metoda wywoływana w panelu tworzenia nowego pokoju strony pokoj.xhtml.
-	 * Tworzy pokój, nadaje mu ID, dopisuje resztę danych przekazanych
-	 * z formatki i zapisuje rekord w bazie.
-	 * 
+	 * Nowy rekord. Metoda wywoływana w okienku nowego pokoju.
+	 * Tworzy pokój z danych przekazanych z formatki i zapisuje rekord w bazie;
+	 * ID nadaje sekwencja bazy przy zapisie. Po zapisie lista wczytuje się na nowo,
+	 * więc nowy pokój stoi od razu na swoim miejscu według numeru.
+	 * <p>
+	 * Przy błędzie w danych żądanie jest oznaczone jako nieudane, więc okienko zostaje
+	 * otwarte i pokazuje komunikaty.
 	 */
 	public void onAddNew() {
 		logg.debug("-----> dodanie nowego pokoju");
-		String blad = bladDanychPokoju(this.numerPokoju, this.liczbaMiejsc, null);
-		if (blad != null) {
-			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null);
+		Pokoj nowyPokoj = new Pokoj();
+		// ID nada sekwencja bazy przy zapisie
+		// brak liczby (formularz ma required, ale przeglądarce nie można ufać) to 0, które odrzuci walidacja
+		nowyPokoj.setLiczbaMiejsc(this.liczbaMiejsc == null ? 0 : this.liczbaMiejsc);
+		nowyPokoj.setNumerPokoju(bezSpacji(this.numerPokoju));
+		List<String> bledy = bledyDanychPokoju(nowyPokoj);
+		if (!bledy.isEmpty()) {
+			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
+			komunikaty.oznaczNiepowodzenie();
 			return;
 		}
-		Pokoj nowyPokoj = new Pokoj();
-		// MAX(id) z pustej tabeli to null, więc pierwszy pokój dostaje 1 (punkt B2 audytu);
-		// rozwiązanie tymczasowe, w kroku 3.3 ID nada sekwencja bazy
-		Long ostatnieId = pokojRepository.findLastId();
-		nowyPokoj.setId(ostatnieId == null ? 1L : ostatnieId + 1L);
-		nowyPokoj.setLiczbaMiejsc(this.liczbaMiejsc);
-		nowyPokoj.setNumerPokoju(this.numerPokoju.strip());
-		pokoje.add(nowyPokoj);
-		komunikaty.addMessage("Tworzenie", "Nowy pokój " + nowyPokoj.toString());
-		// zapis do bazy
+		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję
 		logg.debug("-----> zapis pokoju {} do bazy", nowyPokoj.getNumerPokoju());
-		pokojRepository.save(nowyPokoj);
+		nowyPokoj = pokojRepository.save(nowyPokoj);
+		wczytaj();
+		komunikaty.addMessage("Tworzenie", "Nowy pokój " + nowyPokoj.toString());
 		logg.info("-----> Dodany pokój {}", nowyPokoj.getNumerPokoju());
-		this.numerPokoju = null;
-		this.liczbaMiejsc = 0;
+		anulujNowy();
 	}
 
+
+	/**
+	 * Czyści pola okienka nowego pokoju, gdy użytkownik je zamyka bez zapisu.
+	 */
+	public void anulujNowy() {
+		this.numerPokoju = null;
+		this.liczbaMiejsc = null;
+	}
 
 	/**
 	 * Usuwa pokój przez kliknięcie przycisku. Usuwa pokój z listy pokoi utworzonej na potrzeby
@@ -225,31 +244,27 @@ public class PokojBean implements Serializable {
 	}
 
 	/**
-	 * Sprawdza numer i liczbę miejsc pokoju przed zapisem.
+	 * Sprawdza pokój przed zapisem: najpierw reguły z adnotacji encji (numer, liczba miejsc),
+	 * a przy poprawnych danych także to, czego walidator nie sprawdzi bez bazy, czyli
+	 * czy numer nie jest już zajęty przez inny pokój.
 	 *
-	 * @param numer numer z formularza; liczy się bez spacji na początku i końcu
-	 * @param miejsca liczba miejsc z formularza
-	 * @param idPokoju ID edytowanego pokoju, żeby nie uznać go za duplikat samego siebie;
-	 *        {@code null} dla nowego pokoju
-	 * @return komunikat dla użytkownika albo {@code null}, gdy dane są poprawne
+	 * @param pokoj pokój z numerem bez spacji na brzegach; nowy pokój ma {@code id = 0},
+	 *        a edytowany nie jest uznawany za duplikat samego siebie
+	 * @return komunikaty dla użytkownika; pusta lista, gdy dane są poprawne
 	 */
-	private String bladDanychPokoju(String numer, int miejsca, Long idPokoju) {
-		if (numer == null || numer.isBlank()) {
-			return "Podaj numer pokoju";
+	private List<String> bledyDanychPokoju(Pokoj pokoj) {
+		List<String> bledy = Walidacja.komunikaty(walidator, pokoj);
+		if (!bledy.isEmpty()) {
+			return bledy;
 		}
-		String bezSpacji = numer.strip();
-		if (bezSpacji.length() > MAKS_DLUGOSC_NUMERU) {
-			return "Numer pokoju może mieć najwyżej " + MAKS_DLUGOSC_NUMERU + " znaków";
-		}
-		boolean zajety = pokojRepository.findByNumerPokoju(bezSpacji).stream()
-				.anyMatch(inny -> idPokoju == null || inny.getId() != idPokoju);
-		if (zajety) {
-			return "Pokój o numerze " + bezSpacji + " już jest";
-		}
-		if (miejsca < 1) {
-			return "Liczba miejsc musi wynosić co najmniej 1";
-		}
-		return null;
+		boolean zajety = pokojRepository.findByNumerPokoju(pokoj.getNumerPokoju()).stream()
+				.anyMatch(inny -> inny.getId() != pokoj.getId());
+		return zajety ? List.of("Pokój o numerze " + pokoj.getNumerPokoju() + " już jest") : List.of();
+	}
+
+	/** @return napis bez spacji na początku i końcu; {@code null} zostaje {@code null} */
+	private static String bezSpacji(String napis) {
+		return napis == null ? null : napis.strip();
 	}
 
 
@@ -259,9 +274,16 @@ public class PokojBean implements Serializable {
 	 * czy zmianach na innym ekranie lista nie jest już nieaktualna. Między kliknięciami
 	 * na tej samej stronie (AJAX) lista zostaje w sesji, bo edycja wierszy w tabeli
 	 * PrimeFaces potrzebuje tej samej listy między żądaniami.
+	 * <p>
+	 * Pokoje są uporządkowane według numeru w kolejności {@link PolskaKolejnosc}, tak jak
+	 * na stronie głównej, więc kolejność nie zależy od bazy.
 	 */
 	public void wczytaj() {
 		logg.debug("-----> wczytanie pokoi z bazy");
-		pokoje = pokojRepository.findAll();
+		// razem z mieszkańcami: strona sprawdza, czy pokój jest pusty, już po zamknięciu transakcji;
+		// repozytorium może zwrócić listę, której nie wolno zmieniać, więc sortujemy kopię
+		List<Pokoj> wczytane = new ArrayList<>(pokojRepository.wszystkieZMieszkancami());
+		wczytane.sort(Comparator.comparing(Pokoj::getNumerPokoju, PolskaKolejnosc.napisow()));
+		pokoje = wczytane;
 	}
 }

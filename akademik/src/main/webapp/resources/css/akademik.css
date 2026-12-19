@@ -1,8 +1,11 @@
 @charset "UTF-8";
 
-/* całość z deczko mniejszymi czcionkami */
+/* czcionka systemowa, taka sama jak w komponentach motywu saga; jasnobłękitne tło */
 body {
-	font-family: Lato, Verdana, Arial, Helvetica, sans-serif;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	background-color: #d2e3f6;
+	color: #0d2b45;
+	margin: 0;
 }
 
 /* nagłówki mają odrobinę miejsca z przodu */
@@ -10,22 +13,55 @@ h2, h3 {
 	margin-left: 5px;
 }
 
-.naglowek {
-	border-width:2px;
-	border-color:green;
-	border-style:solid;
+/* wąska kolumna na środku, żeby nie biegać wzrokiem przez cały ekran */
+.uklad {
+	max-width: 1100px;
+	margin: 0 auto;
+	padding: 0 1rem 1rem 1rem;
+}
+
+/* menu z lewej, treść obok */
+.srodek {
+	display: flex;
+	align-items: flex-start;
+	gap: 1rem;
+}
+
+.menuBoczne {
+	flex: 0 0 13rem;
 }
 
 .zawartosc {
-	border-width:2px;
-	border-color:black;
-	border-style:solid;
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
-.dolek {
-	border-width:2px;
-	border-color:red;
-	border-style:solid;
+/* menu: ciemniejszy błękit i ciemne litery; selektory z body, żeby przeważyły nad motywem */
+body .menuBoczne .ui-menu {
+	width: 100%;
+	background: #9cc7ec;
+	border: 0 none;
+}
+
+body .menuBoczne .ui-menu .ui-menu-list .ui-menuitem .ui-menuitem-link .ui-menuitem-text,
+body .menuBoczne .ui-menu .ui-menu-list .ui-menuitem .ui-menuitem-link .ui-menuitem-icon {
+	color: #0d2b45;
+}
+
+body .menuBoczne .ui-menu .ui-menu-list .ui-menuitem .ui-menuitem-link:hover,
+body .menuBoczne .ui-menu .ui-menu-list .ui-menuitem .ui-menuitem-link.ui-state-hover {
+	background: #7fb3e3;
+}
+
+/* pozycja bieżącej strony */
+body .menuBoczne .ui-menu .ui-menu-list .ui-menuitem .ui-menuitem-link.biezacaStrona {
+	background: #5f9fd8;
+	font-weight: bold;
+}
+
+/* paski w tabelach (stripedRows): co drugi wiersz lekko błękitny zamiast prawie białego z motywu */
+body .ui-datatable.ui-datatable-striped .ui-datatable-data > tr.ui-datatable-odd {
+	background: #e8f1fb;
 }
 
 .otoczkaBut {
@@ -66,8 +102,38 @@ h2, h3 {
 	width:35px;
 }
 
+/* przyciski w wierszu (ołówek i kosz) nie podwyższają wiersza: komórki z nimi mają mniejsze */
+/* odstępy, a kosz jest tak duży jak ołówek (motyw daje mu 2.357rem, ołówkowi 2rem), więc */
+/* wiersz ma tę samą wysokość z przyciskami i bez nich */
+body .ui-datatable.ui-datatable-sm .ui-datatable-data > tr > td.kolumnaedycji,
+body .ui-datatable.ui-datatable-sm .ui-datatable-data > tr > td.kolumnakasowania {
+	padding-top: 0.25rem;
+	padding-bottom: 0.25rem;
+}
+
+body .ui-datatable .ui-datatable-data > tr > td.kolumnakasowania .ui-button.rounded-button.ui-button-icon-only {
+	width: 2rem;
+	height: 2rem;
+}
+
 .ui-row-editor .ui-row-editor-pencil {
 	margin-left:8px;
+}
+
+/* ołówek w miejscu p:rowEditor i kosz w miejscu przycisku kasowania przy wierszu, */
+/* którego nie wolno zmieniać ani usuwać */
+.olowekNieaktywny, .koszNieaktywny {
+	opacity: 0.35;
+	cursor: not-allowed;
+}
+
+.olowekNieaktywny {
+	margin-left:8px;
+}
+
+/* mniej więcej pod ikoną okrągłego przycisku kasowania */
+.koszNieaktywny {
+	margin-left:0.75rem;
 }
 
 .czerwonyblad {
@@ -86,4 +152,54 @@ h2, h3 {
 	font-size: 0.8em;
 	color: #555;
 	margin: 0.3em 0 0.8em 0;
+}
+
+/* okienka dodawania: pola obok siebie, w każdym etykieta nad polem */
+.polaOkienka {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin-bottom: 0.5rem;
+}
+
+.poleOkienka {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.przyciskiOkienka {
+	display: flex;
+	gap: 0.5rem;
+}
+
+/* ukryte pole wyboru pliku importu; otwiera je pozycja menu */
+.ukryte {
+	display: none;
+}
+
+/* raport kwaterunku: tabela tak szeroka jak zawartość (PrimeFaces daje tabelom 100%), */
+/* kolumny liczb wąskie jak ich etykiety, mieszkańcy z zapasem na nazwiska */
+body .tabelaRaportu.ui-datatable table {
+	width: auto;
+	table-layout: auto;
+}
+
+/* 1px, a nie 1%: procent w tabeli o szerokości auto rozpycha ją na całą dostępną szerokość */
+.kolumnaLiczby {
+	width: 1px;
+	white-space: nowrap;
+	text-align: right;
+}
+
+.kolumnaMieszkancow {
+	min-width: 16rem;
+}
+
+.pusty {
+	color: #888;
+}
+
+.podsumowanie {
+	font-weight: bold;
 }

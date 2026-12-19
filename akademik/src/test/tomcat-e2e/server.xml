@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Wzorzec server.xml dla Tomcata, którego Cargo stawia na czas testów E2E (mvn verify).
+  Maven podstawia ${...} i zapisuje wynik w target/tomcat-e2e-conf; Cargo kopiuje go
+  do swojej konfiguracji w target/tomcat-e2e. Instalacja Tomcata i jej conf zostają nietknięte.
+
+  Hasło do bazy nie jest tutaj: akademik.e2e.haslo pochodzi z ~/.m2/settings.xml (opis w README).
+  Porty inne niż w zwykłym Tomcacie (8080 i 8005), więc oba mogą działać naraz. Bez AJP i HTTPS.
+-->
+<Server port="${e2e.port.zamykania}" shutdown="SHUTDOWN">
+  <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+  <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+  <Listener className="org.apache.catalina.mbeans.GlobalResourcesLifecycleListener" />
+  <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener" />
+
+  <GlobalNamingResources>
+    <!-- ta sama nazwa co w zwykłym Tomcacie, bo do niej prowadzi ResourceLink z META-INF/context.xml;
+         inna jest tylko baza -->
+    <Resource name="jdbc/akademik" auth="Container"
+              type="javax.sql.DataSource"
+              driverClassName="org.postgresql.Driver"
+              url="jdbc:postgresql://localhost:5432/akademik_e2e"
+              username="tomcat" password="${akademik.e2e.haslo}"
+              maxTotal="10" maxIdle="5" maxWaitMillis="10000" />
+  </GlobalNamingResources>
+
+  <Service name="Catalina">
+    <Connector port="${e2e.port}" protocol="HTTP/1.1" connectionTimeout="20000" />
+
+    <Engine name="Catalina" defaultHost="localhost">
+      <!-- Cargo kopiuje WAR do webapps; Tomcat wdraża go przy starcie -->
+      <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="false" />
+    </Engine>
+  </Service>
+</Server>

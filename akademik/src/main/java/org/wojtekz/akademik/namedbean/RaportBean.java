@@ -2,11 +2,6 @@ package org.wojtekz.akademik.namedbean;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.OutputStream;
-import java.io.Serializable;
-import java.util.function.Consumer;
-
-import jakarta.faces.application.FacesMessage;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -15,107 +10,89 @@ import org.primefaces.model.StreamedContent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
-import org.wojtekz.akademik.service.NiekompletneDaneException;
+import org.wojtekz.akademik.raport.RaportKwaterunku;
 import org.wojtekz.akademik.service.RaportService;
 
 /**
- * Bean JSF do raportu kwaterunku: tworzy plik {@code raport-kwaterunku.xml}
- * (krok 2.4) albo {@code raport-kwaterunku.html} (krok 2.5) z aktualnym stanem
- * akademika i przekazuje go przeglądarce. Przyciski są na stronie głównej,
- * obok tabeli kwaterunku.
+ * Bean JSF do raportu kwaterunku: daje stronie {@code raport.xhtml} raport z aktualnym
+ * stanem akademika i zdanie podsumowania, a pozycji menu „Raport XML” plik
+ * {@code raport-kwaterunku.xml} do pobrania.
  * <p>
- * Dwa rodzaje błędów, obsługiwane różnie (zasada z kroku 2.6):
- * <ul>
- * <li>błąd w danych ({@link NiekompletneDaneException}, np. student bez płci):
- *     użytkownik może go poprawić, więc bean dodaje komunikat, a getter zwraca {@code null};
- *     wtedy {@code <p:fileDownload>} niczego nie wysyła, a strona odświeża się z komunikatem;</li>
- * <li>każdy inny, gruby błąd (np. brak połączenia z bazą) wychodzi z gettera
- *     i JSF przenosi użytkownika na stronę błędu {@code errors.xhtml}.</li>
- * </ul>
+ * Zakres żądania: raport ma być świeży przy każdym wejściu na stronę, więc nie ma
+ * powodu trzymać go w sesji.
+ * <p>
+ * Błąd przy tworzeniu raportu (np. brak połączenia z bazą) wychodzi z beana
+ * i JSF przenosi użytkownika na stronę błędu {@code errors.xhtml}.
  *
  * @author Wojciech Zaręba
  */
 @Component
-@Scope("session")
-public class RaportBean implements Serializable {
-	private static final long serialVersionUID = 1L;
+@Scope("request")
+public class RaportBean {
 	private static final Logger logg = LogManager.getLogger();
 
 	/** Nazwa pliku, którą przeglądarka zaproponuje przy zapisie. */
 	static final String NAZWA_PLIKU = "raport-kwaterunku.xml";
 
-	/** Nazwa pliku raportu HTML (krok 2.5). */
-	static final String NAZWA_PLIKU_HTML = "raport-kwaterunku.html";
+	private RaportService raportService;
 
-	/** Tytuł komunikatów tego beana. */
-	private static final String RAPORT = "Raport";
-
-	/** {@code transient}: usługa Springa nie powinna być częścią serializowanej sesji. */
-	private transient RaportService raportService;
+	/** Raport dla strony, wczytany przez {@link #wczytaj()}. */
+	private RaportKwaterunku raport;
 
 	@Autowired
 	public void setRaportService(RaportService raportService) {
 		this.raportService = raportService;
 	}
 
-	/** Komunikaty JSF; {@code transient} jak w pozostałych beanach. */
-	private transient Messagesy komunikaty;
+	/**
+	 * Tworzy raport z aktualnego stanu bazy dla strony {@code raport.xhtml}. Woła ją
+	 * {@code <f:viewAction>} przy każdym wejściu na stronę.
+	 */
+	public void wczytaj() {
+		raport = raportService.utworzRaport();
+	}
 
-	@Autowired
-	public void setMessagesy(Messagesy komunikaty) {
-		this.komunikaty = komunikaty;
+	/**
+	 * @return raport wczytany przez {@link #wczytaj()}
+	 */
+	public RaportKwaterunku getRaport() {
+		return raport;
+	}
+
+	/**
+	 * Jedno zdanie o wyniku kwaterunku. Liczby pochodzą z raportu, który liczy je z list
+	 * pokoi i studentów.
+	 *
+	 * @return zdanie podsumowania raportu, np. „Zakwaterowano 3 z 7 studentów.”
+	 */
+	public String getPodsumowanie() {
+		int studentow = raport.studentow();
+		int zakwaterowanych = raport.zakwaterowanych();
+		if (studentow == 0) {
+			return "W bazie nie ma studentów.";
+		}
+		if (zakwaterowanych == studentow) {
+			return "Wszyscy studenci są zakwaterowani (" + studentow + ").";
+		}
+		return "Zakwaterowano " + zakwaterowanych + " z " + studentow + " studentów.";
 	}
 
 	/**
 	 * Tworzy raport XML z aktualnych danych. {@code <p:fileDownload>} woła tę metodę
-	 * przy każdym kliknięciu przycisku i wysyła wynik do przeglądarki.
+	 * przy każdym kliknięciu pozycji menu i wysyła wynik do przeglądarki.
 	 *
 	 * @return zawartość pliku, nazwa i typ
 	 */
 	public StreamedContent getRaportXml() {
-		return plik(NAZWA_PLIKU, "application/xml", raportService::zapiszRaport);
-	}
-
-	/**
-	 * Tworzy raport HTML z aktualnych danych (krok 2.5), do obejrzenia w przeglądarce.
-	 *
-	 * @return zawartość pliku, nazwa i typ
-	 */
-	public StreamedContent getRaportHtml() {
-		// kodowanie znaków podaje sama strona (<meta charset="UTF-8"/>); nie mylić
-		// z contentEncoding, które oznacza kompresję (np. gzip), a nie znaki
-		return plik(NAZWA_PLIKU_HTML, "text/html", raportService::zapiszRaportHtml);
-	}
-
-	/**
-	 * Wspólna część obu raportów: zapis do pamięci (w transakcji usługi) i plik do pobrania.
-	 * Obsługa błędów jest opisana w opisie klasy.
-	 *
-	 * @param nazwa nazwa pliku dla przeglądarki
-	 * @param typ typ MIME pliku
-	 * @param zapis metoda usługi zapisująca raport do strumienia
-	 * @return plik albo {@code null} przy błędzie
-	 */
-	private StreamedContent plik(String nazwa, String typ, Consumer<OutputStream> zapis) {
 		ByteArrayOutputStream bajty = new ByteArrayOutputStream();
-		try {
-			zapis.accept(bajty);
-		} catch (NiekompletneDaneException nde) {
-			// błąd w danych: użytkownik może go poprawić, więc pokazujemy treść
-			// w logu same ID studentów, bez imion i nazwisk z komunikatu (punkt B3 audytu)
-			logg.warn("Raport {} niemożliwy: niekompletne dane, studenci o ID {}", nazwa,
-					nde.getIdStudentow());
-			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, RAPORT, nde.getMessage(), null);
-			return null;
-		}
-		// innych wyjątków celowo nie łapiemy: gruby błąd ma trafić na stronę błędu
+		// wyjątków celowo nie łapiemy: błąd ma trafić na stronę błędu
+		raportService.zapiszRaport(bajty);
 		byte[] zawartosc = bajty.toByteArray();
-		logg.debug("-------> RaportBean: {}, {} bajtów", nazwa, zawartosc.length);
+		logg.debug("-------> RaportBean: {}, {} bajtów", NAZWA_PLIKU, zawartosc.length);
 
-		// lambda dostaje tylko tablicę bajtów, która jest serializowalna
 		return DefaultStreamedContent.builder()
-				.name(nazwa)
-				.contentType(typ)
+				.name(NAZWA_PLIKU)
+				.contentType("application/xml")
 				.contentLength((long) zawartosc.length)
 				.stream(() -> new ByteArrayInputStream(zawartosc))
 				.build();

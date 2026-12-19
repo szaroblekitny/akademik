@@ -1,20 +1,9 @@
 package org.wojtekz.akademik.core;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 
-import java.io.BufferedWriter;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.lang.reflect.InvocationTargetException;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystems;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,20 +33,13 @@ import org.wojtekz.akademik.util.DaneTestowe;
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 class AkademikTest {
-	private final String PLIK_DANYCH = "akademik_test_appl.xml";
-	private final String PLIK_RAPORTU = "raport_test_appl.txt";
-	
 	private static final Logger logg = LogManager.getLogger();
-	private static Path pathDanych;
-	private static Path pathRaportu;
-	private static Charset charset = StandardCharsets.UTF_8;
 	
 	private List<Pokoj> pokoje = new ArrayList<Pokoj>();
 	private List<Student> studenci = new ArrayList<Student>();
 
 	private Akademik akademik;
 	private DaneTestowe daneTestowe;
-	private Plikowanie plikowanie;
 	private StudentRepository studentRepo;
 	private PokojRepository pokojRepo;
 	
@@ -70,11 +53,6 @@ class AkademikTest {
 		this.daneTestowe = daneTestowe;
 	}
 
-	@Autowired
-	public void setPlikowanie(Plikowanie plikowanie) {
-		this.plikowanie = plikowanie;
-	}
-	
 	@Autowired
 	public void setStudentRepo(StudentRepository studentRepo) {
 		this.studentRepo = studentRepo;
@@ -103,11 +81,9 @@ class AkademikTest {
 		
 		// Pokoje
 		Pokoj pok1 = new Pokoj();
-		pok1.setId(1);
 		pok1.setLiczbaMiejsc(2);
 		pok1.setNumerPokoju("101");
 		Pokoj pok2 = new Pokoj();
-		pok2.setId(2);
 		pok2.setLiczbaMiejsc(3);
 		pok2.setNumerPokoju("102");
 		
@@ -116,58 +92,50 @@ class AkademikTest {
 		
 		// Studenci:
 		Student kowalski = new Student();
-		kowalski.setId(1);
 		kowalski.setImie("Jan");
 		kowalski.setNazwisko("Kowalski");
 		kowalski.setPlec(Plec.MEZCZYZNA);
 		
 		Student kowalska = new Student();
-		kowalska.setId(2);
 		kowalska.setImie("Janina");
 		kowalska.setNazwisko("Kowalska");
 		kowalska.setPlec(Plec.KOBIETA);
 		
 		Student malinowski = new Student();
-		malinowski.setId(3);
 		malinowski.setImie("Adam");
 		malinowski.setNazwisko("Malinowski");
 		malinowski.setPlec(Plec.MEZCZYZNA);
 		
 		Student nowak = new Student();
-		nowak.setId(4);
 		nowak.setImie("Mirosław");
 		nowak.setNazwisko("Nowak");
 		nowak.setPlec(Plec.MEZCZYZNA);
 		
 		Student malinowski2 = new Student();
-		malinowski2.setId(5);
 		malinowski2.setImie("Jerzy");
 		malinowski2.setNazwisko("Malinowski");
 		malinowski2.setPlec(Plec.MEZCZYZNA);
 		
-		// Plik nie ma ID, więc import nadaje je w kolejności z pliku (krok 2.1a).
-		// Ta kolejność daje te same ID, które studenci mieli wcześniej w pliku XStreama.
 		studenci.add(kowalski);
 		studenci.add(kowalska);
 		studenci.add(malinowski);
 		studenci.add(nowak);
 		studenci.add(malinowski2);
-		
-		
-		logg.trace("-----> Przygotowanie plików");
-		pathDanych = FileSystems.getDefault().getPath(PLIK_DANYCH);
-		pathRaportu = FileSystems.getDefault().getPath(PLIK_RAPORTU);
+
 		logg.debug("-----> Pokoje: {}", pokoje);
 		logg.debug("-----> Studenci: {}", studenci);
-		try (OutputStream plik = Files.newOutputStream(pathDanych)) {
-			plikowanie.zapiszDane(plik, pokoje, studenci);
-		}
-		
+
 		// usuwa dane o studentch i pokojach z bazy
 		logg.trace("-----> przed usunDane");
 		usunDane();
 		logg.debug("-------+> @Before przedTest koniec");
 		
+	}
+
+	/** Sprzątanie po sobie, żeby pokoje z tej klasy nie wchodziły w drogę innym testom. */
+	@AfterEach
+	void poTescie() {
+		usunDane();
 	}
 
 	// testPobierzPokoje i testPobierzStudentow przeniesione do DaneServiceTest
@@ -178,8 +146,10 @@ class AkademikTest {
 	 * a nie z klasy {@link org.wojtekz.akademik.util.DaneTestowe}.
 	 * 
 	 * Testuje zapis pokoi i studentów do bazy, wykonuje metodę zakwateruj(),
-	 * sprawdza spójność danych i czy kwaterowanie jest udane: nie powinno być,
-	 * bo mamy za dużo mężczyzn - kobieta zajmuje 1 pokój, a mężczyzn jest czterech.
+	 * sprawdza spójność danych i czy kwaterowanie jest udane: nie powinno być.
+	 * Pokoje mają 2 i 3 miejsca, czyli 5 miejsc na 5 osób, ale kobieta jest jedna i nie ma
+	 * pokoju 1-osobowego, więc ktoś zostaje bez miejsca. Przy remisie (kobieta albo jeden
+	 * z czterech mężczyzn) bez miejsca zostaje osoba z liczniejszej grupy (krok 3.2).
 	 */
 	@Test
 	void testKwaterowania() {
@@ -191,9 +161,11 @@ class AkademikTest {
 		Assertions.assertEquals(5, studentRepo.findAll().size());
 		
 		logg.trace("-----> pokoje i studenci w bazie");
-		String komunikat = akademik.zakwateruj();
+		WynikKwaterowania wynik = akademik.zakwateruj();
 		Assertions.assertNotEquals(studentRepo.findAll(), studenci);
-		Assertions.assertEquals("Brakuje pokoi dla mężczyzn", komunikat, "Kwaterowanie nie powinno się udać");
+		Assertions.assertFalse(wynik.udane(), "Kwaterowanie nie powinno się udać");
+		Assertions.assertEquals(1, wynik.niezakwaterowani());
+		Assertions.assertEquals("Bez miejsca zostało osób: 1 (kobiet: 0, mężczyzn: 1)", wynik.komunikat());
 		
 		List<Pokoj> wszystkiePokBaza = pokojRepo.findAll();
 		long ileBaza = pokojRepo.count();
@@ -221,33 +193,6 @@ class AkademikTest {
 		}
 	}
 
-	/**
-	 * Test głównej aplikacji plikowej.
-	 */
-	@Test
-	void testAkademika() {
-		logg.debug("=============>>> testAkademika starts");
-		try (
-			InputStream dane = Files.newInputStream(pathDanych);
-			BufferedWriter outputWriter = Files.newBufferedWriter(pathRaportu, charset))
-		{
-			akademik.akademik(dane, outputWriter);
-			
-			List<String> wszyskieLinie = Files.readAllLines(pathRaportu, charset);
-			if (logg.isTraceEnabled()) {
-				logg.trace("wszyskieLinie =====>>> {}", Arrays.toString(wszyskieLinie.toArray()));
-			}
-			
-			int ileLinii = wszyskieLinie.size();
-			Assertions.assertEquals("Pokoj [id=1, numerPokoju=101, liczbaMiejsc=2]", wszyskieLinie.get(0));
-			Assertions.assertEquals("Student [id=3, imie=Adam, nazwisko=Malinowski, plec=MEZCZYZNA, nr pokoju=102]", wszyskieLinie.get(ileLinii - 5));
-			
-		} catch (IOException ie) {
-			logg.error("----->>> testAkademika - problemy plikowe", ie);
-			Assertions.fail("Exception: " + ie.getMessage());
-		}
-	}
-	
 	private void wyswietlMieszkancow(List<Student> mieszki) {
 		if (mieszki == null) {
 			throw new NullPointerException("------!!> Pusta lista mieszkańców");
@@ -261,36 +206,6 @@ class AkademikTest {
 			logg.trace("--+> {}", mieszka);
 		}
 	}
-	
-	/**
-	 * Błąd zgłoszony 11.11.2026: student bez płci (w bazie {@code plec = NULL}) nie trafia
-	 * ani do listy kobiet, ani mężczyzn, więc kwaterowanie go pomijało i mimo to meldowało
-	 * „Kwaterowanie udane”. Miejsc jest tu dosyć (5), więc jedynym powodem, dla którego
-	 * ktoś zostaje bez pokoju, jest brak płci, i meldunek ma to powiedzieć wprost.
-	 */
-	@Test
-	void testKwaterowaniaStudentaBezPlci() {
-		pokojRepo.saveAll(pokoje);
-		Student kowalski = new Student();
-		kowalski.setId(1);
-		kowalski.setImie("Jan");
-		kowalski.setNazwisko("Kowalski");
-		kowalski.setPlec(Plec.MEZCZYZNA);
-		Student gerwazy = new Student();
-		gerwazy.setId(2);
-		gerwazy.setImie("Gerwazy");
-		gerwazy.setNazwisko("Kapuściński");
-		gerwazy.setPlec(null);
-		studentRepo.saveAll(List.of(kowalski, gerwazy));
-
-		String meldunek = akademik.zakwateruj();
-
-		Assertions.assertNotEquals("Kwaterowanie udane", meldunek, "Ktoś został bez pokoju, więc to nie jest sukces");
-		Assertions.assertTrue(meldunek.contains("Bez określonej płci: Gerwazy Kapuściński"),
-				"Meldunek powinien wskazać studenta bez płci, jest: " + meldunek);
-		Assertions.assertNull(studentRepo.findById(2L).get().getPokoj());
-		Assertions.assertNotNull(studentRepo.findById(1L).get().getPokoj(), "Pozostali dostają pokoje jak zwykle");
-	}
 
 	/**
 	 * Test, czy zakwaterowani studenci nie są różnej płci.
@@ -300,7 +215,7 @@ class AkademikTest {
 		logg.debug("=============>>> testPlciowy starts");
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		logg.trace("-----> przed zakwateruj testPlciowy");
-		Optional<Pokoj> testowanyPokoj = pokojRepo.findById(1L);
+		Optional<Pokoj> testowanyPokoj = pokojRepo.findById(daneTestowe.getPokoj1().getId());
 		Assertions.assertTrue(testowanyPokoj.isPresent());
 		akademik.zakwateruj();
 		List<Student> mieszkancy = studentRepo.findByPokoj(testowanyPokoj.get());
@@ -315,7 +230,7 @@ class AkademikTest {
 		Assertions.assertEquals("Małgorzata", mieszkancy.get(1).getImie(), "Oczekuję Małgorzaty, a nie mam");
 		logg.trace("--------+> drugi pokój");
 		// -- drugi pokój
-		testowanyPokoj = pokojRepo.findById(2L);
+		testowanyPokoj = pokojRepo.findById(daneTestowe.getPokoj2().getId());
 		logg.trace("--------+>mamy drugi pokój: {}", testowanyPokoj);
 		Assertions.assertTrue(testowanyPokoj.isPresent());
 		mieszkancy = studentRepo.findByPokoj(testowanyPokoj.get());
@@ -329,7 +244,7 @@ class AkademikTest {
 		Assertions.assertEquals("Adam", mieszkancy.get(1).getImie());
 		Assertions.assertEquals("Mirosław", mieszkancy.get(2).getImie());
 		// -- trzeci pokój
-		testowanyPokoj = pokojRepo.findById(3L);
+		testowanyPokoj = pokojRepo.findById(daneTestowe.getPokoj3().getId());
 		Assertions.assertTrue(testowanyPokoj.isPresent());
 		mieszkancy = studentRepo.findByPokoj(testowanyPokoj.get());
 		Assertions.assertEquals(1, mieszkancy.size());
@@ -337,34 +252,10 @@ class AkademikTest {
 			logg.trace("--------+> mieszkańcy pok. 103");
 			wyswietlMieszkancow(mieszkancy);
 		}
-		
+
 		Assertions.assertEquals("Ignacy", mieszkancy.get(0).getImie(), "Oczekuję Ignacego w pok. 3");
 	}
-	
-	
-	@Test
-	void testStanuAkademika() {
-		logg.debug("=============>>> testStanuAkademika starts");
-		
-		daneTestowe.wrzucTrocheDanychDoBazy();
-		logg.trace("-----> przed zakwateruj");
-		akademik.zakwateruj();
-		logg.trace("-----> po zakwateruj");
-		
-		try {
-			BufferedWriter outputWriter = Files.newBufferedWriter(pathRaportu, charset);
-			akademik.podajStanAkademika(outputWriter, "testStanuAkademika");
-			outputWriter.close();
-			List<String> wszyskieLinie = Files.readAllLines(pathRaportu, charset);
-			int ileLinii = wszyskieLinie.size();
-			Assertions.assertEquals("===================", wszyskieLinie.get(ileLinii - 1));
-		} catch (IOException ee) {
-			logg.error("-----> testStanuAkademika Błąd bufora ", ee);
-			Assertions.fail("Exception: " + ee.getMessage());
-		}
-		
-	}
-	
+
 	/**
 	 * Punkt B1 audytu po Etapie 2: opróżnienie i kwaterowanie to jedna transakcja.
 	 * Gdy trzeci zapis studenta się nie uda, baza ma zostać w stanie sprzed wywołania:
@@ -403,23 +294,10 @@ class AkademikTest {
 
 	/** ID studenta → numer pokoju albo "brak", prosto z bazy. */
 	private Map<Long, String> pokojeStudentow() {
-		return studentRepo.findAll().stream().collect(Collectors.toMap(Student::getId,
+		return studentRepo.wszyscyZPokojami().stream().collect(Collectors.toMap(Student::getId,
 				student -> student.getPokoj() != null ? student.getPokoj().getNumerPokoju() : "brak"));
 	}
 
-	@AfterEach
-	void poTescie() throws Exception {
-		logg.debug("== == == == ==>>> poTescie");
-		usunPlik(pathDanych);
-		
-		// jeśli jest, usuwa plik raportu testowego
-		if (Files.exists(pathRaportu)) {
-			usunPlik(pathRaportu);
-		}
-		
-		logg.debug("-------------------+> usunięte pliki po tescie");
-	}
-	
 	/**
 	 * usuwa dane z bazy
 	 */
@@ -429,11 +307,6 @@ class AkademikTest {
 		pokojRepo.deleteAll();
 		logg.trace("-----+> pokoje usunięte");
 		
-	}
-	
-	private void usunPlik(Path plik) throws IOException {
-		logg.trace("-----+> kasowanie pliku " + plik.getFileName());
-		Files.delete(plik);
 	}
 
 }

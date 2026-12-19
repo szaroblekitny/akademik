@@ -2,23 +2,32 @@ package org.wojtekz.akademik.entity;
 
 import java.io.Serializable;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 /**
  * Odzwierciedla studenta jako rekord w bazie danych.
  * Zawiera pola:
  * <ul>
- * <li>long id
+ * <li>long id, nadawane przez sekwencję {@code student_seq} w bazie przy pierwszym zapisie
  * <li>String imie
  * <li>String nazwisko
  * <li>Plec plec
  * <li>Pokoj pokoj
  * </ul>
+ * Reguły poprawności (adnotacje Jakarta Validation) sprawdzają beany przed zapisem, JSF przy
+ * edycji wiersza i Hibernate przed każdym zapisem; komunikaty są takie, jak na ekranie.
  * 
  * @author Wojtek Zaręba
  *
@@ -26,31 +35,57 @@ import jakarta.persistence.ManyToOne;
 @Entity
 public class Student implements Serializable, Comparable<Student> {
 	private static final long serialVersionUID = 6073222260778454843L;
+
+	/** Najdłuższe imię i nazwisko: tyle przyjmuje kolumna w bazie i schemat pliku danych. */
+	public static final int MAKS_DLUGOSC_IMIENIA_NAZWISKA = 500;
 	
+	/**
+	 * Identyfikator nadawany przez bazę z sekwencji {@code student_seq}. Nowy student ma
+	 * {@code id = 0}; Spring Data uznaje go wtedy za nowego i przy zapisie bierze kolejny
+	 * numer z sekwencji. Sekwencja wydaje numery atomowo, więc dwaj użytkownicy dodający
+	 * studenta naraz dostaną różne ID. {@code allocationSize = 1}: każdy zapis pobiera jeden
+	 * numer, bez rezerwowania paczek, które po restarcie zostawiałyby dziury w numeracji.
+	 */
 	@Id
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "student_seq")
+	@SequenceGenerator(name = "student_seq", sequenceName = "student_seq", allocationSize = 1)
 	private long id;
 	
 	/**
-	 * Imię studenta.
+	 * Imię studenta, obowiązkowe.
 	 */
+	@NotBlank(message = "Podaj imię studenta")
+	@Size(max = MAKS_DLUGOSC_IMIENIA_NAZWISKA, message = "Imię może mieć najwyżej {max} znaków")
+	@Column(nullable = false, length = MAKS_DLUGOSC_IMIENIA_NAZWISKA)
 	private String imie;
 	
 	/**
-	 * Nazwisko studenta.
+	 * Nazwisko studenta, obowiązkowe.
 	 */
+	@NotBlank(message = "Podaj nazwisko studenta")
+	@Size(max = MAKS_DLUGOSC_IMIENIA_NAZWISKA, message = "Nazwisko może mieć najwyżej {max} znaków")
+	@Column(nullable = false, length = MAKS_DLUGOSC_IMIENIA_NAZWISKA)
 	private String nazwisko;
 
 	/**
-	 * Płeć studenta. Jestem skrajnym konserwatystą: sa dwie płcie
+	 * Płeć studenta. Jestem skrajnym konserwatystą: są dwie płcie
 	 * i różnopłciowi studenci nie mieszkają razem.
+	 * <p>
+	 * W bazie jednoliterowy kod ({@code K} albo {@code M}). Ograniczenie do tych dwóch
+	 * kodów Hibernate dodaje sam na podstawie {@link KonwerterPlci}, więc nie ma go tutaj.
 	 */
+	@NotNull(message = "Wybierz płeć studenta")
 	@Convert( converter = KonwerterPlci.class )
+	@Column(nullable = false, columnDefinition = "char(1)")
 	private Plec plec;
 	
 	/**
-	 * Pokój przydzielony studentowi podaczas kwaterunku.
+	 * Pokój przydzielony studentowi podczas kwaterunku. Odczyt studenta daje tu zastępnik
+	 * (proxy) znający tylko ID pokoju; resztę Hibernate doczyta przy pierwszym użyciu,
+	 * i to tylko w otwartej transakcji. Strony, które czytają pokój później, dostają studentów
+	 * z {@link org.wojtekz.akademik.repo.StudentRepository#wszyscyZPokojami()}.
 	 */
-	@ManyToOne(fetch = FetchType.EAGER)
+	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name="zakwaterowani", nullable=true)
 	private Pokoj pokoj;
 	

@@ -1,5 +1,5 @@
-INSERT INTO public.pokoj VALUES (1, '101', 1);
-INSERT INTO public.pokoj VALUES (2, '102', 2);
-INSERT INTO public.pokoj VALUES (3, '103', 3);
-INSERT INTO public.pokoj VALUES (4, '104', 4);
+INSERT INTO public.pokoj VALUES (nextval('public.pokoj_seq'), '101', 1);
+INSERT INTO public.pokoj VALUES (nextval('public.pokoj_seq'), '102', 2);
+INSERT INTO public.pokoj VALUES (nextval('public.pokoj_seq'), '103', 3);
+INSERT INTO public.pokoj VALUES (nextval('public.pokoj_seq'), '104', 4);
 

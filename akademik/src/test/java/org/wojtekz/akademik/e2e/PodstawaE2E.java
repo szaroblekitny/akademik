@@ -1,0 +1,176 @@
+package org.wojtekz.akademik.e2e;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.FileChooser;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Playwright;
+
+/**
+ * Wspólna podstawa testów E2E (end-to-end): przeglądarka Chromium sterowana przez Playwright
+ * i adres aplikacji wdrożonej w Tomcacie z bazą PostgreSQL.
+ * <p>
+ * Testy uruchamia Failsafe w {@code mvn verify}, po tym jak Cargo postawi Tomcata.
+ * Adres aplikacji przychodzi z właściwości systemowej {@code akademik.e2e.adres}
+ * ustawianej w {@code pom.xml}.
+ * <p>
+ * Jedna przeglądarka na klasę testów, bo jej start trwa; każdy test dostaje własny
+ * kontekst (osobne ciasteczka i sesję HTTP), więc testy nie widzą swoich sesji.
+ */
+abstract class PodstawaE2E {
+
+	/** Adres aplikacji, zakończony ukośnikiem. */
+	protected static final String ADRES = System.getProperty("akademik.e2e.adres", "http://localhost:8180/akademik/");
+
+	/** Plik z danymi: 4 pokoje (101–104, razem 10 miejsc) i 7 studentów, w tym 2 kobiety. */
+	protected static final Path PRZYKLAD = Path.of("src/test/resources/dane/przyklad.xml");
+
+	/**
+	 * Najdłuższe czekanie na element, w milisekundach. Domyślne 30 sekund Playwrighta
+	 * przy brakującym elemencie niepotrzebnie wydłuża testy.
+	 */
+	private static final double CZEKANIE = 5000;
+
+	/** Dymek szablonu z informacjami, wspólny dla wszystkich stron. */
+	protected static final String DYMEK_INFORMACJI = "komunikaty";
+
+	/** Dymek szablonu z błędami, wspólny dla wszystkich stron. */
+	protected static final String DYMEK_BLEDOW = "bledy";
+
+	private static Playwright playwright;
+	private static Browser przegladarka;
+
+	private BrowserContext kontekst;
+
+	/** Karta przeglądarki dla bieżącego testu. */
+	protected Page strona;
+
+	@BeforeAll
+	static void uruchomPrzegladarke() {
+		playwright = Playwright.create();
+		przegladarka = playwright.chromium().launch();
+	}
+
+	@AfterAll
+	static void zamknijPrzegladarke() {
+		playwright.close();
+	}
+
+	@BeforeEach
+	void otworzKarte() {
+		kontekst = przegladarka.newContext();
+		kontekst.setDefaultTimeout(CZEKANIE);
+		strona = kontekst.newPage();
+	}
+
+	@AfterEach
+	void zamknijKarte() {
+		kontekst.close();
+	}
+
+	/**
+	 * Otwiera stronę aplikacji.
+	 *
+	 * @param plik nazwa pliku strony, np. {@code pokoj.xhtml}
+	 */
+	protected void otworz(String plik) {
+		strona.navigate(ADRES + "faces/" + plik);
+	}
+
+	/**
+	 * Element o podanym identyfikatorze. Selektor atrybutu zamiast {@code #id}, bo dwukropek
+	 * w identyfikatorach JSF trzeba by w CSS poprzedzać ukośnikiem.
+	 *
+	 * @param identyfikator pełny identyfikator elementu w HTML, np. {@code form:zapisz}
+	 * @return lokalizator elementu
+	 */
+	protected Locator element(String identyfikator) {
+		return strona.locator("[id='" + identyfikator + "']");
+	}
+
+	/**
+	 * Komunikaty wyświetlone przez growl. Serwer rysuje w miejscu growla pusty element,
+	 * a skrypt PrimeFaces wstawia komunikaty do osobnego kontenera z końcówką {@code _container}.
+	 *
+	 * @param identyfikatorGrowla pełny identyfikator growla, np. {@link #DYMEK_INFORMACJI}
+	 * @return lokalizator kontenera komunikatów
+	 */
+	protected Locator komunikaty(String identyfikatorGrowla) {
+		return element(identyfikatorGrowla + "_container");
+	}
+
+	/**
+	 * Wiersze tabeli PrimeFaces, w których podana kolumna ma dokładnie podany tekst.
+	 * Dokładnie, bo np. numer pokoju 101 nie może pasować do identyfikatora 1101.
+	 * Tekst jest szukany wewnątrz komórki, bo w tabelach z edycją siedzi on w elementach
+	 * edytora komórki, a nie bezpośrednio w {@code td}.
+	 *
+	 * @param identyfikatorTabeli pełny identyfikator tabeli, np. {@code form:pokojTab}
+	 * @param kolumna numer kolumny, od 1
+	 * @param tekst cała zawartość komórki
+	 * @return lokalizator pasujących wierszy
+	 */
+	protected Locator wiersze(String identyfikatorTabeli, int kolumna, String tekst) {
+		Locator komorka = strona.locator("td:nth-child(" + kolumna + ")")
+				.getByText(tekst, new Locator.GetByTextOptions().setExact(true));
+		return element(identyfikatorTabeli + "_data").locator(":scope > tr")
+				.filter(new Locator.FilterOptions().setHas(komorka));
+	}
+
+	/**
+	 * Zastępuje dane w bazie zawartością pliku {@link #PRZYKLAD} przez pozycję „Import”
+	 * w menu, tak jak zrobiłby to użytkownik: menu otwiera systemowe okno wyboru pliku,
+	 * a po wyborze strona pyta o potwierdzenie. Każdy test scenariusza zaczyna od tych
+	 * samych danych.
+	 */
+	protected void zaimportuj() {
+		otworz("akademik.xhtml");
+		FileChooser okno = strona.waitForFileChooser(() -> element("menu:import").click());
+		okno.setFiles(PRZYKLAD);
+		element("importForm:importTak").click();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("wczytano pokoi 4, studentów 7");
+	}
+
+	/**
+	 * Kwateruje studentów pozycją „Kwaterowanie” w menu strony głównej, potwierdzając
+	 * w okienku. Przy danych z {@link #PRZYKLAD} miejsc wystarcza dla wszystkich.
+	 */
+	protected void zakwateruj() {
+		otworz("akademik.xhtml");
+		element("menu:kwaterowanie").click();
+		element("kwaterowanie:tak").click();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Kwaterowanie udane");
+	}
+
+	/**
+	 * Numery pokoi z pierwszej kolumny tabeli studentów na stronie głównej, po jednym
+	 * na studenta. Student bez pokoju ma pusty napis.
+	 *
+	 * @return numery pokoi w kolejności wierszy tabeli
+	 */
+	protected List<String> pokojeNaStronieGlownej() {
+		otworz("akademik.xhtml");
+		return pokojeWTabeliStudentow();
+	}
+
+	/**
+	 * Numery pokoi z pierwszej kolumny tabeli studentów na bieżącej stronie, bez jej
+	 * ponownego otwierania. Student bez pokoju ma pusty napis.
+	 *
+	 * @return numery pokoi w kolejności wierszy tabeli
+	 */
+	protected List<String> pokojeWTabeliStudentow() {
+		return strona.locator("[id='form:studentTab_data'] > tr > td:first-child").allTextContents();
+	}
+}

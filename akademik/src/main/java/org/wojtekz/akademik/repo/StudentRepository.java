@@ -2,6 +2,7 @@ package org.wojtekz.akademik.repo;
 
 import java.util.List;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.wojtekz.akademik.entity.Plec;
@@ -46,20 +47,13 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 	List<Student> findByPlec(Plec plec);
 
 	/**
-	 * Studenci bez określonej płci ({@code plec IS NULL}). Takich nie da się zakwaterować,
-	 * bo kobiety i mężczyźni mieszkają osobno. Spring Data tworzy zapytanie z nazwy
-	 * metody: przyrostek {@code IsNull} daje warunek {@code IS NULL}.
+	 * Wszyscy studenci razem z przydzielonymi pokojami, pobranymi w tym samym zapytaniu.
+	 * Dla stron, które czytają pokój studenta już po zamknięciu transakcji.
 	 *
-	 * @return studenci z pustą płcią
+	 * @return wszyscy studenci z wczytanymi pokojami
 	 */
-	List<Student> findByPlecIsNull();
-	
-	/**
-	 * Szuka rekordu z największym ID.
-	 * 
-	 * @return wartość największego ID rekordu istniejącego w bazie
-	 */
-	@Query("SELECT MAX(st.id) FROM Student st")
-	Long findLastId();
+	@EntityGraph(attributePaths = "pokoj")
+	@Query("select ss from Student ss")
+	List<Student> wszyscyZPokojami();
 
 }

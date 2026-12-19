@@ -4,8 +4,11 @@ import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 /**
- * Konwertuje enumerator {@link Plec} na napis zapisywany w bazie danych
- * ("Kobieta" lub "Mezczyzna") i odwrotnie - z bazy na wartość enumeratora.
+ * Konwertuje enumerator {@link Plec} na kod zapisywany w bazie danych
+ * ({@code K} lub {@code M}) i odwrotnie - z bazy na wartość enumeratora.
+ * <p>
+ * Hibernate przepuszcza przez ten konwerter wszystkie wartości enumeracji i z wyników
+ * sam buduje ograniczenie kolumny w schemacie tworzonym z encji: {@code CHECK (plec IN ('K', 'M'))}.
  * 
  * @author Wojciech Zareba
  *
