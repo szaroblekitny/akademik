@@ -23,6 +23,8 @@ class StudenciIT extends PodstawaE2E {
 	private static final String KOSZ = "[id$=':usun']";
 	private static final String KOSZ_WYSZARZONY = "[id$=':usunZablokowany']";
 	private static final String OKNO = "oknoStudenta";
+	/** Widoczne nazwiska; komórka z edytorem zawiera też ukryte pole edycji. */
+	private static final String NAZWISKA = "[id='form:studentTab_data'] > tr > td:nth-child(3) .ui-cell-editor-output";
 
 	@BeforeEach
 	void przygotuj() {
@@ -37,15 +39,18 @@ class StudenciIT extends PodstawaE2E {
 				.hasText(new String[] {"Pokój", "Imię", "Nazwisko", "Płeć", "Id studenta", "", ""});
 	}
 
-	/** Po kwaterowaniu studenci są uporządkowani według numerów pokoi. */
+	/**
+	 * Studenci stoją według nazwisk, a kwaterowanie nie zmienia kolejności wierszy:
+	 * pokoje z mieszkańcami pokazuje raport.
+	 */
 	@Test
-	void testKolejnosciPoKwaterowaniu() {
+	void testKolejnosciNiezaleznejOdKwaterowania() {
+		List<String> alfabetycznie = List.of("Kaleta", "Kaptur", "Kapucyn", "Kowal", "Kowalska", "Kowalski", "Kulka");
+		Assertions.assertEquals(alfabetycznie, nazwiskaWTabeli(), "Przed kwaterowaniem");
+
 		zakwateruj();
 
-		List<String> pokoje = pokojeNaStronieGlownej();
-
-		Assertions.assertEquals(7, pokoje.size(), "W tabeli powinno być 7 studentów: " + pokoje);
-		Assertions.assertEquals(pokoje.stream().sorted().toList(), pokoje, "Studenci według pokoi");
+		Assertions.assertEquals(alfabetycznie, nazwiskaWTabeli(), "Po kwaterowaniu");
 	}
 
 	/** Po udanym zapisie okienko się zamyka, a tabela pokazuje nowego studenta. */
@@ -160,5 +165,9 @@ class StudenciIT extends PodstawaE2E {
 		element("nowyStudent:nazwisko").fill(nazwisko);
 		element("nowyStudent:plec").getByText(plec).click();
 		element("nowyStudent:zapisz").click();
+	}
+
+	private List<String> nazwiskaWTabeli() {
+		return strona.locator(NAZWISKA).allTextContents().stream().map(String::strip).toList();
 	}
 }

@@ -243,14 +243,15 @@ public class StudentBean implements Serializable {
 	}
 
 	/**
-	 * Wczytuje studentów z bazy na nowo (audyt po Etapie 2, punkt A3). Strona woła tę metodę
+	 * Wczytuje studentów z bazy na nowo. Strona woła tę metodę
 	 * przez {@code <f:viewAction>} przy każdym wejściu na nią, więc po imporcie, kwaterowaniu
 	 * czy zmianach na innym ekranie lista nie jest już nieaktualna. Między kliknięciami
 	 * na tej samej stronie (AJAX) lista zostaje w sesji, bo edycja wierszy w tabeli
 	 * PrimeFaces potrzebuje tej samej listy między żądaniami.
 	 * <p>
-	 * Studenci są uporządkowani według numerów pokoi, w pokoju według nazwisk i imion,
-	 * a studenci bez pokoju idą na koniec. Sortuje Java, a nie baza ({@code ORDER BY}):
+	 * Studenci są uporządkowani według nazwisk i imion, bez względu na pokój, więc
+	 * kwaterowanie nie zmienia kolejności wierszy (pokoje z mieszkańcami pokazuje raport).
+	 * Sortuje Java, a nie baza ({@code ORDER BY}):
 	 * {@link PolskaKolejnosc} (polski {@code Collator}) daje tę samą kolejność liter
 	 * w testach (HSQLDB), w Tomcacie (PostgreSQL) i w raporcie kwaterunku, niezależnie
 	 * od ustawień bazy.
@@ -260,8 +261,7 @@ public class StudentBean implements Serializable {
 		// nowy komparator przy każdym wywołaniu, bo Collator nie jest bezpieczny wielowątkowo
 		Comparator<String> napisy = PolskaKolejnosc.napisow();
 		Comparator<Student> kolejnosc = Comparator
-				.comparing(StudentBean::numerPokoju, napisy)
-				.thenComparing(Student::getNazwisko, napisy)
+				.comparing(Student::getNazwisko, napisy)
 				.thenComparing(Student::getImie, napisy);
 
 		// razem z pokojami, bo strona czyta numery pokoi po zamknięciu transakcji;
@@ -269,10 +269,5 @@ public class StudentBean implements Serializable {
 		List<Student> wczytani = new ArrayList<>(studentRepository.wszyscyZPokojami());
 		wczytani.sort(kolejnosc);
 		studenci = wczytani;
-	}
-
-	/** @return numer pokoju studenta albo {@code null}, gdy student nie ma pokoju */
-	private static String numerPokoju(Student student) {
-		return student.getPokoj() == null ? null : student.getPokoj().getNumerPokoju();
 	}
 }

@@ -242,10 +242,12 @@ class StudentBeanTest {
 	}
 
 	/**
-	 * Lista na stronie studentów: według numerów pokoi, w pokoju według nazwisk i imion,
-	 * a studenci bez pokoju na końcu. Dane są dobrane tak, żeby wychwycić dwa błędy:
+	 * Lista na stronie studentów: według nazwisk i imion, bez względu na pokój, więc
+	 * kwaterowanie nie zmienia kolejności wierszy. Dane są dobrane tak, żeby wychwycić
+	 * trzy błędy:
 	 * <ul>
 	 * <li>kolejność ID (jak w {@code findAll()}) jest inna niż oczekiwana;</li>
+	 * <li>porządek według pokoi postawiłby studentów z pokojami przed „Łoś” i „Mak”;</li>
 	 * <li>zwykłe {@code String.compareTo} porównuje kody znaków, więc postawiłoby
 	 *     „Tarka” przed „Świerk” i „Mak” przed „Łoś”; polska kolejność liter
 	 *     ({@code Collator}) daje odwrotnie.</li>
@@ -267,7 +269,7 @@ class StudentBeanTest {
 
 		studentBean.wczytaj();
 
-		Assertions.assertEquals(List.of("Świerk", "Tarka", "Zając", "Łoś", "Mak"),
+		Assertions.assertEquals(List.of("Łoś", "Mak", "Świerk", "Tarka", "Zając"),
 				studentBean.getStudenci().stream().map(Student::getNazwisko).toList());
 	}
 
