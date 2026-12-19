@@ -1,0 +1,69 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html lang="pl" xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:f="jakarta.faces.core"
+      xmlns:h="jakarta.faces.html"
+      xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+	<title>Akademik</title>
+</h:head>
+<h:body>
+	<ui:composition template="template/template.xhtml">
+		<!-- przy każdym wejściu na stronę raport powstaje z bazy na nowo -->
+		<ui:define name="metadata">
+			<f:metadata>
+				<f:viewAction action="#{raportBean.wczytaj}"/>
+			</f:metadata>
+		</ui:define>
+		<ui:define name="header">
+			<h3>Raport kwaterunku</h3>
+		</ui:define>
+
+		<!-- Raport i jego części to rekordy Javy, które mają metody numer(), a nie getNumer(), -->
+		<!-- dlatego wyrażenia wołają je z nawiasami. h:outputText zamienia znaki < > & na encje, -->
+		<!-- więc dane z bazy nie mogą stać się kodem HTML. -->
+		<ui:define name="content">
+			<h:form id="raport">
+				<h:panelGroup id="stan" layout="block" styleClass="dolnymargines">
+					Stan na
+					<h:outputText value="#{raportBean.raport.utworzono()}">
+						<f:convertDateTime type="localDateTime" pattern="yyyy-MM-dd HH:mm:ss"/>
+					</h:outputText>
+				</h:panelGroup>
+
+				<p:dataTable id="pokoje" var="pokoj" value="#{raportBean.raport.pokoje()}" styleClass="dolnymargines tabelaRaportu"
+						size="small" stripedRows="true" emptyMessage="W bazie nie ma pokoi.">
+					<p:column headerText="Pokój">
+						<h:outputText value="#{pokoj.numer()}"/>
+					</p:column>
+					<p:column headerText="Miejsca" styleClass="kolumnaLiczby">
+						<h:outputText value="#{pokoj.miejsca()}"/>
+					</p:column>
+					<p:column headerText="Wolne" styleClass="kolumnaLiczby">
+						<h:outputText value="#{pokoj.wolne()}"/>
+					</p:column>
+					<p:column headerText="Mieszkańcy" styleClass="kolumnaMieszkancow">
+						<ui:repeat value="#{pokoj.mieszkancy()}" var="student">
+							<div><h:outputText value="#{student.imie()} #{student.nazwisko()}"/></div>
+						</ui:repeat>
+						<h:outputText value="pusty" styleClass="pusty" rendered="#{empty pokoj.mieszkancy()}"/>
+					</p:column>
+				</p:dataTable>
+
+				<h:panelGroup id="bezPokoju" layout="block" rendered="#{not empty raportBean.raport.niezakwaterowani()}">
+					<h3>Bez pokoju</h3>
+					<ul>
+						<ui:repeat value="#{raportBean.raport.niezakwaterowani()}" var="student">
+							<li><h:outputText value="#{student.imie()} #{student.nazwisko()}"/></li>
+						</ui:repeat>
+					</ul>
+				</h:panelGroup>
+
+				<p><h:outputText id="podsumowanie" value="#{raportBean.podsumowanie}" styleClass="podsumowanie"/></p>
+				<p><h:outputText id="liczby" value="Pokoi: #{raportBean.raport.pokoi()}, miejsc: #{raportBean.raport.miejsc()}."/></p>
+			</h:form>
+		</ui:define>
+	</ui:composition>
+</h:body>
+</html>

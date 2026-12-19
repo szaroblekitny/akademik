@@ -37,7 +37,7 @@ class IdentyfikatoryIT extends PodstawaE2E {
 		"akademik.xhtml, menu:import",
 		"akademik.xhtml, menu:eksport",
 		"akademik.xhtml, menu:raportXml",
-		"akademik.xhtml, menu:raportHtml",
+		"akademik.xhtml, menu:raport",
 		"akademik.xhtml, oknoStudenta",
 		"akademik.xhtml, nowyStudent:imie",
 		"akademik.xhtml, nowyStudent:nazwisko",

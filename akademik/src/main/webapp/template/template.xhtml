@@ -60,6 +60,8 @@
 								onclick="PF('potwierdzKwaterowanie').show(); return false;" />
 							<p:menuitem id="oproznienie" value="Opróżnienie" url="#" icon="pi pi-eraser"
 								onclick="PF('potwierdzOproznienie').show(); return false;" />
+							<p:menuitem id="raport" value="Raport" outcome="raport" icon="pi pi-table"
+								styleClass="#{view.viewId eq '/raport.xhtml' ? 'biezacaStrona' : ''}" />
 						</p:submenu>
 						<p:submenu id="grupaPliki" label="Pliki">
 							<!-- otwiera systemowe okno wyboru pliku z ukrytego pola formularza importForm -->
@@ -70,10 +72,6 @@
 							</p:menuitem>
 							<p:menuitem id="raportXml" value="Raport XML" icon="pi pi-file" ajax="false">
 								<p:fileDownload value="#{raportBean.raportXml}" />
-							</p:menuitem>
-							<!-- ten sam raport przekształcony arkuszem XSLT -->
-							<p:menuitem id="raportHtml" value="Raport HTML" icon="pi pi-table" ajax="false">
-								<p:fileDownload value="#{raportBean.raportHtml}" />
 							</p:menuitem>
 						</p:submenu>
 					</p:menu>

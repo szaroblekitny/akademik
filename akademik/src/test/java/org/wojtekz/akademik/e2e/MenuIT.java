@@ -24,8 +24,8 @@ import com.microsoft.playwright.Response;
 class MenuIT extends PodstawaE2E {
 
 	private static final String[] POZYCJE = {
-		"Studenci", "Nowy student", "Pokoje", "Nowy pokój", "Kwaterowanie", "Opróżnienie",
-		"Import", "Eksport", "Raport XML", "Raport HTML"
+		"Studenci", "Nowy student", "Pokoje", "Nowy pokój", "Kwaterowanie", "Opróżnienie", "Raport",
+		"Import", "Eksport", "Raport XML"
 	};
 
 	/**
@@ -38,7 +38,8 @@ class MenuIT extends PodstawaE2E {
 	@ParameterizedTest(name = "{0}")
 	@CsvSource({
 		"akademik.xhtml, menu:studenci",
-		"pokoj.xhtml, menu:pokoje"
+		"pokoj.xhtml, menu:pokoje",
+		"raport.xhtml, menu:raport"
 	})
 	void testMenuNaStronie(String plik, String biezaca) {
 		otworz(plik);

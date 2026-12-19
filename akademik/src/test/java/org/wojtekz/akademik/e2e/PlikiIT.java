@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Download;
 
 /**
- * Testy E2E plików do pobrania z menu szablonu: eksportu danych oraz raportów XML i HTML.
+ * Testy E2E plików do pobrania z menu szablonu: eksportu danych i raportu XML.
  */
 class PlikiIT extends PodstawaE2E {
 
@@ -37,16 +37,6 @@ class PlikiIT extends PodstawaE2E {
 		Download plik = strona.waitForDownload(() -> element("menu:raportXml").click());
 
 		Assertions.assertEquals("raport-kwaterunku.xml", plik.suggestedFilename());
-		Assertions.assertTrue(Files.readString(plik.path()).contains("101"), "Raport powinien zawierać pokój 101");
-	}
-
-	@Test
-	void testRaportuHtml() throws IOException {
-		otworz("akademik.xhtml");
-
-		Download plik = strona.waitForDownload(() -> element("menu:raportHtml").click());
-
-		Assertions.assertEquals("raport-kwaterunku.html", plik.suggestedFilename());
 		Assertions.assertTrue(Files.readString(plik.path()).contains("101"), "Raport powinien zawierać pokój 101");
 	}
 }

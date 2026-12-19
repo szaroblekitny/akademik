@@ -24,7 +24,7 @@ class WygladIT extends PodstawaE2E {
 	 */
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = {
-		"akademik.xhtml", "pokoj.xhtml"
+		"akademik.xhtml", "pokoj.xhtml", "raport.xhtml"
 	})
 	void testBezZewnetrznychZasobow(String plik) {
 		otworz(plik);

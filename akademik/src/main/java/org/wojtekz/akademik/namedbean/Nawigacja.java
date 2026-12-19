@@ -22,6 +22,9 @@ public class Nawigacja {
 	 * Post/Redirect/Get). Strona wczytuje się wtedy od nowa, razem z akcjami
 	 * {@code f:viewAction}, więc tabele pokazują świeże dane. Komunikaty z bieżącego
 	 * żądania przechodzą przez przekierowanie dzięki {@code Flash.setKeepMessages(true)}.
+	 * Po restarcie Tomcata Mojarra raz loguje błąd JSF1094, bo przeglądarka odsyła ciasteczko
+	 * Flash zaszyfrowane kluczem losowanym przy poprzednim starcie; jest to nieszkodliwe,
+	 * bo dane Flash i tak giną przy restarcie, a ciasteczko zostaje od razu wymienione.
 	 *
 	 * @return wynik nawigacji dla metody akcji, np. {@code /pokoj.xhtml?faces-redirect=true}
 	 */

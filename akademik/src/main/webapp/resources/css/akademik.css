@@ -177,3 +177,29 @@ body .ui-datatable .ui-datatable-data > tr > td.kolumnakasowania .ui-button.roun
 .ukryte {
 	display: none;
 }
+
+/* raport kwaterunku: tabela tak szeroka jak zawartość (PrimeFaces daje tabelom 100%), */
+/* kolumny liczb wąskie jak ich etykiety, mieszkańcy z zapasem na nazwiska */
+body .tabelaRaportu.ui-datatable table {
+	width: auto;
+	table-layout: auto;
+}
+
+/* 1px, a nie 1%: procent w tabeli o szerokości auto rozpycha ją na całą dostępną szerokość */
+.kolumnaLiczby {
+	width: 1px;
+	white-space: nowrap;
+	text-align: right;
+}
+
+.kolumnaMieszkancow {
+	min-width: 16rem;
+}
+
+.pusty {
+	color: #888;
+}
+
+.podsumowanie {
+	font-weight: bold;
+}
