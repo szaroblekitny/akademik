@@ -49,11 +49,17 @@ class ImportBeanTest {
 
 	private Messagesy komunikaty;
 
+	/** Po imporcie strona wczytuje się od nowa, także po błędzie, żeby pokazać komunikat. */
+	private static final String ODSWIEZENIE = "/pokoj.xhtml?faces-redirect=true";
+
 	@BeforeEach
 	void przygotuj() {
 		wyczyscBaze();
 		komunikaty = mock(Messagesy.class);
 		importBean.setMessagesy(komunikaty);
+		Nawigacja nawigacja = mock(Nawigacja.class);
+		when(nawigacja.odswiezStrone()).thenReturn(ODSWIEZENIE);
+		importBean.setNawigacja(nawigacja);
 		// stary pokój, który import ma skasować
 		Pokoj stary = new Pokoj();
 		stary.setNumerPokoju("STARY");
@@ -75,7 +81,7 @@ class ImportBeanTest {
 			importBean.setFile(plik("przyklad.xml", przyklad.readAllBytes()));
 		}
 
-		importBean.upload();
+		Assertions.assertEquals(ODSWIEZENIE, importBean.upload());
 
 		Assertions.assertEquals(4, pokojRepo.count(), "Powinny być tylko 4 pokoje z pliku");
 		Assertions.assertTrue(pokojRepo.findByNumerPokoju("STARY").isEmpty(), "Stary pokój powinien zniknąć");
@@ -95,7 +101,7 @@ class ImportBeanTest {
 				""";
 		importBean.setFile(plik("zly.xml", xml.getBytes(StandardCharsets.UTF_8)));
 
-		importBean.upload();
+		Assertions.assertEquals(ODSWIEZENIE, importBean.upload());
 
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq(ImportBean.IMPORT_PLIKU),
 				contains("Nieprawidłowy plik"), isNull());
@@ -107,7 +113,7 @@ class ImportBeanTest {
 	void testBrakuPliku() {
 		importBean.setFile(null);
 
-		importBean.upload();
+		Assertions.assertEquals(ODSWIEZENIE, importBean.upload());
 
 		verify(komunikaty).addMessage(ImportBean.IMPORT_PLIKU, "Brak pliku");
 		Assertions.assertEquals(1, pokojRepo.count());

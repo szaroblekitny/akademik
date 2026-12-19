@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.FileChooser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
@@ -40,6 +41,12 @@ abstract class PodstawaE2E {
 	 * przy brakującym elemencie niepotrzebnie wydłuża testy.
 	 */
 	private static final double CZEKANIE = 5000;
+
+	/** Dymek szablonu z informacjami, wspólny dla wszystkich stron. */
+	protected static final String DYMEK_INFORMACJI = "komunikaty";
+
+	/** Dymek szablonu z błędami, wspólny dla wszystkich stron. */
+	protected static final String DYMEK_BLEDOW = "bledy";
 
 	private static Playwright playwright;
 	private static Browser przegladarka;
@@ -96,7 +103,7 @@ abstract class PodstawaE2E {
 	 * Komunikaty wyświetlone przez growl. Serwer rysuje w miejscu growla pusty element,
 	 * a skrypt PrimeFaces wstawia komunikaty do osobnego kontenera z końcówką {@code _container}.
 	 *
-	 * @param identyfikatorGrowla pełny identyfikator growla, np. {@code form:msgs}
+	 * @param identyfikatorGrowla pełny identyfikator growla, np. {@link #DYMEK_INFORMACJI}
 	 * @return lokalizator kontenera komunikatów
 	 */
 	protected Locator komunikaty(String identyfikatorGrowla) {
@@ -122,25 +129,28 @@ abstract class PodstawaE2E {
 	}
 
 	/**
-	 * Zastępuje dane w bazie zawartością pliku {@link #PRZYKLAD} przez stronę importu,
-	 * tak jak zrobiłby to użytkownik. Każdy test scenariusza zaczyna od tych samych danych.
+	 * Zastępuje dane w bazie zawartością pliku {@link #PRZYKLAD} przez pozycję „Import”
+	 * w menu, tak jak zrobiłby to użytkownik: menu otwiera systemowe okno wyboru pliku,
+	 * a po wyborze strona pyta o potwierdzenie. Każdy test scenariusza zaczyna od tych
+	 * samych danych.
 	 */
 	protected void zaimportuj() {
-		otworz("import.xhtml");
-		strona.setInputFiles("[id='importForm:plik_input']", PRZYKLAD);
-		element("importForm:importuj").click();
+		otworz("akademik.xhtml");
+		FileChooser okno = strona.waitForFileChooser(() -> element("menu:import").click());
+		okno.setFiles(PRZYKLAD);
 		element("importForm:importTak").click();
-		assertThat(komunikaty("importmess")).containsText("wczytano pokoi 4, studentów 7");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("wczytano pokoi 4, studentów 7");
 	}
 
 	/**
-	 * Kwateruje studentów przyciskiem na stronie kwaterowania. Przy danych z {@link #PRZYKLAD}
-	 * miejsc wystarcza dla wszystkich.
+	 * Kwateruje studentów pozycją „Kwaterowanie” w menu strony głównej, potwierdzając
+	 * w okienku. Przy danych z {@link #PRZYKLAD} miejsc wystarcza dla wszystkich.
 	 */
 	protected void zakwateruj() {
-		otworz("kwateruj.xhtml");
-		element("kwaterowanie:zakwateruj").click();
-		assertThat(komunikaty("kwaterowanie:kwamsgs")).containsText("Kwaterowanie udane");
+		otworz("akademik.xhtml");
+		element("menu:kwaterowanie").click();
+		element("kwaterowanie:tak").click();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Kwaterowanie udane");
 	}
 
 	/**
@@ -151,6 +161,16 @@ abstract class PodstawaE2E {
 	 */
 	protected List<String> pokojeNaStronieGlownej() {
 		otworz("akademik.xhtml");
+		return pokojeWTabeliStudentow();
+	}
+
+	/**
+	 * Numery pokoi z pierwszej kolumny tabeli studentów na bieżącej stronie, bez jej
+	 * ponownego otwierania. Student bez pokoju ma pusty napis.
+	 *
+	 * @return numery pokoi w kolejności wierszy tabeli
+	 */
+	protected List<String> pokojeWTabeliStudentow() {
 		return strona.locator("[id='form:studentTab_data'] > tr > td:first-child").allTextContents();
 	}
 }

@@ -21,32 +21,9 @@
 		</ui:define>
 
 		<ui:define name="content">
-			<!-- komunikaty, np. o błędzie w danych przy raporcie; błędy wiszą do zamknięcia -->
-			<p:growl id="glownemsgs" showDetail="true" severity="info,warn" />
-			<p:growl id="glownemsgsbledy" showDetail="true" severity="error,fatal" sticky="true" />
-
-			<!-- raporty kwaterunku do pobrania; nawigacja jest w menu szablonu, a to commandButton, -->
-			<!-- który wysyła formularz; ajax="false", bo to plik -->
-			<h:form id="glowny" class="gornymargines">
-				<span class="otoczkaBut">
-					<p:commandButton id="raportXml" value="Raport XML" icon="pi pi-file" ajax="false">
-						<p:fileDownload value="#{raportBean.raportXml}" />
-					</p:commandButton>
-				</span>
-				<!-- ten sam raport przekształcony arkuszem XSLT -->
-				<span class="otoczkaBut">
-					<p:commandButton id="raportHtml" value="Raport HTML" icon="pi pi-table" ajax="false">
-						<p:fileDownload value="#{raportBean.raportHtml}" />
-					</p:commandButton>
-				</span>
-			</h:form>
-
 			<!-- tabela studentów z pokojami: przegląd stanu akademika, edycja i kasowanie; -->
 			<!-- nowego studenta dodaje okienko z menu, które odświeża tabelę po klasie tabelaStudentow -->
 			<h:form id="form">
-				<!-- wyskakujące komunikaty -->
-				<p:growl id="msgs" showDetail="true"/>
-
 				<!-- podpowiedź przy wyszarzonym ołówku i koszu: pokazuje tekst z atrybutu title, ale szybciej -->
 				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
 				<p:tooltip globalSelector=".olowekNieaktywny, .koszNieaktywny" showDelay="100" />
@@ -54,8 +31,8 @@
 				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="true" styleClass="dolnymargines tabelaStudentow" size="small" stripedRows="true">
 	        		<f:facet name="header">Studenci</f:facet>
 
-	        		<p:ajax event="rowEdit" listener="#{studentBean.onRowEdit}" update=":form:msgs" />
-	        		<p:ajax event="rowEditCancel" listener="#{studentBean.onRowCancel}" update=":form:msgs" />
+	        		<p:ajax event="rowEdit" listener="#{studentBean.onRowEdit}" update=":komunikaty :bledy" />
+	        		<p:ajax event="rowEditCancel" listener="#{studentBean.onRowCancel}" update=":komunikaty :bledy" />
 
 	        		<!-- pokój tylko wyświetlany: przydziela go kwaterowanie -->
 	        		<p:column id="colpokoj" headerText="Pokój">
@@ -121,7 +98,7 @@
 				<!-- potwierdzenie kasowania i wywołanie metody studentBean.deleteStudent -->
 	        	<p:confirmDialog widgetVar="deleteStudentDialog" showEffect="fade" width="300" message="Usunąć wybranego studenta ze spisu?" severity="info">
 					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{studentBean.deleteStudent}" process="@this"
-						update=":form:msgs :form:studentTab" oncomplete="PF('deleteStudentDialog').hide()"/>
+						update=":komunikaty :bledy :form:studentTab" oncomplete="PF('deleteStudentDialog').hide()"/>
 					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deleteStudentDialog').hide()"/>
 				</p:confirmDialog>
 

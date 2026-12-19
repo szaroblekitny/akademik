@@ -16,7 +16,7 @@ class ImportIT extends PodstawaE2E {
 	void testImportuPrzykladu() {
 		zaimportuj();
 
-		assertThat(komunikaty("importmess")).containsText("Plik przyklad.xml: wczytano pokoi 4, studentów 7");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Plik przyklad.xml: wczytano pokoi 4, studentów 7");
 	}
 
 	/**

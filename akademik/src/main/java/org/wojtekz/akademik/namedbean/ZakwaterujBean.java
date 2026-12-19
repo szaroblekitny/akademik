@@ -31,6 +31,7 @@ public class ZakwaterujBean implements Serializable {
 
 	private transient Messagesy komunikaty;
 	private transient Akademik akademik;
+	private transient Nawigacja nawigacja;
 	
 	/**
 	 * Wstawia klasę {@link org.wojtekz.akademik.core.Akademik} do tego komponentu.
@@ -54,6 +55,11 @@ public class ZakwaterujBean implements Serializable {
 		this.komunikaty = komunikaty;
 	}
 	
+	@Autowired
+	public void setNawigacja(Nawigacja nawigacja) {
+		this.nawigacja = nawigacja;
+	}
+
 	/**
 	 * Pobiera klasę {@link org.wojtekz.akademik.core.Akademik} z tego komponentu.
 	 * 
@@ -67,22 +73,28 @@ public class ZakwaterujBean implements Serializable {
 	 * Wywołuje metodę {@link org.wojtekz.akademik.core.Akademik#zakwaterujOdNowa}
 	 * (opróżnienie i kwaterowanie w jednej transakcji) i wyświetla meldunek z wyniku:
 	 * jako informację, gdy każdy student dostał pokój, a jako błąd, gdy ktoś został bez pokoju.
+	 *
+	 * @return przekierowanie na bieżącą stronę, żeby tabele pokazały nowe przydziały
 	 */
-	public void zakwateruj() {
+	public String zakwateruj() {
 		logg.debug("------> zakwateruj w Beanie");
 		WynikKwaterowania wynik = akademik.zakwaterujOdNowa();
 		Severity poziom = wynik.udane() ? FacesMessage.SEVERITY_INFO : FacesMessage.SEVERITY_ERROR;
 		komunikaty.addMessage(poziom, "Kwaterowanie", wynik.komunikat(), null);
+		return nawigacja.odswiezStrone();
 	}
 
 	/**
 	 * Wywołuje metodę {@link org.wojtekz.akademik.core.Akademik#oproznij}
 	 * i wyświetla stosowny komunikat.
+	 *
+	 * @return przekierowanie na bieżącą stronę, żeby tabele pokazały pusty akademik
 	 */
-	public void oproznij() {
+	public String oproznij() {
 		logg.debug("------> oproznij w Beanie");
 		akademik.oproznij();
 		komunikaty.addMessage("Opróżnianie", "Akademik opróżniony");
+		return nawigacja.odswiezStrone();
 	}
 
 }

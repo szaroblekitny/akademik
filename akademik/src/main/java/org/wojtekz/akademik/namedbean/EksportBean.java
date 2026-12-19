@@ -47,7 +47,7 @@ public class EksportBean implements Serializable {
 
 	/**
 	 * Tworzy plik z aktualnymi danymi z bazy. {@code <p:fileDownload>} woła tę metodę
-	 * przy każdym kliknięciu przycisku eksportu i wysyła wynik do przeglądarki.
+	 * przy każdym kliknięciu pozycji „Eksport” w menu i wysyła wynik do przeglądarki.
 	 *
 	 * @return zawartość pliku, nazwa i typ
 	 */

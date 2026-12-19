@@ -172,3 +172,8 @@ body .ui-datatable .ui-datatable-data > tr > td.kolumnakasowania .ui-button.roun
 	display: flex;
 	gap: 0.5rem;
 }
+
+/* ukryte pole wyboru pliku importu; otwiera je pozycja menu */
+.ukryte {
+	display: none;
+}

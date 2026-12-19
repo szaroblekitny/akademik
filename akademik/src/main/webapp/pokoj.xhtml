@@ -23,8 +23,6 @@
 
 		<ui:define name = "content">
 			<h:form id="form">
-				<!-- wyskakujące komunikaty -->
-				<p:growl id="msgs" sticky="true" showDetail="true"/>
 
 				<!-- podpowiedź przy wyszarzonym ołówku i koszu: pokazuje tekst z atrybutu title, ale szybciej -->
 				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
@@ -34,8 +32,8 @@
 				<p:dataTable id="pokojTab" widgetVar="pokoje" var="pokoj" value="#{pokojBean.pokoje}" editable="true" styleClass="dolnymargines tabelaPokoi" rowKey="#{pokoj.id}" size="small" stripedRows="true">
 	        		<f:facet name="header">Edycja</f:facet>
 
-					<p:ajax event="rowEdit" listener="#{pokojBean.onRowEdit}" update=":form:msgs" />
-					<p:ajax event="rowEditCancel" listener="#{pokojBean.onRowCancel}" update=":form:msgs" />
+					<p:ajax event="rowEdit" listener="#{pokojBean.onRowEdit}" update=":komunikaty :bledy" />
+					<p:ajax event="rowEditCancel" listener="#{pokojBean.onRowCancel}" update=":komunikaty :bledy" />
 
 	 				<p:column headerText="Id pokoju">
 	            		<h:outputText value="#{pokoj.id}" />
@@ -87,7 +85,7 @@
 					<!-- update: komunikat i tabela po kasowaniu; wcześniej robił to bean przez -->
 					<!-- PrimeFaces.current(), czego nie dało się przetestować (punkt B2 audytu) -->
 					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{pokojBean.deletePokoj}" process="@this"
-						update=":form:msgs :form:pokojTab" oncomplete="PF('deletePokojDialog').hide()"/>
+						update=":komunikaty :bledy :form:pokojTab" oncomplete="PF('deletePokojDialog').hide()"/>
 					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deletePokojDialog').hide()"/>
 				</p:confirmDialog>
 

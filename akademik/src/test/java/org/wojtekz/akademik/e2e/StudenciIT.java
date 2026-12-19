@@ -53,7 +53,7 @@ class StudenciIT extends PodstawaE2E {
 	void testDodaniaStudenta() {
 		dodajStudenta("Anna", "Nowak", "Kobieta");
 
-		assertThat(komunikaty("okienkamsgs")).containsText("Nowy student");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Nowy student");
 		assertThat(element(OKNO)).isHidden();
 		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Nowak")).hasCount(1);
 	}
@@ -101,7 +101,7 @@ class StudenciIT extends PodstawaE2E {
 		wiersz.locator("[id$=':nazwiskoEdycja']").fill("Kapturowa");
 		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
 
-		assertThat(komunikaty("form:msgs")).containsText("nazwisko=Kapturowa");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("nazwisko=Kapturowa");
 		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kapturowa")).hasCount(1);
 	}
 
@@ -112,7 +112,7 @@ class StudenciIT extends PodstawaE2E {
 		wiersz.locator("[id$=':nazwiskoEdycja']").fill("");
 		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
 
-		assertThat(komunikaty("form:msgs")).containsText("Podaj nazwisko studenta");
+		assertThat(komunikaty(DYMEK_BLEDOW)).containsText("Podaj nazwisko studenta");
 	}
 
 	/**
@@ -137,7 +137,7 @@ class StudenciIT extends PodstawaE2E {
 		wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur").locator(KOSZ).click();
 		element("form:usunTak").click();
 
-		assertThat(komunikaty("form:msgs")).containsText("Usunięto studenta");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Usunięto studenta");
 		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur")).hasCount(0);
 	}
 

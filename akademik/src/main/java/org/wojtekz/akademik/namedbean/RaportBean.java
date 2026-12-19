@@ -18,8 +18,7 @@ import org.wojtekz.akademik.service.RaportService;
 /**
  * Bean JSF do raportu kwaterunku: tworzy plik {@code raport-kwaterunku.xml}
  * (krok 2.4) albo {@code raport-kwaterunku.html} (krok 2.5) z aktualnym stanem
- * akademika i przekazuje go przeglądarce. Przyciski są na stronie głównej,
- * obok tabeli kwaterunku.
+ * akademika i przekazuje go przeglądarce. Pobierają go pozycje menu szablonu.
  * <p>
  * Błąd przy tworzeniu raportu (np. brak połączenia z bazą) wychodzi z gettera
  * i JSF przenosi użytkownika na stronę błędu {@code errors.xhtml}.
@@ -48,7 +47,7 @@ public class RaportBean implements Serializable {
 
 	/**
 	 * Tworzy raport XML z aktualnych danych. {@code <p:fileDownload>} woła tę metodę
-	 * przy każdym kliknięciu przycisku i wysyła wynik do przeglądarki.
+	 * przy każdym kliknięciu pozycji menu i wysyła wynik do przeglądarki.
 	 *
 	 * @return zawartość pliku, nazwa i typ
 	 */

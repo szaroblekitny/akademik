@@ -1,6 +1,7 @@
 package org.wojtekz.akademik.namedbean;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 
@@ -38,6 +39,7 @@ class ZakwaterujBeanTest {
 	private transient ZakwaterujBean zakwaterujBean;
 	private transient DaneTestowe daneTestowe;
 	private transient Messagesy komunikaty;
+	private static final String ODSWIEZENIE = "/akademik.xhtml?faces-redirect=true";
 	private StudentRepository studentRepo;
 	private PokojRepository pokojRepo;
 	
@@ -69,6 +71,9 @@ class ZakwaterujBeanTest {
 		
 		komunikaty = mock(Messagesy.class);
 		zakwaterujBean.setMessagesy(komunikaty);
+		Nawigacja nawigacja = mock(Nawigacja.class);
+		when(nawigacja.odswiezStrone()).thenReturn(ODSWIEZENIE);
+		zakwaterujBean.setNawigacja(nawigacja);
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		logg.debug("-------> setUp ZakwaterujBeanTest koniec");
 	}
@@ -128,6 +133,18 @@ class ZakwaterujBeanTest {
 
 		Mockito.verify(komunikaty).addMessage(Mockito.eq(FacesMessage.SEVERITY_ERROR), Mockito.eq("Kwaterowanie"),
 				Mockito.startsWith("Bez miejsca zostało osób: 1"), Mockito.isNull());
+	}
+
+	/** Po kwaterowaniu strona wczytuje się od nowa, żeby tabele pokazały przydziały. */
+	@Test
+	void testOdswiezeniaPoKwaterowaniu() {
+		Assertions.assertEquals(ODSWIEZENIE, zakwaterujBean.zakwateruj());
+	}
+
+	/** Po opróżnieniu strona wczytuje się od nowa, żeby tabele pokazały pusty akademik. */
+	@Test
+	void testOdswiezeniaPoOproznieniu() {
+		Assertions.assertEquals(ODSWIEZENIE, zakwaterujBean.oproznij());
 	}
 
 	private static Student student(String imie, String nazwisko) {

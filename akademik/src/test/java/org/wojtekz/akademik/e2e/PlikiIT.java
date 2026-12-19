@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Download;
 
 /**
- * Testy E2E plików do pobrania: eksportu danych oraz raportów XML i HTML.
+ * Testy E2E plików do pobrania z menu szablonu: eksportu danych oraz raportów XML i HTML.
  */
 class PlikiIT extends PodstawaE2E {
 
@@ -21,9 +21,9 @@ class PlikiIT extends PodstawaE2E {
 
 	@Test
 	void testEksportu() throws IOException {
-		otworz("eksport.xhtml");
+		otworz("pokoj.xhtml");
 
-		Download plik = strona.waitForDownload(() -> element("eksportForm:eksport").click());
+		Download plik = strona.waitForDownload(() -> element("menu:eksport").click());
 
 		Assertions.assertEquals("akademik.xml", plik.suggestedFilename());
 		Assertions.assertTrue(Files.readString(plik.path()).contains("numer=\"101\""),
@@ -34,7 +34,7 @@ class PlikiIT extends PodstawaE2E {
 	void testRaportuXml() throws IOException {
 		otworz("akademik.xhtml");
 
-		Download plik = strona.waitForDownload(() -> element("glowny:raportXml").click());
+		Download plik = strona.waitForDownload(() -> element("menu:raportXml").click());
 
 		Assertions.assertEquals("raport-kwaterunku.xml", plik.suggestedFilename());
 		Assertions.assertTrue(Files.readString(plik.path()).contains("101"), "Raport powinien zawierać pokój 101");
@@ -44,7 +44,7 @@ class PlikiIT extends PodstawaE2E {
 	void testRaportuHtml() throws IOException {
 		otworz("akademik.xhtml");
 
-		Download plik = strona.waitForDownload(() -> element("glowny:raportHtml").click());
+		Download plik = strona.waitForDownload(() -> element("menu:raportHtml").click());
 
 		Assertions.assertEquals("raport-kwaterunku.html", plik.suggestedFilename());
 		Assertions.assertTrue(Files.readString(plik.path()).contains("101"), "Raport powinien zawierać pokój 101");

@@ -27,7 +27,6 @@ class PokojeIT extends PodstawaE2E {
 	private static final String KOSZ_WYSZARZONY = "[id$=':usunZablokowany']";
 	private static final String OKNO = "oknoPokoju";
 	private static final String BLEDY = "nowyPokoj:bledy";
-	private static final String KOMUNIKATY_OKIENEK = "okienkamsgs";
 
 	@BeforeEach
 	void przygotuj() {
@@ -40,7 +39,7 @@ class PokojeIT extends PodstawaE2E {
 	void testDodaniaPokoju() {
 		dodajPokoj("105", "2");
 
-		assertThat(komunikaty(KOMUNIKATY_OKIENEK)).containsText("numerPokoju=105");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("numerPokoju=105");
 		assertThat(element(OKNO)).isHidden();
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "105")).hasCount(1);
 	}
@@ -80,10 +79,10 @@ class PokojeIT extends PodstawaE2E {
 	/** Okienko jest w szablonie, więc pokój da się dodać także z innej strony. */
 	@Test
 	void testDodaniaPokojuZInnejStrony() {
-		otworz("import.xhtml");
+		otworz("akademik.xhtml");
 		dodajPokoj("105", "2");
 
-		assertThat(komunikaty(KOMUNIKATY_OKIENEK)).containsText("numerPokoju=105");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("numerPokoju=105");
 		otworz("pokoj.xhtml");
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "105")).hasCount(1);
 	}
@@ -94,7 +93,7 @@ class PokojeIT extends PodstawaE2E {
 		wiersze(TABELA, KOLUMNA_NUMERU, "104").locator(KOSZ).click();
 		element("form:usunTak").click();
 
-		assertThat(komunikaty("form:msgs")).containsText("Usunięto pokój 104");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Usunięto pokój 104");
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "104")).hasCount(0);
 	}
 
@@ -116,7 +115,7 @@ class PokojeIT extends PodstawaE2E {
 		wiersz.locator("[id$=':miejscaEdycja']").fill("25");
 		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
 
-		assertThat(komunikaty("form:msgs")).containsText(LICZBA_MIEJSC);
+		assertThat(komunikaty(DYMEK_BLEDOW)).containsText(LICZBA_MIEJSC);
 		otworz("pokoj.xhtml");
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "101").locator("td:nth-child(" + KOLUMNA_MIEJSC + ")"))
 				.hasText("1");
@@ -172,7 +171,7 @@ class PokojeIT extends PodstawaE2E {
 	@Test
 	void testKolejnosciPokoi() {
 		dodajPokoj("100", "2");
-		assertThat(komunikaty(KOMUNIKATY_OKIENEK)).containsText("numerPokoju=100");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("numerPokoju=100");
 
 		assertThat(element(TABELA + "_data").locator(":scope > tr > td:nth-child(" + KOLUMNA_NUMERU + ")"))
 				.hasText(new String[] {"100", "101", "102", "103", "104"});
