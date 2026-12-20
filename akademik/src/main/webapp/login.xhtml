@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html">
+
+<!-- Strona logowania, bez szablonu, bo menu jest tylko dla zalogowanych. Zwykły formularz HTML, -->
+<!-- a nie h:form: login i hasło odbiera filtr Spring Security pod adresem /login, a nie JSF. -->
+<!-- Nazwy pól username i password to nazwy domyślne Spring Security. Po złym loginie albo -->
+<!-- haśle Spring wraca tu z parametrem ?error, a po wylogowaniu z ?logout. -->
+<h:head>
+	<title>Akademik – logowanie</title>
+	<h:outputStylesheet name="css/akademik.css"/>
+	<link rel="icon" href="#{request.contextPath}/favicon.ico"/>
+</h:head>
+<h:body>
+	<div class="uklad">
+		<div class="naglowek">
+			<h2>Akademik</h2>
+		</div>
+		<div class="logowanie">
+			<h3>Logowanie</h3>
+			<!-- ten sam komunikat dla nieznanego loginu i złego hasła: nie zdradza, które loginy istnieją -->
+			<ui:fragment rendered="#{param.error != null}">
+				<p id="bladLogowania" class="bladLogowania">Zły login lub hasło.</p>
+			</ui:fragment>
+			<ui:fragment rendered="#{param.logout != null}">
+				<p id="wylogowano">Wylogowano.</p>
+			</ui:fragment>
+			<form method="post" action="#{request.contextPath}/login">
+				<div class="poleLogowania">
+					<label for="username">Login</label>
+					<input id="username" name="username" type="text" autocomplete="username"
+						required="required" autofocus="autofocus"/>
+				</div>
+				<div class="poleLogowania">
+					<label for="password">Hasło</label>
+					<input id="password" name="password" type="password" autocomplete="current-password"
+						required="required"/>
+				</div>
+				<ui:include src="/template/csrf.xhtml"/>
+				<button id="zaloguj" type="submit">Zaloguj</button>
+			</form>
+		</div>
+	</div>
+</h:body>
+</html>

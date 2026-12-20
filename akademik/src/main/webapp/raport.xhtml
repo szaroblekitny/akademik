@@ -25,6 +25,7 @@
 		<!-- więc dane z bazy nie mogą stać się kodem HTML. -->
 		<ui:define name="content">
 			<h:form id="raport">
+				<ui:include src="/template/csrf.xhtml" />
 				<h:panelGroup id="stan" layout="block" styleClass="dolnymargines">
 					Stan na
 					<h:outputText value="#{raportBean.raport.utworzono()}">

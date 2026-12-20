@@ -37,7 +37,7 @@ import jakarta.transaction.UserTransaction;
  */
 @Configuration
 @EnableTransactionManagement
-@Import(AkademikConfiguration.class)
+@Import({AkademikConfiguration.class, BezpieczenstwoConfiguration.class})
 public class MainConfiguration {
 	private static final Logger logg = LogManager.getLogger();
 	

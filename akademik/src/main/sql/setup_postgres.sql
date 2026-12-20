@@ -8,6 +8,7 @@
 --   2. zakłada bazę akademik, której właścicielem jest tomcat,
 --   3. w tej bazie, jako tomcat, tworzy tabele i wstawia dane przykładowe
 --      z istniejących skryptów w tym katalogu.
+-- Użytkowników aplikacji skrypt nie zakłada: dodaje ich potem dodaj_uzytkownika.sql.
 -- Skrypt jest jednorazowy: drugie uruchomienie zatrzyma się na CREATE ROLE, bo rola już istnieje.
 
 \encoding UTF8
@@ -23,6 +24,7 @@ SET ROLE tomcat;
 
 \ir create_pokoj.sql
 \ir create_student.sql
+\ir create_uzytkownik.sql
 \ir insert_pokoje.sql
 \ir insert_studenci.sql
 

@@ -15,7 +15,9 @@
 	<properties>
 		<project.build.sourceEncoding>utf-8</project.build.sourceEncoding>
 
-		<spring.version>7.0.11</spring.version>
+		<spring.version>7.0.12</spring.version>
+		<!-- Spring Security 7.0.10 jest zbudowany ze Springiem 7.0.12; wersje modułów daje spring-security-bom -->
+		<spring-security.version>7.0.10</spring-security.version>
 		<java.version>21</java.version>
 		<maven-compiler.version>3.14.1</maven-compiler.version>
 		<hibernate.version>7.4.15.Final</hibernate.version>
@@ -45,7 +47,8 @@
 		<e2e.tomcat.home>${env.CATALINA_HOME}</e2e.tomcat.home>
 		<e2e.port>8180</e2e.port>
 		<e2e.port.zamykania>8105</e2e.port.zamykania>
-		<!-- akademik.e2e.haslo (hasło roli tomcat do bazy akademik_e2e) jest w ~/.m2/settings.xml -->
+		<!-- akademik.e2e.haslo (hasło roli tomcat do bazy akademik_e2e) jest w ~/.m2/settings.xml, -->
+		<!-- tak samo akademik.e2e.uzytkownik i akademik.e2e.hasloUzytkownika (logowanie w testach E2E) -->
 
 		<!-- Sonar: klucz projektu założonego na serwerze (domyślny byłby org.wojtekz:akademik); -->
 		<!-- tokenu tu nie wpisujemy, repozytorium jest publiczne: -Dsonar.token=... w komendzie -->
@@ -60,6 +63,14 @@
 	     a ta wersja nie obsługuje Javy 25. -->
 	<dependencyManagement>
 		<dependencies>
+			<!-- BOM (Bill of Materials, lista materiałów): jedna wersja dla wszystkich modułów Spring Security -->
+			<dependency>
+				<groupId>org.springframework.security</groupId>
+				<artifactId>spring-security-bom</artifactId>
+				<version>${spring-security.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 			<dependency>
 				<groupId>net.bytebuddy</groupId>
 				<artifactId>byte-buddy</artifactId>
@@ -85,7 +96,7 @@
 		<dependency>
 			<groupId>org.glassfish</groupId>
 			<artifactId>jakarta.faces</artifactId>
-			<version>4.1.5</version>
+			<version>4.1.23</version>
 		</dependency>
 
 		<!-- CDI (Contexts and Dependency Injection) dla Tomcata: Faces 4.x go wymaga, -->
@@ -159,6 +170,17 @@
     		<version>${spring.version}</version>
 		</dependency>
 		
+		<!-- Spring Security: łańcuch filtrów (web) i jego konfiguracja w Javie (config); -->
+		<!-- core z UserDetailsService i PasswordEncoder przychodzi z nimi -->
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-web</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-config</artifactId>
+		</dependency>
+
 		<!-- koniec Springa -->
 		
 
@@ -281,6 +303,12 @@
 			<scope>test</scope>
 		</dependency>
 		
+
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
 
 		<dependency>
     		<groupId>jakarta.servlet</groupId>
@@ -514,6 +542,8 @@
 				<configuration>
 					<systemPropertyVariables>
 						<akademik.e2e.adres>http://localhost:${e2e.port}/akademik/</akademik.e2e.adres>
+						<akademik.e2e.uzytkownik>${akademik.e2e.uzytkownik}</akademik.e2e.uzytkownik>
+						<akademik.e2e.hasloUzytkownika>${akademik.e2e.hasloUzytkownika}</akademik.e2e.hasloUzytkownika>
 					</systemPropertyVariables>
 					<!-- Testy nie pobierają przeglądarek same: domyślnie Playwright ściąga wszystkie
 					     (także Firefoksa i WebKita, których nie używamy) i sprawdza ich biblioteki,
@@ -620,6 +650,8 @@
             				<excludes>
             					<exclude>org/wojtekz/akademik/conf/MainConfiguration.class</exclude>
             					<exclude>org/wojtekz/akademik/conf/FacesCdiActivator.class</exclude>
+            					<!-- logowanie sprawdzają testy E2E (LogowanieIT) -->
+            					<exclude>org/wojtekz/akademik/conf/BezpieczenstwoConfiguration.class</exclude>
             				</excludes>
             			</configuration>
         			</execution>

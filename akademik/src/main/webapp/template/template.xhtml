@@ -74,7 +74,17 @@
 								<p:fileDownload value="#{raportBean.raportXml}" />
 							</p:menuitem>
 						</p:submenu>
+						<p:submenu id="grupaKonto" label="Konto">
+							<!-- login zalogowanego użytkownika; pozycja tylko do odczytu (disabled) -->
+							<p:menuitem id="uzytkownik" value="#{request.remoteUser}" icon="pi pi-user"
+								disabled="true" styleClass="pozycjaUzytkownika" />
+							<!-- nie wysyła formularza JSF, tylko ukryty formularz wylogowanie z końca strony -->
+							<!-- (POST z tokenem CSRF na /logout) -->
+							<p:menuitem id="wyloguj" value="Wyloguj" url="#" icon="pi pi-sign-out"
+								onclick="document.getElementById('wylogowanie').submit(); return false;" />
+						</p:submenu>
 					</p:menu>
+					<ui:include src="/template/csrf.xhtml" />
 				</h:form>
 
 				<div class="zawartosc">
@@ -94,6 +104,7 @@
 		<p:dialog id="oknoStudenta" widgetVar="oknoStudenta" header="Nowy student" modal="true"
 				resizable="false" onHide="anulujStudenta()">
 			<h:form id="nowyStudent">
+				<ui:include src="/template/csrf.xhtml" />
 				<p:messages id="bledy" showDetail="true" severity="error,fatal" redisplay="false" />
 				<!-- zwykłe div z CSS zamiast h:panelGrid, który każdy kawałek HTML, także znacznik div, -->
 				<!-- stawia w osobnej komórce tabeli, więc etykiety i pola się rozjeżdżały -->
@@ -134,6 +145,7 @@
 		<p:dialog id="oknoPokoju" widgetVar="oknoPokoju" header="Nowy pokój" modal="true"
 				resizable="false" onHide="anulujPokoj()">
 			<h:form id="nowyPokoj">
+				<ui:include src="/template/csrf.xhtml" />
 				<p:messages id="bledy" showDetail="true" severity="error,fatal" redisplay="false" />
 				<!-- granice liczby miejsc sprawdza bean według adnotacji na polu encji -->
 				<div class="polaOkienka">
@@ -163,6 +175,7 @@
 		</p:dialog>
 		<!-- potwierdzenie kwaterowania z menu; kwaterowanie zastępuje dotychczasowy kwaterunek -->
 		<h:form id="kwaterowanie">
+			<ui:include src="/template/csrf.xhtml" />
 			<p:confirmDialog widgetVar="potwierdzKwaterowanie" header="Kwaterowanie" severity="warn"
 					message="Zakwaterować studentów od nowa? Obecny kwaterunek przepadnie i nie da się go przywrócić.">
 				<p:commandButton id="tak" value="Tak, kwateruj" icon="pi pi-check" ajax="false"
@@ -173,6 +186,7 @@
 		</h:form>
 		<!-- potwierdzenie opróżnienia akademika z menu -->
 		<h:form id="oproznienie">
+			<ui:include src="/template/csrf.xhtml" />
 			<p:confirmDialog widgetVar="potwierdzOproznienie" header="Opróżnienie akademika" severity="warn"
 					message="Opróżnić akademik? Kwaterunek przepadnie i nie da się go przywrócić.">
 				<p:commandButton id="tak" value="Tak, opróżnij" icon="pi pi-check" ajax="false"
@@ -186,7 +200,10 @@
 		<!-- więc pozycja menu klika ukryte pole wyboru pliku, a po wyborze skrypt pokazuje -->
 		<!-- okienko potwierdzenia z nazwą pliku. Okienko musi być w tym samym h:form co -->
 		<!-- p:fileUpload: dopiero „Tak” wysyła formularz, a razem z nim plik (ajax="false"). -->
+		<!-- Token CSRF z formularza multipart filtr Spring Security odczyta, bo Tomcat rozbiera -->
+		<!-- części żądania już dla filtrów, gdy docelowy FacesServlet ma multipart-config (web.xml). -->
 		<h:form id="importForm" enctype="multipart/form-data">
+			<ui:include src="/template/csrf.xhtml" />
 			<div class="ukryte">
 				<p:fileUpload id="plik" value="#{importBean.file}" mode="simple" skinSimple="true" />
 			</div>
@@ -216,6 +233,11 @@
 		});
 		//]]>
 		</script>
+		<!-- wylogowanie: Spring Security przyjmuje je tylko jako POST z tokenem CSRF, żeby obca -->
+		<!-- strona nie mogła wylogować użytkownika zwykłym odnośnikiem -->
+		<form id="wylogowanie" method="post" action="#{request.contextPath}/logout" class="ukryte">
+			<ui:include src="/template/csrf.xhtml" />
+		</form>
 	<!-- koniec body szablonu -->
 	</h:body>
 

@@ -1,0 +1,10 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets">
+	<!-- Token CSRF (Cross-Site Request Forgery) Spring Security: każde żądanie POST musi go mieć, -->
+	<!-- inaczej Spring odrzuca je kodem 403, zanim dotrze do JSF. Obca strona tokenu nie zna, -->
+	<!-- więc nie podrzuci żądania w imieniu zalogowanego użytkownika. Atrybut _csrf żądania -->
+	<!-- ustawia filtr Spring Security. Wstawiany do każdego formularza; zwykłe pole HTML, -->
+	<!-- bo JSF nie zna tego parametru i go pomija. PrimeFaces wysyła je też w żądaniach AJAX, -->
+	<!-- bo domyślnie wysyła cały formularz. -->
+	<input type="hidden" name="#{_csrf.parameterName}" value="#{_csrf.token}"/>
+</ui:composition>

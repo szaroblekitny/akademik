@@ -4,9 +4,11 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -27,11 +29,22 @@ import com.microsoft.playwright.Playwright;
  * <p>
  * Jedna przeglądarka na klasę testów, bo jej start trwa; każdy test dostaje własny
  * kontekst (osobne ciasteczka i sesję HTTP), więc testy nie widzą swoich sesji.
+ * <p>
+ * Aplikacja wpuszcza tylko zalogowanych, więc przed każdym testem przeglądarka loguje się
+ * jako testowy użytkownik. Jego login i hasło są w {@code ~/.m2/settings.xml}
+ * (właściwości {@code akademik.e2e.uzytkownik} i {@code akademik.e2e.hasloUzytkownika}),
+ * a {@code pom.xml} przekazuje je testom jako właściwości systemowe.
  */
 abstract class PodstawaE2E {
 
 	/** Adres aplikacji, zakończony ukośnikiem. */
 	protected static final String ADRES = System.getProperty("akademik.e2e.adres", "http://localhost:8180/akademik/");
+
+	/** Login testowego użytkownika z rolą KIEROWNIK. */
+	protected static final String UZYTKOWNIK = System.getProperty("akademik.e2e.uzytkownik");
+
+	/** Hasło testowego użytkownika. */
+	protected static final String HASLO = System.getProperty("akademik.e2e.hasloUzytkownika");
 
 	/** Plik z danymi: 4 pokoje (101–104, razem 10 miejsc) i 7 studentów, w tym 2 kobiety. */
 	protected static final Path PRZYKLAD = Path.of("src/test/resources/dane/przyklad.xml");
@@ -72,6 +85,37 @@ abstract class PodstawaE2E {
 		kontekst = przegladarka.newContext();
 		kontekst.setDefaultTimeout(CZEKANIE);
 		strona = kontekst.newPage();
+		if (zalogujPrzedTestem()) {
+			zaloguj(UZYTKOWNIK, HASLO);
+			assertThat(strona).not().hasURL(Pattern.compile(".*login\\.xhtml.*"));
+		}
+	}
+
+	/**
+	 * Czy przed testem zalogować testowego użytkownika. Testy samego logowania zaczynają
+	 * bez sesji i nadpisują tę metodę.
+	 *
+	 * @return {@code true}, gdy test ma zacząć jako zalogowany użytkownik
+	 */
+	protected boolean zalogujPrzedTestem() {
+		return true;
+	}
+
+	/**
+	 * Loguje się na stronie logowania podanym loginem i hasłem. Nie sprawdza wyniku,
+	 * bo testy logowania próbują też złego hasła.
+	 *
+	 * @param login login użytkownika
+	 * @param haslo hasło użytkownika
+	 */
+	protected void zaloguj(String login, String haslo) {
+		if (login == null || login.startsWith("${") || haslo == null || haslo.startsWith("${")) {
+			Assertions.fail("Brak akademik.e2e.uzytkownik albo akademik.e2e.hasloUzytkownika w ~/.m2/settings.xml");
+		}
+		otworz("login.xhtml");
+		element("username").fill(login);
+		element("password").fill(haslo);
+		element("zaloguj").click();
 	}
 
 	@AfterEach
