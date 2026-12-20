@@ -12,6 +12,10 @@ updates:
     groups:
       drobne-aktualizacje:
         update-types: ["minor", "patch"]
+    ignore:
+      # Weld 7 to CDI 5 (Jakarta EE 12); projekt zostaje na Jakarta EE 11 i Tomcacie 11
+      - dependency-name: "org.jboss.weld.servlet:weld-servlet-core"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
