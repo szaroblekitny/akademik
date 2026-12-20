@@ -1,0 +1,12 @@
+# Ustawienia środowisk programistycznych
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.metadata/
+
+# Wyniki budowania i analizy Sonara
+akademik/target/
+akademik/.sonar/

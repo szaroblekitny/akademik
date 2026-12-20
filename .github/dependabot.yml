@@ -1,11 +1,13 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
+# Dependabot co tydzień sprawdza nowe wersje zależności i wtyczek z pom.xml
+# i proponuje je jako pull requesty do gałęzi master.
+# Mniejsze wydania i poprawki przychodzą razem w jednym pull requeście,
+# a każde wydanie główne osobno, bo może wymagać zmian w kodzie.
 version: 2
 updates:
-  - package-ecosystem: "bundler" # See documentation for possible values
-    directory: "/akademik" # Location of package manifests
+  - package-ecosystem: "maven"
+    directory: "/akademik"
     schedule:
       interval: "weekly"
+    groups:
+      drobne-aktualizacje:
+        update-types: ["minor", "patch"]
