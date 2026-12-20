@@ -158,8 +158,10 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   i `failsafe-reports` z loginami i hasłami użytkowników testowych. README twierdzi, że Git je ignoruje.
 - **Propozycja:** usunąć wpis `.gitignore` z samego pliku i dodać oba pliki do repozytorium; przy okazji
   usunąć martwe wpisy (`pokoje_test.xml`, `studenci_test.xml`) i dodać `.idea/`, `*.iml`.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz, jeden wspólny plik w katalogu głównym (20.12.2026).
+- **Status:** zrobione: `.gitignore` w katalogu głównym bez wpisu o sobie samym i bez martwych wpisów,
+  z `.idea/`, `*.iml` i `.metadata/` przeniesionym z `akademik/.gitignore`, który zniknął.
+  `git status --ignored` pokazuje te same ignorowane pliki co przed zmianą.
 
 ### B4. Dependabot skonfigurowany dla Rubiego (propozycja: teraz)
 
@@ -435,7 +437,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   `kody_plci.sql`, `limit_miejsc.sql`, `ograniczenia.sql`, `przejscie_na_sekwencje.sql` (w jakiej
   kolejności, od której wersji).
 - Lista technologii bez Spring Security; JUnit to wersja 6 (Jupiter), a nie 5.
-- Zdanie, że Git ignoruje `target/tomcat-e2e-conf`, jest prawdziwe tylko lokalnie (zob. B3).
+- Zdanie, że Git ignoruje `target/tomcat-e2e-conf`, było prawdziwe tylko lokalnie; po B3 jest prawdziwe.
 - **Decyzja:**
 - **Status:** otwarty
 
