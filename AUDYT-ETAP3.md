@@ -174,6 +174,8 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Status:** zrobione: `package-ecosystem: "maven"` dla `/akademik`, co tydzień. Wydania minor i patch
   przychodzą razem w jednym pull requeście (grupa `drobne-aktualizacje`), każde wydanie major osobno.
   Do sprawdzenia po wypchnięciu na `master`: Insights → Dependency graph → Dependabot. Commit `fd1b860`.
+  Pierwsze uruchomienie zaproponowało Welda 7 (CDI 5, Jakarta EE 12), więc wydania major Welda są
+  ignorowane (`ignore` w `dependabot.yml`).
 
 ### B5. Testy zakładają kolejność wyników zapytań bez `ORDER BY`
 
@@ -233,7 +235,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Status:** zrobione: `.github/workflows/testy.yml` uruchamia `mvn -B test` na Ubuntu z JDK 21
   (Temurin) przy każdym pull requeście, pushu na `master` i ręcznie; tylko odczyt repozytorium,
   limit 15 minut. Dependabot pilnuje też wersji akcji (`github-actions`). README ma znaczek
-  z wynikiem i opis. Do sprawdzenia przy pull requeście: `Tests run: 186, Failures: 0, Errors: 0`.
+  z wynikiem i opis. Do sprawdzenia przy pull requeście: `Tests run: 186, Failures: 0, Errors: 0`. Commit `6c339c9`.
 
 ---
 
