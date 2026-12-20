@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wojtekz.akademik.core.Plikowanie;
@@ -68,7 +69,9 @@ public class DaneService {
 	 * @param in plik z danymi; metoda go nie zamyka
 	 * @return ile pokoi i ilu studentów zapisano
 	 * @throws org.wojtekz.akademik.plik.NieprawidlowyPlikException gdy plik nie spełnia schematu
+	 * @throws org.springframework.security.access.AccessDeniedException gdy użytkownik nie ma roli KIEROWNIK
 	 */
+	@PreAuthorize("hasRole('KIEROWNIK')")
 	public LiczbaRekordow importuj(InputStream in) {
 		// najpierw cały plik: błąd formatu wychodzi, zanim cokolwiek skasujemy
 		DaneZPliku dane = plikowanie.wczytajDane(in);

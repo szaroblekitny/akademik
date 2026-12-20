@@ -6,7 +6,6 @@ import java.util.Comparator;
 import java.util.List;
 
 import jakarta.faces.application.FacesMessage;
-import jakarta.validation.Validator;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -17,15 +16,15 @@ import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.repo.PokojRepository;
-import org.wojtekz.akademik.repo.StudentRepository;
+import org.wojtekz.akademik.service.PokojService;
+import org.wojtekz.akademik.service.WynikZapisu;
 
 /**
  * Obsługa strony pokoi w JSF.
  * <p>
- * Dane pokoju (numer i liczbę miejsc) sprawdzamy na serwerze przed każdym zapisem, także
- * gdy formularz ma już {@code required}: przeglądarce nie można ufać. Błędne dane dają
- * komunikat, a nie stronę błędu, bo użytkownik może je poprawić (zasada z kroku 2.6,
- * punkt B2 audytu po Etapie 2).
+ * Dodawanie, zmianę i usuwanie pokoi wraz z regułami robi {@link PokojService}; bean czyta
+ * pola okienka, wyświetla komunikaty i odświeża listę na ekranie. Błędne dane dają
+ * komunikat, a nie stronę błędu, bo użytkownik może je poprawić.
  *
  * @author Wojciech Zaręba
  *
@@ -44,9 +43,8 @@ public class PokojBean implements Serializable {
 	private transient Integer liczbaMiejsc;
 	
 	private transient PokojRepository pokojRepository;
-	private transient StudentRepository studentRepository;
+	private transient PokojService pokojService;
 	private transient Messagesy komunikaty;
-	private transient Validator walidator;
 
 
 	public Pokoj getWybranyPokoj() {
@@ -79,13 +77,8 @@ public class PokojBean implements Serializable {
 	}
 	
 	@Autowired
-	public void setStudentRepository(StudentRepository studentRepository) {
-		this.studentRepository = studentRepository;
-	}
-
-	@Autowired
-	public void setWalidator(Validator walidator) {
-		this.walidator = walidator;
+	public void setPokojService(PokojService pokojService) {
+		this.pokojService = pokojService;
 	}
 
 	@Autowired
@@ -133,39 +126,22 @@ public class PokojBean implements Serializable {
 	
 	
 	/**
-	 * Reakcja na zdarzenie edycji rekordu. Wyświetla komunikat i zapisuje rekord do bazy.
-	 * <p>
-	 * Pokoju, w którym ktoś mieszka, nie zmieniamy: zmniejszenie liczby miejsc mogłoby
-	 * zostawić w nim więcej mieszkańców niż miejsc. Dawniej edycja po cichu wykwaterowywała
-	 * wszystkich mieszkańców (dopisane do punktu B2 audytu po Etapie 2, 15.11.2026).
+	 * Reakcja na zdarzenie edycji rekordu: zapis przez {@link PokojService#zmien(Pokoj)}
+	 * i komunikat z wynikiem. Pokoju, w którym ktoś mieszka, usługa nie zmienia.
 	 *
 	 * @param event zdarzenie edycji z komponentu p:cellEditor
 	 */
 	public void onRowEdit(RowEditEvent<Pokoj> event) {
 		logg.debug("---> początek onRowEdit dla zdarzenia {}", event);
-		Pokoj pokoj = event.getObject();
-
-		// stan z bazy, a nie z listy na ekranie, która mogła się zestarzeć
-		int mieszkancow = studentRepository.findByPokoj(pokoj).size();
-		List<String> bledy;
-		if (mieszkancow > 0) {
-			bledy = List.of("Nie można zmienić tego pokoju, bo ktoś w nim mieszka (liczba mieszkańców: "
-					+ mieszkancow + "). Najpierw opróżnij akademik.");
-		} else {
-			pokoj.setNumerPokoju(bezSpacji(pokoj.getNumerPokoju()));
-			bledy = bledyDanychPokoju(pokoj);
-		}
-		if (!bledy.isEmpty()) {
-			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null));
+		WynikZapisu<Pokoj> wynik = pokojService.zmien(event.getObject());
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null));
 			// obiekt w liście ma już błędny wpis z formularza; przy następnym
 			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
 			pokoje = null;
 			return;
 		}
-
-		logg.debug("---> przed zapisaniem pokoju {}", pokoj);
-		pokojRepository.save(pokoj);
-		komunikaty.addMessage("Edycja", "Zapisany " + pokoj.toString());
+		komunikaty.addMessage("Edycja", "Zapisany " + wynik.obiekt().toString());
 	}
 	
 	/**
@@ -179,9 +155,8 @@ public class PokojBean implements Serializable {
 	
 	
 	/**
-	 * Nowy rekord. Metoda wywoływana w okienku nowego pokoju.
-	 * Tworzy pokój z danych przekazanych z formatki i zapisuje rekord w bazie;
-	 * ID nadaje sekwencja bazy przy zapisie. Po zapisie lista wczytuje się na nowo,
+	 * Nowy rekord. Metoda wywoływana w okienku nowego pokoju: zapis przez
+	 * {@link PokojService#dodaj(String, Integer)}. Po zapisie lista wczytuje się na nowo,
 	 * więc nowy pokój stoi od razu na swoim miejscu według numeru.
 	 * <p>
 	 * Przy błędzie w danych żądanie jest oznaczone jako nieudane, więc okienko zostaje
@@ -189,23 +164,14 @@ public class PokojBean implements Serializable {
 	 */
 	public void onAddNew() {
 		logg.debug("-----> dodanie nowego pokoju");
-		Pokoj nowyPokoj = new Pokoj();
-		// ID nada sekwencja bazy przy zapisie
-		// brak liczby (formularz ma required, ale przeglądarce nie można ufać) to 0, które odrzuci walidacja
-		nowyPokoj.setLiczbaMiejsc(this.liczbaMiejsc == null ? 0 : this.liczbaMiejsc);
-		nowyPokoj.setNumerPokoju(bezSpacji(this.numerPokoju));
-		List<String> bledy = bledyDanychPokoju(nowyPokoj);
-		if (!bledy.isEmpty()) {
-			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
+		WynikZapisu<Pokoj> wynik = pokojService.dodaj(this.numerPokoju, this.liczbaMiejsc);
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
 			komunikaty.oznaczNiepowodzenie();
 			return;
 		}
-		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję
-		logg.debug("-----> zapis pokoju {} do bazy", nowyPokoj.getNumerPokoju());
-		nowyPokoj = pokojRepository.save(nowyPokoj);
 		wczytaj();
-		komunikaty.addMessage("Tworzenie", "Nowy pokój " + nowyPokoj.toString());
-		logg.info("-----> Dodany pokój {}", nowyPokoj.getNumerPokoju());
+		komunikaty.addMessage("Tworzenie", "Nowy pokój " + wynik.obiekt().toString());
 		anulujNowy();
 	}
 
@@ -219,54 +185,23 @@ public class PokojBean implements Serializable {
 	}
 
 	/**
-	 * Usuwa pokój przez kliknięcie przycisku. Usuwa pokój z listy pokoi utworzonej na potrzeby
-	 * obsługi formatki oraz z bazy danych, z tabeli pokoi. Pytanie o potwierdzenie zadaje strona,
-	 * a metoda wyświetla komunikat z wynikiem.
-	 * <p>
-	 * Pokoju, w którym ktoś mieszka, nie kasujemy: zamiast błędu klucza obcego z bazy jest
-	 * komunikat (punkt B2 audytu po Etapie 2). Inny błąd kasowania to gruby błąd i trafia
-	 * na stronę błędu. Komunikaty i tabelę odświeża atrybut {@code update} przycisku na stronie.
+	 * Usuwa wybrany pokój przez {@link PokojService#usun(Pokoj)}, z bazy i z listy na ekranie.
+	 * Pytanie o potwierdzenie zadaje strona, a metoda wyświetla komunikat z wynikiem.
+	 * Pokoju, w którym ktoś mieszka, usługa nie kasuje. Inny błąd kasowania to gruby błąd
+	 * i trafia na stronę błędu. Komunikaty i tabelę odświeża atrybut {@code update}
+	 * przycisku na stronie.
 	 */
 	public void deletePokoj() {
 		logg.debug("-----> usunięcie pokoju");
-		int mieszkancow = studentRepository.findByPokoj(this.wybranyPokoj).size();
-		if (mieszkancow > 0) {
-			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
-					"Nie można usunąć pokoju " + this.wybranyPokoj.getNumerPokoju()
-					+ ", bo ktoś w nim mieszka (liczba mieszkańców: " + mieszkancow
-					+ "). Najpierw opróżnij akademik.", null);
+		WynikZapisu<Pokoj> wynik = pokojService.usun(this.wybranyPokoj);
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie", blad, null));
 			return;
 		}
-		pokojRepository.delete(this.wybranyPokoj);
 		komunikaty.addMessage("Usunięcie", "Usunięto pokój " + this.wybranyPokoj.getNumerPokoju());
 		this.pokoje.remove(this.wybranyPokoj);
 		this.wybranyPokoj = null;
 	}
-
-	/**
-	 * Sprawdza pokój przed zapisem: najpierw reguły z adnotacji encji (numer, liczba miejsc),
-	 * a przy poprawnych danych także to, czego walidator nie sprawdzi bez bazy, czyli
-	 * czy numer nie jest już zajęty przez inny pokój.
-	 *
-	 * @param pokoj pokój z numerem bez spacji na brzegach; nowy pokój ma {@code id = 0},
-	 *        a edytowany nie jest uznawany za duplikat samego siebie
-	 * @return komunikaty dla użytkownika; pusta lista, gdy dane są poprawne
-	 */
-	private List<String> bledyDanychPokoju(Pokoj pokoj) {
-		List<String> bledy = Walidacja.komunikaty(walidator, pokoj);
-		if (!bledy.isEmpty()) {
-			return bledy;
-		}
-		boolean zajety = pokojRepository.findByNumerPokoju(pokoj.getNumerPokoju()).stream()
-				.anyMatch(inny -> inny.getId() != pokoj.getId());
-		return zajety ? List.of("Pokój o numerze " + pokoj.getNumerPokoju() + " już jest") : List.of();
-	}
-
-	/** @return napis bez spacji na początku i końcu; {@code null} zostaje {@code null} */
-	private static String bezSpacji(String napis) {
-		return napis == null ? null : napis.strip();
-	}
-
 
 	/**
 	 * Wczytuje pokoje z bazy na nowo (audyt po Etapie 2, punkt A3). Strona woła tę metodę

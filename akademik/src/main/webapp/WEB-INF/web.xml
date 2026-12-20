@@ -7,6 +7,18 @@
          
 	<display-name>Akademik</display-name>
 
+	<!-- Spring Security: każde żądanie przechodzi najpierw przez łańcuch filtrów Springa -->
+	<!-- (BezpieczenstwoConfiguration). Ten filtr tylko szuka w kontekście Springa beana -->
+	<!-- o tej samej nazwie i przekazuje mu żądanie. Stoi pierwszy, przed resztą aplikacji. -->
+	<filter>
+		<filter-name>springSecurityFilterChain</filter-name>
+		<filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
+	</filter>
+	<filter-mapping>
+		<filter-name>springSecurityFilterChain</filter-name>
+		<url-pattern>/*</url-pattern>
+	</filter-mapping>
+
 	<listener>
 		<listener-class>org.springframework.web.context.ContextLoaderListener</listener-class>
   	</listener>
@@ -86,8 +98,13 @@
         <session-timeout>30</session-timeout>
     </session-config>
 
+    <!-- Bez przedrostka faces/: Tomcat kieruje adres /akademik/ do pliku powitalnego bez -->
+    <!-- przekierowania, więc w żądaniu zostaje adres /akademik/. Przy mapowaniu /faces/* -->
+    <!-- ścieżką servletu byłoby /faces, a Spring Security składa z kontekstu i ścieżki servletu -->
+    <!-- początek adresu (/akademik/faces), którego tu nie ma, i rzuca IllegalArgumentException. -->
+    <!-- Mapowanie *.xhtml nie ma ścieżki servletu w adresie, więc wszystko się zgadza. -->
     <welcome-file-list>
-        <welcome-file>faces/akademik.xhtml</welcome-file>
+        <welcome-file>akademik.xhtml</welcome-file>
     </welcome-file-list>
 
     <error-page>

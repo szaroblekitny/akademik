@@ -18,14 +18,14 @@ import com.microsoft.playwright.Response;
  * do pozostałych. Menu zastępuje przyciski nawigacji ze strony głównej i przycisk
  * „Do strony głównej” w stopce. Stroną główną jest strona studentów. Pozycje „Nowy student”
  * i „Nowy pokój” nie prowadzą do strony, tylko otwierają okienko; kwaterowanie, opróżnienie,
- * import, eksport i raport XML działają prosto z menu. Pozycje są w dwóch grupach:
- * „Akademik” i „Pliki”.
+ * import, eksport i raport XML działają prosto z menu. Pozycje są w trzech grupach:
+ * „Akademik”, „Pliki” i „Konto”, a w ostatniej są login zalogowanego użytkownika i „Wyloguj”.
  */
 class MenuIT extends PodstawaE2E {
 
 	private static final String[] POZYCJE = {
 		"Studenci", "Nowy student", "Pokoje", "Nowy pokój", "Kwaterowanie", "Opróżnienie", "Raport",
-		"Import", "Eksport", "Raport XML"
+		"Import", "Eksport", "Raport XML", UZYTKOWNIK, "Wyloguj"
 	};
 
 	/**
@@ -47,7 +47,7 @@ class MenuIT extends PodstawaE2E {
 		Locator pozycje = element("menu").locator(".ui-menuitem-link");
 		assertThat(pozycje).hasText(POZYCJE);
 		// nagłówek grupy w p:menu ma w PrimeFaces klasę ui-widget-header
-		assertThat(element("menu").locator(".ui-widget-header")).hasText(new String[] {"Akademik", "Pliki"});
+		assertThat(element("menu").locator(".ui-widget-header")).hasText(new String[] {"Akademik", "Pliki", "Konto"});
 		assertThat(element("menu").locator(".biezacaStrona")).hasCount(1);
 		assertThat(element(biezaca)).hasClass(Pattern.compile("\\bbiezacaStrona\\b"));
 		assertThat(strona.getByText("Do strony głównej")).hasCount(0);

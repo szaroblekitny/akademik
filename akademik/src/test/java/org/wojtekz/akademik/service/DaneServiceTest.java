@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.AdditionalAnswers;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
@@ -41,6 +42,8 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * format {@code akademik.xsd}. Eksport sprawdzamy, czytając jego wynik z powrotem.
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
+// metody zmieniające dane wolno wołać tylko kierownikowi
+@WithMockUser(roles = "KIEROWNIK")
 class DaneServiceTest {
 
 	@Autowired

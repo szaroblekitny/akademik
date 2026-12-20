@@ -8,6 +8,7 @@
 --      (tę zakłada setup_postgres.sql),
 --   2. w tej bazie, jako tomcat, tworzy puste tabele tymi samymi skryptami co dla bazy akademik.
 -- Danych przykładowych nie ma: każdy test zaczyna od importu własnego pliku.
+-- Testowego użytkownika dodaje potem dodaj_uzytkownika.sql.
 -- Skrypt jest jednorazowy: drugie uruchomienie zatrzyma się na CREATE DATABASE, bo baza już istnieje.
 
 \encoding UTF8
@@ -21,5 +22,6 @@ SET ROLE tomcat;
 
 \ir create_pokoj.sql
 \ir create_student.sql
+\ir create_uzytkownik.sql
 
 \dt

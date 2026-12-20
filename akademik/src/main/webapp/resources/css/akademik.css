@@ -203,3 +203,39 @@ body .tabelaRaportu.ui-datatable table {
 .podsumowanie {
 	font-weight: bold;
 }
+
+/* login zalogowanego użytkownika w menu: pozycja nieaktywna, ale bez wyszarzenia motywu */
+body .menuBoczne .ui-menu .ui-menu-list .ui-menuitem .ui-menuitem-link.pozycjaUzytkownika.ui-state-disabled {
+	opacity: 1;
+	cursor: default;
+	font-weight: bold;
+}
+
+/* strona logowania */
+.logowanie {
+	max-width: 20rem;
+	padding: 1rem 1.5rem;
+	background: #ffffff;
+	border-radius: 6px;
+}
+
+.poleLogowania {
+	display: flex;
+	flex-direction: column;
+	margin-bottom: 0.75rem;
+}
+
+.poleLogowania input {
+	padding: 0.4rem;
+	font: inherit;
+}
+
+.logowanie button {
+	padding: 0.4rem 1.2rem;
+	font: inherit;
+}
+
+.bladLogowania {
+	color: red;
+	font-weight: bold;
+}

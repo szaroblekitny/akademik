@@ -31,7 +31,33 @@ Run the setup script once as the `postgres` superuser, from the `akademik` direc
 
     psql -U postgres -f src/main/sql/setup_postgres.sql
 
-On Windows, run `chcp 1250` first so that Polish characters display correctly.
+On Windows, run `chcp 65001` first so that Polish characters display correctly: the SQL
+scripts switch psql to UTF-8 (`\encoding UTF8`), and the application and Tomcat logs are
+UTF-8 as well. Prefer passwords without Polish letters, because the Windows console in
+this mode does not always pass typed non-ASCII characters correctly.
+
+Only logged-in users can use the application. Users live in the `uzytkownik` table, with
+passwords stored as salted BCrypt hashes; no passwords or hashes are in the repository.
+Add at least one user. The script asks for the login, the role and the password, and
+stores only the hash (computed by the PostgreSQL `pgcrypto` extension). Note that psql
+shows the password on screen while you type it:
+
+    psql -U postgres -d akademik -f src/main/sql/dodaj_uzytkownika.sql
+
+To change a user's password later, run `zmien_haslo.sql` the same way; the new password
+works from the next login:
+
+    psql -U postgres -d akademik -f src/main/sql/zmien_haslo.sql
+
+Roles: `KIEROWNIK` has full access. `PODGLAD` can view the Students, Rooms and Report
+pages and create the export and XML report files, but cannot add, edit, delete,
+accommodate students, empty the dormitory or import data: those menu items, dialogs and
+the edit and delete columns are hidden, and the services refuse such calls as well.
+
+If your `akademik` database was created before logging in was added, create the users
+table once (as the `tomcat` role, which owns the other tables), then add users as above:
+
+    psql -U postgres -d akademik -c "SET ROLE tomcat" -f src/main/sql/create_uzytkownik.sql
 
 ### 2. Tomcat data source
 
@@ -91,6 +117,10 @@ One-time setup:
          <id>akademik-e2e</id>
          <properties>
            <akademik.e2e.haslo>CHANGE_ME</akademik.e2e.haslo>
+           <akademik.e2e.uzytkownik>CHANGE_ME</akademik.e2e.uzytkownik>
+           <akademik.e2e.hasloUzytkownika>CHANGE_ME</akademik.e2e.hasloUzytkownika>
+           <akademik.e2e.uzytkownikPodglad>CHANGE_ME</akademik.e2e.uzytkownikPodglad>
+           <akademik.e2e.hasloPodglad>CHANGE_ME</akademik.e2e.hasloPodglad>
          </properties>
        </profile>
      </profiles>
@@ -99,6 +129,21 @@ One-time setup:
      </activeProfiles>
    </settings>
    ```
+
+   The other properties are the logins and passwords of two test users: most tests log in
+   as the first one, and the read-only tests as the second one. Create both users in the
+   `akademik_e2e` database, the first with the `KIEROWNIK` role and the second with the
+   `PODGLAD` role, using the same logins and passwords (run the script once per user):
+
+       psql -U postgres -d akademik_e2e -f src/main/sql/dodaj_uzytkownika.sql
+
+   If `akademik_e2e` was created before logging in was added, first create the users
+   table there:
+
+       psql -U postgres -d akademik_e2e -c "SET ROLE tomcat" -f src/main/sql/create_uzytkownik.sql
+
+   Failsafe passes these properties to the tests as system properties, so the test
+   password also appears in the reports in `target/failsafe-reports`.
 
 3. Install the Chromium browser for Playwright (about 200 MB, into your user directory).
    The tests use only Chromium and do not download browsers themselves:

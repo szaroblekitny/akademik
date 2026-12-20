@@ -23,13 +23,14 @@
 
 		<ui:define name = "content">
 			<h:form id="form">
+				<ui:include src="/template/csrf.xhtml" />
 
 				<!-- podpowiedź przy wyszarzonym ołówku i koszu: pokazuje tekst z atrybutu title, ale szybciej -->
 				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
 				<p:tooltip globalSelector=".olowekNieaktywny, .koszNieaktywny" showDelay="100" />
 			
 				<!-- nowy pokój dodaje okienko z menu, które odświeża tabelę po klasie tabelaPokoi -->
-				<p:dataTable id="pokojTab" widgetVar="pokoje" var="pokoj" value="#{pokojBean.pokoje}" editable="true" styleClass="dolnymargines tabelaPokoi" rowKey="#{pokoj.id}" size="small" stripedRows="true">
+				<p:dataTable id="pokojTab" widgetVar="pokoje" var="pokoj" value="#{pokojBean.pokoje}" editable="#{uprawnienia.mozeZmieniac}" styleClass="dolnymargines tabelaPokoi" rowKey="#{pokoj.id}" size="small" stripedRows="true">
 	        		<f:facet name="header">Edycja</f:facet>
 
 					<p:ajax event="rowEdit" listener="#{pokojBean.onRowEdit}" update=":komunikaty :bledy" />
@@ -56,8 +57,8 @@
 	            		</p:cellEditor>
 	        		</p:column>
 
-	        		<!-- guzik edycji -->
-	        		<p:column class="kolumnaedycji">
+	        		<!-- guzik edycji; kolumny z ołówkiem i koszem widzi tylko kierownik -->
+	        		<p:column class="kolumnaedycji" rendered="#{uprawnienia.mozeZmieniac}">
 	            		<!-- zajętego pokoju nie edytujemy (punkt B2 audytu); bean sprawdza to też sam, -->
 	            		<!-- bo lista na ekranie mogła się zestarzeć; p:rowEditor nie ma atrybutu disabled, -->
 	            		<!-- więc zamiast niego stoi wyszarzona ikona z podpowiedzią -->
@@ -69,7 +70,7 @@
 	        		
 	        		<!-- guzik kasowania; zajętego pokoju nie kasujemy, bean sprawdza to też sam, -->
 	        		<!-- a zamiast kosza stoi wyszarzona ikona z podpowiedzią, tak jak przy ołówku -->
-	        		<p:column class="kolumnakasowania">
+	        		<p:column class="kolumnakasowania" rendered="#{uprawnienia.mozeZmieniac}">
 						<p:commandButton id="usun" rendered="#{empty pokoj.zakwaterowani}" class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" oncomplete="PF('deletePokojDialog').show()">
 							<f:setPropertyActionListener value="#{pokoj}" target="#{pokojBean.wybranyPokoj}"/>
 						</p:commandButton>
@@ -81,7 +82,7 @@
 	        	</p:dataTable>
 
 				<!-- potwierdzenie kasowania i wywołanie metody pokojBean.deletePokoj -->
-	        	<p:confirmDialog widgetVar="deletePokojDialog" showEffect="fade" width="300" message="Usunąć wybrany pokój ze spisu?" severity="info">
+	        	<p:confirmDialog widgetVar="deletePokojDialog" rendered="#{uprawnienia.mozeZmieniac}" showEffect="fade" width="300" message="Usunąć wybrany pokój ze spisu?" severity="info">
 					<!-- update: komunikat i tabela po kasowaniu; wcześniej robił to bean przez -->
 					<!-- PrimeFaces.current(), czego nie dało się przetestować (punkt B2 audytu) -->
 					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{pokojBean.deletePokoj}" process="@this"

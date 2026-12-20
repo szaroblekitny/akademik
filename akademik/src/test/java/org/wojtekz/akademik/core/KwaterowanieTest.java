@@ -12,6 +12,7 @@ import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Plec;
@@ -33,6 +34,8 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * jest przepełniony i nie mieszkają w nim razem kobiety i mężczyźni.
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
+// metody zmieniające dane wolno wołać tylko kierownikowi
+@WithMockUser(roles = "KIEROWNIK")
 class KwaterowanieTest {
 
 	/**
