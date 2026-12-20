@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.web.WebAppConfiguration;
 import org.wojtekz.akademik.conf.TestConfiguration;
@@ -38,6 +39,8 @@ import org.wojtekz.akademik.repo.StudentRepository;
  *
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
+// metody zmieniające dane wolno wołać tylko kierownikowi
+@WithMockUser(roles = "KIEROWNIK")
 @WebAppConfiguration
 class PokojBeanTest {
 	private static final Logger logg = LogManager.getLogger();

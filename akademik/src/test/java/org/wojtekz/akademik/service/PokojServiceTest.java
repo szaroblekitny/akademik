@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Plec;
@@ -20,6 +21,8 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * wynik usługi i stan w bazie, bo przy błędzie w danych baza ma zostać nietknięta.
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
+// metody zmieniające dane wolno wołać tylko kierownikowi
+@WithMockUser(roles = "KIEROWNIK")
 class PokojServiceTest {
 
 	@Autowired

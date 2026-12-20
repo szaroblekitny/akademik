@@ -367,6 +367,7 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
   - `@EnableMethodSecurity` i `@PreAuthorize("hasRole('KIEROWNIK')")` na metodach zmieniających dane w usługach `Akademik`, `DaneService`, `PokojService` i `StudentService` (po 3.7b1 każde działanie zmieniające dane przechodzi przez jedną z nich); odmowa (`AccessDeniedException`) to gruby błąd, więc strona błędu;
   - pozycje menu, ołówki i kosze ukryte dla `PODGLAD` przez mały bean `Uprawnienia`, który czyta role z `SecurityContextHolder`; ukrycie to tylko wygoda, ochrona jest na serwerze;
   - testy jednostkowe: istniejące testy usług z `@WithMockUser(roles = "KIEROWNIK")`, nowe testy odmowy dla `PODGLAD`; testy E2E jako drugi użytkownik z rolą `PODGLAD`.
+  - *Wynik 3.7b2 (20.12.2026):* `@EnableMethodSecurity` w `AkademikConfiguration` (konfiguracja testów też ją importuje); `@PreAuthorize` na 10 metodach (na `PokojService` i `StudentService` na całej klasie). Bean `Uprawnienia` z `isMozeZmieniac()`; menu, okienka szablonu (w `ui:fragment`), kolumny z ołówkiem i koszem, okienka kasowania i `editable` tabel zależą od niego. JSF nie przetwarza komponentów z `rendered="false"`, więc ukrycie jest pierwszą zaporą, a `@PreAuthorize` drugą. Testy: `@WithMockUser` w 10 klasach, `OchronaUslugTest` (11), `UprawnieniaTest` (3), `PodgladIT` (5); drugi użytkownik E2E we właściwościach `akademik.e2e.uzytkownikPodglad` i `akademik.e2e.hasloPodglad`. Odmowa przy zwykłym (nie AJAX) żądaniu, np. bez tokenu CSRF, daje nadal stronę 403 Tomcata, a nie `errors.xhtml` (świadomie poza krokiem). Sprawdzone w Tomcacie dla obu ról.
 - *3.7c (opcjonalny, do decyzji później):* HTTPS w Tomcacie i ciasteczko sesji z `Secure` (samo `Secure` bez HTTPS zepsułoby logowanie przez zwykłe HTTP); zarządzanie użytkownikami w aplikacji (dodawanie, zmiana hasła).
 - *Co już jest bez nowej pracy:* Spring Security zmienia identyfikator sesji po zalogowaniu (ochrona przed przejęciem sesji, session fixation), Tomcat daje ciasteczku sesji `HttpOnly`, a wszystkie działania idą przez POST z `ViewState` JSF, bo GET-y tylko czytają.
 - *Kolejność i Etap 4:* krok nie zależy od pozostałych kroków Etapu 3. Przy przejściu na Spring Boot (4.2) konfiguracja Spring Security zostaje, znika tylko filtr z `web.xml` (Boot rejestruje go sam).
@@ -477,8 +478,8 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 3.6 | Generator danych (opcjonalny) | #21 | do zrobienia | |
 | 3.7a | Spring Security i logowanie |  | zrobione (TDD: czerwona 3 porażki i 2 błędy na 155 testach jednostkowych, 1 porażka i 99 błędów na 100 IT; zielona po dwóch poprawkach 155/155 i 100/100 IT; sprawdzone w Tomcacie) | 29b9502 |
 | 3.7a2 | Nieudane logowania w logu |  | zrobione (TDD: czerwona 3 porażki na 158 testach jednostkowych, zielona 158/158 i 100/100 IT; sprawdzone w Tomcacie) | 70bf1f4 |
-| 3.7b1 | Usługi pokoi i studentów |  | zrobione (TDD: czerwona 14 błędów na 172 testach jednostkowych, zielona 172/172 i 100/100 IT; sprawdzone w Tomcacie) | |
-| 3.7b2 | Role i ochrona operacji |  | do zrobienia | |
+| 3.7b1 | Usługi pokoi i studentów |  | zrobione (TDD: czerwona 14 błędów na 172 testach jednostkowych, zielona 172/172 i 100/100 IT; sprawdzone w Tomcacie) | c4a3c53 |
+| 3.7b2 | Role i ochrona operacji |  | zrobione (TDD: czerwona 10 porażek i 3 błędy na 186 testach jednostkowych, 3 porażki na 105 IT; zielona 186/186 i 105/105 IT; sprawdzone w Tomcacie) | |
 | 3.7c | HTTPS i zarządzanie użytkownikami (opcjonalny) |  | do zrobienia | |
 | 3.8 | Przegląd dokumentacji Javadoc |  | do zrobienia | |
 | 4.1 | Spring 7 i Hibernate 7 |  | zrobione przed końcem Etapu 3 z powodu CVE-2026-59281 (97/97 zielonych; sprawdzone w Tomcacie) | 07a5016 |

@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wojtekz.akademik.entity.Pokoj;
@@ -20,11 +21,15 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * <p>
  * Błędy w danych wracają w {@link WynikZapisu} jako komunikaty dla użytkownika;
  * bean {@code PokojBean} tylko je wyświetla.
+ * <p>
+ * Wszystkie metody zmieniają dane, więc {@code @PreAuthorize} stoi na klasie: wołać je może
+ * tylko użytkownik z rolą KIEROWNIK, a inny dostaje {@code AccessDeniedException}.
  *
  * @author Wojciech Zaręba
  */
 @Service
 @Transactional
+@PreAuthorize("hasRole('KIEROWNIK')")
 public class PokojService {
 	private static final Logger logg = LogManager.getLogger();
 

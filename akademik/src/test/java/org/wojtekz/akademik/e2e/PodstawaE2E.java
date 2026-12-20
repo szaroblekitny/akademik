@@ -110,7 +110,7 @@ abstract class PodstawaE2E {
 	 */
 	protected void zaloguj(String login, String haslo) {
 		if (login == null || login.startsWith("${") || haslo == null || haslo.startsWith("${")) {
-			Assertions.fail("Brak akademik.e2e.uzytkownik albo akademik.e2e.hasloUzytkownika w ~/.m2/settings.xml");
+			Assertions.fail("Brak loginu albo hasła testowego użytkownika w ~/.m2/settings.xml");
 		}
 		otworz("login.xhtml");
 		element("username").fill(login);

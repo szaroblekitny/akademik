@@ -9,6 +9,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Pokoj;
@@ -47,6 +48,9 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * </ol>
  * Koszt to (liczba pokoi) × (suma miejsc) prostych operacji: dla 100 pokoi po 3 miejsca
  * 30 tysięcy, czyli nic.
+ * <p>
+ * Kwaterować i opróżniać akademik może tylko użytkownik z rolą KIEROWNIK
+ * ({@code @PreAuthorize} na metodach kwaterowania i opróżniania); inny dostaje {@code AccessDeniedException}.
  * 
  * @author Wojciech Zaręba
  *
@@ -84,6 +88,7 @@ public class Akademik {
 	 * @return wynik z liczbą studentów bez pokoju i meldunkiem: {@value #UDANE} albo ile osób
 	 *         zostało bez miejsca
 	 */
+	@PreAuthorize("hasRole('KIEROWNIK')")
 	@Transactional
 	public WynikKwaterowania zakwateruj() {
 		logg.info("------------------>>> KWATERUNEK <<<-------------------");
@@ -319,6 +324,7 @@ public class Akademik {
 	 *
 	 * @return wynik z {@link #zakwateruj()}
 	 */
+	@PreAuthorize("hasRole('KIEROWNIK')")
 	@Transactional
 	public WynikKwaterowania zakwaterujOdNowa() {
 		oproznij();
@@ -329,6 +335,7 @@ public class Akademik {
 	 * Opróżnienie akademika. Po prostu wymazuje numery pokoi z tabeli studentów,
 	 * w jednej transakcji.
 	 */
+	@PreAuthorize("hasRole('KIEROWNIK')")
 	@Transactional
 	public void oproznij() {
 		logg.info("-------- OPRÓŻNIENIE ---------");

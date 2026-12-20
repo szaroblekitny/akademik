@@ -16,6 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Plec;
@@ -32,6 +33,8 @@ import org.wojtekz.akademik.util.DaneTestowe;
  *
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
+// metody zmieniające dane wolno wołać tylko kierownikowi
+@WithMockUser(roles = "KIEROWNIK")
 class AkademikTest {
 	private static final Logger logg = LogManager.getLogger();
 	

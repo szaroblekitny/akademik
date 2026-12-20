@@ -49,6 +49,7 @@
 		<e2e.port.zamykania>8105</e2e.port.zamykania>
 		<!-- akademik.e2e.haslo (hasło roli tomcat do bazy akademik_e2e) jest w ~/.m2/settings.xml, -->
 		<!-- tak samo akademik.e2e.uzytkownik i akademik.e2e.hasloUzytkownika (logowanie w testach E2E) -->
+		<!-- oraz akademik.e2e.uzytkownikPodglad i akademik.e2e.hasloPodglad (użytkownik z rolą PODGLAD) -->
 
 		<!-- Sonar: klucz projektu założonego na serwerze (domyślny byłby org.wojtekz:akademik); -->
 		<!-- tokenu tu nie wpisujemy, repozytorium jest publiczne: -Dsonar.token=... w komendzie -->
@@ -544,6 +545,8 @@
 						<akademik.e2e.adres>http://localhost:${e2e.port}/akademik/</akademik.e2e.adres>
 						<akademik.e2e.uzytkownik>${akademik.e2e.uzytkownik}</akademik.e2e.uzytkownik>
 						<akademik.e2e.hasloUzytkownika>${akademik.e2e.hasloUzytkownika}</akademik.e2e.hasloUzytkownika>
+						<akademik.e2e.uzytkownikPodglad>${akademik.e2e.uzytkownikPodglad}</akademik.e2e.uzytkownikPodglad>
+						<akademik.e2e.hasloPodglad>${akademik.e2e.hasloPodglad}</akademik.e2e.hasloPodglad>
 					</systemPropertyVariables>
 					<!-- Testy nie pobierają przeglądarek same: domyślnie Playwright ściąga wszystkie
 					     (także Firefoksa i WebKita, których nie używamy) i sprawdza ich biblioteki,

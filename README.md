@@ -49,8 +49,10 @@ works from the next login:
 
     psql -U postgres -d akademik -f src/main/sql/zmien_haslo.sql
 
-Roles: `KIEROWNIK` (full access) and `PODGLAD` (meant for read-only access; its
-restrictions are not enforced yet).
+Roles: `KIEROWNIK` has full access. `PODGLAD` can view the Students, Rooms and Report
+pages and create the export and XML report files, but cannot add, edit, delete,
+accommodate students, empty the dormitory or import data: those menu items, dialogs and
+the edit and delete columns are hidden, and the services refuse such calls as well.
 
 If your `akademik` database was created before logging in was added, create the users
 table once (as the `tomcat` role, which owns the other tables), then add users as above:
@@ -117,6 +119,8 @@ One-time setup:
            <akademik.e2e.haslo>CHANGE_ME</akademik.e2e.haslo>
            <akademik.e2e.uzytkownik>CHANGE_ME</akademik.e2e.uzytkownik>
            <akademik.e2e.hasloUzytkownika>CHANGE_ME</akademik.e2e.hasloUzytkownika>
+           <akademik.e2e.uzytkownikPodglad>CHANGE_ME</akademik.e2e.uzytkownikPodglad>
+           <akademik.e2e.hasloPodglad>CHANGE_ME</akademik.e2e.hasloPodglad>
          </properties>
        </profile>
      </profiles>
@@ -126,9 +130,10 @@ One-time setup:
    </settings>
    ```
 
-   The other two properties are the login and password of the test user the tests log in
-   with. Create that user in the `akademik_e2e` database with the `KIEROWNIK` role,
-   using the same login and password:
+   The other properties are the logins and passwords of two test users: most tests log in
+   as the first one, and the read-only tests as the second one. Create both users in the
+   `akademik_e2e` database, the first with the `KIEROWNIK` role and the second with the
+   `PODGLAD` role, using the same logins and passwords (run the script once per user):
 
        psql -U postgres -d akademik_e2e -f src/main/sql/dodaj_uzytkownika.sql
 

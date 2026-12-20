@@ -29,7 +29,7 @@
 				<!-- niż przeglądarka, której opóźnienia strona nie może zmienić -->
 				<p:tooltip globalSelector=".olowekNieaktywny, .koszNieaktywny" showDelay="100" />
 
-				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="true" styleClass="dolnymargines tabelaStudentow" size="small" stripedRows="true">
+				<p:dataTable id="studentTab" widgetVar="studenci" var="student" value="#{studentBean.studenci}" editable="#{uprawnienia.mozeZmieniac}" styleClass="dolnymargines tabelaStudentow" size="small" stripedRows="true">
 	        		<f:facet name="header">Studenci</f:facet>
 
 	        		<p:ajax event="rowEdit" listener="#{studentBean.onRowEdit}" update=":komunikaty :bledy" />
@@ -77,7 +77,8 @@
 	        		<!-- guzik edycji; zakwaterowanego studenta nie edytujemy, bean sprawdza to też sam, -->
 	        		<!-- bo lista na ekranie mogła się zestarzeć; p:rowEditor nie ma atrybutu disabled, -->
 	        		<!-- więc zamiast niego stoi wyszarzona ikona z podpowiedzią -->
-	        		<p:column id="guzikedycji" class="kolumnaedycji">
+	        		<!-- kolumny z ołówkiem i koszem widzi tylko kierownik -->
+	        		<p:column id="guzikedycji" class="kolumnaedycji" rendered="#{uprawnienia.mozeZmieniac}">
 	            		<p:rowEditor id="edycja" rendered="#{empty student.pokoj}" />
 	            		<h:outputText id="edycjaZablokowana" rendered="#{not empty student.pokoj}"
 	            			styleClass="pi pi-pencil olowekNieaktywny"
@@ -86,7 +87,7 @@
 
 	        		<!-- guzik kasowania; zakwaterowanego studenta nie kasujemy, bean sprawdza to też sam, -->
 	        		<!-- a zamiast kosza stoi wyszarzona ikona z podpowiedzią, tak jak przy ołówku -->
-	        		<p:column class="kolumnakasowania">
+	        		<p:column class="kolumnakasowania" rendered="#{uprawnienia.mozeZmieniac}">
 						<p:commandButton id="usun" rendered="#{empty student.pokoj}" class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" oncomplete="PF('deleteStudentDialog').show()">
 							<f:setPropertyActionListener value="#{student}" target="#{studentBean.wybranyStudent}"/>
 						</p:commandButton>
@@ -97,7 +98,7 @@
 	        	</p:dataTable>
 
 				<!-- potwierdzenie kasowania i wywołanie metody studentBean.deleteStudent -->
-	        	<p:confirmDialog widgetVar="deleteStudentDialog" showEffect="fade" width="300" message="Usunąć wybranego studenta ze spisu?" severity="info">
+	        	<p:confirmDialog widgetVar="deleteStudentDialog" rendered="#{uprawnienia.mozeZmieniac}" showEffect="fade" width="300" message="Usunąć wybranego studenta ze spisu?" severity="info">
 					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{studentBean.deleteStudent}" process="@this"
 						update=":komunikaty :bledy :form:studentTab" oncomplete="PF('deleteStudentDialog').hide()"/>
 					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deleteStudentDialog').hide()"/>
