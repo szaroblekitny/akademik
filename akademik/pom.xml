@@ -15,20 +15,20 @@
 	<properties>
 		<project.build.sourceEncoding>utf-8</project.build.sourceEncoding>
 
-		<spring.version>7.0.12</spring.version>
+		<spring.version>7.1.1</spring.version>
 		<!-- Spring Security 7.0.10 jest zbudowany ze Springiem 7.0.12; wersje modułów daje spring-security-bom -->
-		<spring-security.version>7.0.10</spring-security.version>
+		<spring-security.version>7.2.1</spring-security.version>
 		<java.version>21</java.version>
-		<maven-compiler.version>3.14.1</maven-compiler.version>
-		<hibernate.version>7.4.15.Final</hibernate.version>
-		<spring-data-jpa.version>4.1.3</spring-data-jpa.version>
-		<log4j.version>2.25.4</log4j.version>
+		<maven-compiler.version>3.16.0</maven-compiler.version>
+		<hibernate.version>7.4.18.Final</hibernate.version>
+		<spring-data-jpa.version>4.2.1</spring-data-jpa.version>
+		<log4j.version>2.26.1</log4j.version>
 		<hsqldb.version>2.7.4</hsqldb.version>
 		<!-- JAXB (Jakarta XML Binding): API i implementacja z GlassFisha; 4.0 = Jakarta EE 10 i 11 -->
-		<jaxb-api.version>4.0.5</jaxb-api.version>
-		<jaxb-runtime.version>4.0.9</jaxb-runtime.version>
-		<postgresql-jdbc.version>42.7.12</postgresql-jdbc.version>
-		<atomikos.version>6.0.0</atomikos.version>
+		<jaxb-api.version>4.0.6</jaxb-api.version>
+		<jaxb-runtime.version>4.0.10</jaxb-runtime.version>
+		<postgresql-jdbc.version>42.7.15</postgresql-jdbc.version>
+		<atomikos.version>6.0.1</atomikos.version>
 		<!-- Weld 6.x = CDI 4.1 (Jakarta EE 11); Weld 7 to już CDI 5 (Jakarta EE 12) -->
 		<weld.version>6.0.4.Final</weld.version>
 		<!-- Hibernate Validator 9.x = Jakarta Validation 3.1 (Jakarta EE 11) -->
@@ -36,13 +36,13 @@
 
 		<!-- testy -->
 		<!-- JUnit 6: SpringExtension ze Springa 7 woła metody, których JUnit 5 nie ma -->
-		<junit-jupiter.version>6.0.3</junit-jupiter.version>
-		<mockito.version>5.24.0</mockito.version>
+		<junit-jupiter.version>6.1.3</junit-jupiter.version>
+		<mockito.version>5.25.0</mockito.version>
 		<!-- ByteBuddy: ta sama wersja, której używa Mockito 5.24.0 (obsługuje Javę 25) -->
-		<bytebuddy.version>1.17.7</bytebuddy.version>
+		<bytebuddy.version>1.18.17</bytebuddy.version>
 
 		<!-- testy E2E (end-to-end) w przeglądarce: klasy *IT, uruchamiane w mvn verify -->
-		<playwright.version>1.65.2</playwright.version>
+		<playwright.version>1.66.0</playwright.version>
 		<!-- Tomcat na czas testów E2E: zainstalowany, ale z własną konfiguracją w target -->
 		<e2e.tomcat.home>${env.CATALINA_HOME}</e2e.tomcat.home>
 		<e2e.port>8180</e2e.port>
@@ -90,7 +90,7 @@
 		<dependency>
 			<groupId>org.primefaces</groupId>
     		<artifactId>primefaces</artifactId>
-    		<version>15.0.0</version>
+    		<version>15.0.22</version>
     		<classifier>jakarta</classifier>
 		</dependency>
 
@@ -417,7 +417,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-dependency-plugin</artifactId>
-				<version>3.8.1</version>
+				<version>3.11.0</version>
 				<executions>
 					<execution>
 						<goals>
@@ -430,7 +430,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
     			<artifactId>maven-surefire-plugin</artifactId>
-    			<version>3.6.1</version>
+    			<version>3.7.0</version>
     			<configuration>
     				<!-- Mockito jako agent Javy ładowany przy starcie JVM testów.
     				     Od Javy 21 dynamiczne doładowanie agenta w trakcie działania
@@ -449,7 +449,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-resources-plugin</artifactId>
-				<version>3.3.1</version>
+				<version>3.5.0</version>
 				<executions>
 					<execution>
 						<id>server-xml-e2e</id>
@@ -539,7 +539,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-failsafe-plugin</artifactId>
-				<version>3.6.1</version>
+				<version>3.7.0</version>
 				<configuration>
 					<systemPropertyVariables>
 						<akademik.e2e.adres>http://localhost:${e2e.port}/akademik/</akademik.e2e.adres>
@@ -573,7 +573,7 @@
 			<plugin>
         		<groupId>org.sonarsource.scanner.maven</groupId>
         		<artifactId>sonar-maven-plugin</artifactId>
-        		<version>5.8.0.7211</version>
+        		<version>5.9.0.7382</version>
       		</plugin>
       		
       		<plugin>
