@@ -356,6 +356,7 @@ Cel: algorytm mieści więcej studentów, a ID nadaje baza danych. Ten etap robi
   - w logu bez danych osobowych: bez wpisanego loginu (bywa nazwiskiem albo przez pomyłkę hasłem) i bez adresu IP (decyzja użytkownika z 20.12.2026); przy istniejącym loginie ID użytkownika z repozytorium, przy nieistniejącym „nieznany login”; rodzaj błędu: złe hasło albo konto nieaktywne. Błędy wewnętrzne (np. brak tabeli) Spring Security loguje już sam jako ERROR;
   - testy jednostkowe: wywołanie metody nasłuchującej ze zdarzeniami (złe hasło znanego użytkownika, nieznany login, konto nieaktywne) i sprawdzenie wpisu przez testowy appender Log4j (w pamięci); E2E bez zmian, bo nie czytają logu Tomcata, a złe hasło pokrywa `LogowanieIT.testZlegoHasla`;
   - kolejność: po zatwierdzeniu 3.7a, przed 3.7b.
+  - *Wynik 3.7a2 (20.12.2026):* klasa `NieudaneLogowania` z dwiema metodami `@EventListener` (złe hasło albo nieznany login, konto nieaktywne) i bean `DefaultAuthenticationEventPublisher` w `BezpieczenstwoConfiguration`. Wpisy WARN: „złe hasło użytkownika o ID …”, „nieznany login”, „konto nieaktywne, użytkownik o ID …”. Do testów własny appender `ZapisLogu` w `src/test` (bez biblioteki `log4j-core-test`). Sprawdzone w Tomcacie w `akademik.log`.
 - *3.7b Role:*
   - `KIEROWNIK` może wszystko; `PODGLAD` ogląda strony Studenci, Pokoje i Raport oraz pobiera eksport i raport XML, ale nie dodaje, nie edytuje, nie kasuje, nie kwateruje, nie opróżnia i nie importuje;
   - `@EnableMethodSecurity` i `@PreAuthorize("hasRole('KIEROWNIK')")` na metodach zmieniających dane, najlepiej w usługach i w `Akademik`, z których korzystają beany (dokładne miejsca w szczegółowym planie); odmowa (`AccessDeniedException`) to gruby błąd, więc strona błędu;
@@ -469,8 +470,8 @@ Po każdym kroku aktualizuję status i dopisuję skrót commita. Statusy: do zro
 | 3.5e2 | Raport HTML jako strona | #12 (closes) | zrobione (TDD: czerwona 4 porażki na 150 testach jednostkowych oraz 6 porażek i 1 błąd na 89 IT, zielona 150/150 i 89/89 IT; szerokość kolumn: czerwona 1 porażka na 90 IT, zielona 90/90 po poprawce szerokości; sprawdzone w Tomcacie) | 3513811 |
 | 3.5f | Kolejność studentów niezależna od kwaterowania |  | zrobione (TDD: czerwona 1 porażka na 150 testach jednostkowych i 1 na 90 IT, zielona 150/150 i 90/90 IT po poprawce oczekiwanej listy w teście; wersja 0.90-SNAPSHOT; sprawdzone w Tomcacie) | 6383928 |
 | 3.6 | Generator danych (opcjonalny) | #21 | do zrobienia | |
-| 3.7a | Spring Security i logowanie |  | zrobione (TDD: czerwona 3 porażki i 2 błędy na 155 testach jednostkowych, 1 porażka i 99 błędów na 100 IT; zielona po dwóch poprawkach 155/155 i 100/100 IT; sprawdzone w Tomcacie) | |
-| 3.7a2 | Nieudane logowania w logu |  | do zrobienia | |
+| 3.7a | Spring Security i logowanie |  | zrobione (TDD: czerwona 3 porażki i 2 błędy na 155 testach jednostkowych, 1 porażka i 99 błędów na 100 IT; zielona po dwóch poprawkach 155/155 i 100/100 IT; sprawdzone w Tomcacie) | 29b9502 |
+| 3.7a2 | Nieudane logowania w logu |  | zrobione (TDD: czerwona 3 porażki na 158 testach jednostkowych, zielona 158/158 i 100/100 IT; sprawdzone w Tomcacie) | |
 | 3.7b | Role i ochrona operacji |  | do zrobienia | |
 | 3.7c | HTTPS i zarządzanie użytkownikami (opcjonalny) |  | do zrobienia | |
 | 3.8 | Przegląd dokumentacji Javadoc |  | do zrobienia | |

@@ -1,7 +1,10 @@
 package org.wojtekz.akademik.conf;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationEventPublisher;
+import org.springframework.security.authentication.DefaultAuthenticationEventPublisher;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -78,5 +81,19 @@ public class BezpieczenstwoConfiguration {
 	@Bean
 	public PasswordEncoder passwordEncoder() {
 		return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+	}
+
+	/**
+	 * Zdarzenia logowania jako zdarzenia aplikacji Springa: udane i nieudane logowania
+	 * (np. {@code AuthenticationFailureBadCredentialsEvent}) odbiera potem każdy bean z metodą
+	 * {@code @EventListener}, u nas {@link org.wojtekz.akademik.service.NieudaneLogowania}.
+	 * Spring Security sam szuka beana tego typu i przekazuje mu wyniki logowania.
+	 *
+	 * @param publikator publikator zdarzeń kontekstu Springa
+	 * @return publikator zdarzeń logowania
+	 */
+	@Bean
+	public AuthenticationEventPublisher publikatorZdarzenLogowania(ApplicationEventPublisher publikator) {
+		return new DefaultAuthenticationEventPublisher(publikator);
 	}
 }
