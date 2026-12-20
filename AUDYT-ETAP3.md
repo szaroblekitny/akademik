@@ -161,7 +161,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Decyzja:** zrobić teraz, jeden wspólny plik w katalogu głównym (20.12.2026).
 - **Status:** zrobione: `.gitignore` w katalogu głównym bez wpisu o sobie samym i bez martwych wpisów,
   z `.idea/`, `*.iml` i `.metadata/` przeniesionym z `akademik/.gitignore`, który zniknął.
-  `git status --ignored` pokazuje te same ignorowane pliki co przed zmianą.
+  `git status --ignored` pokazuje te same ignorowane pliki co przed zmianą. Commit `e9ad4e1`.
 
 ### B4. Dependabot skonfigurowany dla Rubiego (propozycja: teraz)
 
@@ -169,8 +169,11 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Problem:** w `/akademik` jest tylko `pom.xml`, więc Dependabot nic nie znajduje i nie proponuje
   aktualizacji. Krok 4.1 pokazał, że poprawki bezpieczeństwa w Springu się zdarzają.
 - **Propozycja:** `package-ecosystem: "maven"`, `directory: "/akademik"`.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz, z grupowaniem drobnych aktualizacji; automatyczne testy w GitHub Actions
+  jako następny, osobny punkt (20.12.2026).
+- **Status:** zrobione: `package-ecosystem: "maven"` dla `/akademik`, co tydzień. Wydania minor i patch
+  przychodzą razem w jednym pull requeście (grupa `drobne-aktualizacje`), każde wydanie major osobno.
+  Do sprawdzenia po wypchnięciu na `master`: Insights → Dependency graph → Dependabot.
 
 ### B5. Testy zakładają kolejność wyników zapytań bez `ORDER BY`
 
