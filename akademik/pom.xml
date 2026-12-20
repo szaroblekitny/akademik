@@ -30,7 +30,7 @@
 		<postgresql-jdbc.version>42.7.12</postgresql-jdbc.version>
 		<atomikos.version>6.0.0</atomikos.version>
 		<!-- Weld 6.x = CDI 4.1 (Jakarta EE 11); Weld 7 to już CDI 5 (Jakarta EE 12) -->
-		<weld.version>6.0.4.Final</weld.version>
+		<weld.version>7.0.1.Final</weld.version>
 		<!-- Hibernate Validator 9.x = Jakarta Validation 3.1 (Jakarta EE 11) -->
 		<hibernate-validator.version>9.2.0.Final</hibernate-validator.version>
 
