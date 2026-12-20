@@ -173,7 +173,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   jako następny, osobny punkt (20.12.2026).
 - **Status:** zrobione: `package-ecosystem: "maven"` dla `/akademik`, co tydzień. Wydania minor i patch
   przychodzą razem w jednym pull requeście (grupa `drobne-aktualizacje`), każde wydanie major osobno.
-  Do sprawdzenia po wypchnięciu na `master`: Insights → Dependency graph → Dependabot.
+  Do sprawdzenia po wypchnięciu na `master`: Insights → Dependency graph → Dependabot. Commit `fd1b860`.
 
 ### B5. Testy zakładają kolejność wyników zapytań bez `ORDER BY`
 
@@ -218,8 +218,22 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   na logowaniu z mylącym błędem.
 - **Propozycja:** Cargo i Failsafe w profilu `e2e` (albo opis w README, jak je pominąć); sprawdzenie
   właściwości przed startem (maven-enforcer `requireProperty`).
+- **Uwaga (B9):** GitHub Actions uruchamia na razie tylko `mvn test`; E2E w Actions (PostgreSQL jako
+  kontener, sekrety, przeglądarki Playwrighta) można dołożyć razem z tym punktem.
 - **Decyzja:**
 - **Status:** otwarty
+
+### B9. Testy nie uruchamiają się automatycznie (dopisane 20.12.2026)
+
+- **Gdzie:** brak `.github/workflows`.
+- **Problem:** pull requesty, także od Dependabota (B4), nie dostają wyniku testów; każdy trzeba
+  sprawdzać ręcznie.
+- **Propozycja:** workflow GitHub Actions z `mvn test` (HSQLDB, bez PostgreSQL i Tomcata).
+- **Decyzja:** zrobić teraz, tylko `mvn test`; E2E w Actions razem z B8 (20.12.2026).
+- **Status:** zrobione: `.github/workflows/testy.yml` uruchamia `mvn -B test` na Ubuntu z JDK 21
+  (Temurin) przy każdym pull requeście, pushu na `master` i ręcznie; tylko odczyt repozytorium,
+  limit 15 minut. Dependabot pilnuje też wersji akcji (`github-actions`). README ma znaczek
+  z wynikiem i opis. Do sprawdzenia przy pull requeście: `Tests run: 186, Failures: 0, Errors: 0`.
 
 ---
 

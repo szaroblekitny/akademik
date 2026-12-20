@@ -1,6 +1,8 @@
 Akademik
 ========
 
+[![Tests](https://github.com/szaroblekitny/akademik/actions/workflows/testy.yml/badge.svg)](https://github.com/szaroblekitny/akademik/actions/workflows/testy.yml)
+
 A simple JSF (Jakarta Faces) application that assigns dormitory rooms to students
 automatically. Women and men are housed in separate rooms. I use it to learn Spring and
 other Java technologies. The user interface and the code comments are in Polish :-)
@@ -81,6 +83,10 @@ driver is included in the WAR. If Tomcat reports that it cannot load
 
     mvn test       # unit tests on an in-memory HSQLDB database, no PostgreSQL needed
     mvn package    # builds target/akademik##<version>.war
+
+GitHub Actions runs `mvn test` on every pull request and every push to `master`
+(`.github/workflows/testy.yml`). The end-to-end tests described below need PostgreSQL
+and Tomcat, so they run only locally.
 
 Copy the WAR to Tomcat's `webapps` directory and start Tomcat. The application runs at
 <http://localhost:8080/akademik/>. Tomcat treats the part after `##` as the application

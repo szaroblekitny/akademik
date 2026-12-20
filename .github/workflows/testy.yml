@@ -1,0 +1,29 @@
+# Testy jednostkowe i integracyjne (HSQLDB) przy każdym pushu na master i każdym pull requeście.
+# Testy E2E wymagają PostgreSQL i Tomcata, więc uruchamia się je lokalnie.
+name: Testy
+on:
+  push:
+    branches: [master]
+  pull_request:
+  # przycisk „Run workflow” w zakładce Actions
+  workflow_dispatch:
+# workflow tylko czyta repozytorium
+permissions:
+  contents: read
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    # bez limitu zawieszony przebieg czekałby 6 godzin
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: akademik
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          # biblioteki z ~/.m2 przechowywane między przebiegami
+          cache: maven
+      - run: mvn -B test
