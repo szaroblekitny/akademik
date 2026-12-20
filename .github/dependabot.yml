@@ -1,6 +1,7 @@
 # Dependabot co tydzień sprawdza nowe wersje zależności i wtyczek z pom.xml
-# i proponuje je jako pull requesty do gałęzi master.
-# Mniejsze wydania i poprawki przychodzą razem w jednym pull requeście,
+# oraz akcji używanych w .github/workflows i proponuje je jako pull requesty
+# do gałęzi master.
+# W Mavenie mniejsze wydania i poprawki przychodzą razem w jednym pull requeście,
 # a każde wydanie główne osobno, bo może wymagać zmian w kodzie.
 version: 2
 updates:
@@ -11,3 +12,7 @@ updates:
     groups:
       drobne-aktualizacje:
         update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
