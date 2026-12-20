@@ -6,7 +6,6 @@ import java.util.Comparator;
 import java.util.List;
 
 import jakarta.faces.application.FacesMessage;
-import jakarta.validation.Validator;
 
 
 import org.apache.logging.log4j.Logger;
@@ -19,9 +18,14 @@ import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.StudentRepository;
+import org.wojtekz.akademik.service.StudentService;
+import org.wojtekz.akademik.service.WynikZapisu;
 
 /**
  * Obsługa studentów od strony aplikacji JSF.
+ * <p>
+ * Dodawanie, zmianę i usuwanie studentów wraz z regułami robi {@link StudentService}; bean
+ * czyta pola okienka, wyświetla komunikaty i odświeża listę na ekranie.
  * 
  * @author Wojciech Zaręba
  *
@@ -42,7 +46,7 @@ public class StudentBean implements Serializable {
 	
 	private transient Messagesy komunikaty;
 	private transient StudentRepository studentRepository;
-	private transient Validator walidator;
+	private transient StudentService studentService;
 	
 	@Autowired
 	public void setMessagesy(Messagesy komunikaty) {
@@ -50,8 +54,8 @@ public class StudentBean implements Serializable {
 	}
 	
 	@Autowired
-	public void setWalidator(Validator walidator) {
-		this.walidator = walidator;
+	public void setStudentService(StudentService studentService) {
+		this.studentService = studentService;
 	}
 
 	@Autowired
@@ -107,38 +111,22 @@ public class StudentBean implements Serializable {
 	}
 		
 	/**
-	 * Reakcja na zdarzenie edycji rekordu. Wyświetla komunikat i zapisuje poprawiony
-	 * rekord do bazy.
-	 * <p>
-	 * Zakwaterowanego studenta nie zmieniamy, bo zmiana danych (np. płci) mogłaby nie pasować
-	 * do pokoju, w którym mieszka. Strona pokazuje wtedy wyszarzony ołówek, ale bean sprawdza
-	 * stan w bazie sam, bo lista na ekranie mogła się zestarzeć.
+	 * Reakcja na zdarzenie edycji rekordu: zapis przez {@link StudentService#zmien(Student)}
+	 * i komunikat z wynikiem. Zakwaterowanego studenta usługa nie zmienia; strona pokazuje
+	 * wtedy wyszarzony ołówek, ale usługa sprawdza stan w bazie sama.
 	 * 
 	 * @param event zdarzenie edycji z komponentu p:cellEditor
 	 */
 	public void onRowEdit(RowEditEvent<Student> event) {
-		Student student = event.getObject();
-
-		List<String> bledy;
-		if (zakwaterowanyWBazie(student)) {
-			bledy = List.of("Nie można zmienić danych zakwaterowanego studenta. Najpierw opróżnij akademik.");
-		} else {
-			student.setImie(bezSpacji(student.getImie()));
-			student.setNazwisko(bezSpacji(student.getNazwisko()));
-			bledy = Walidacja.komunikaty(walidator, student);
-		}
-		if (!bledy.isEmpty()) {
-			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null));
+		WynikZapisu<Student> wynik = studentService.zmien(event.getObject());
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null));
 			// obiekt w liście ma już błędny wpis z formularza; przy następnym
 			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
 			studenci = null;
 			return;
 		}
-		// w bazie student nie ma pokoju; obiekt z listy mógł mieć nieaktualny,
-		// a zapis przywróciłby go w bazie
-		student.setPokoj(null);
-		studentRepository.save(student);
-		komunikaty.addMessage("Edycja studenta", "Zapisany " + student.toString());
+		komunikaty.addMessage("Edycja studenta", "Zapisany " + wynik.obiekt().toString());
 	}
 	
 	/**
@@ -151,35 +139,23 @@ public class StudentBean implements Serializable {
 	}
 
 	/**
-	 * Nowy rekord. Metoda wywoływana w okienku nowego studenta.
-	 * Tworzy studenta z danych przekazanych z formatki i zapisuje rekord w bazie;
-	 * ID nadaje sekwencja bazy przy zapisie. Po zapisie lista wczytuje się na nowo,
-	 * więc nowy student stoi od razu na swoim miejscu w kolejności.
+	 * Nowy rekord. Metoda wywoływana w okienku nowego studenta: zapis przez
+	 * {@link StudentService#dodaj(String, String, Plec)}. Po zapisie lista wczytuje się
+	 * na nowo, więc nowy student stoi od razu na swoim miejscu w kolejności.
 	 * <p>
 	 * Przy błędzie w danych żądanie jest oznaczone jako nieudane, więc okienko zostaje
 	 * otwarte i pokazuje komunikaty.
 	 */
 	public void onAddNew() {
 		logg.debug("--------> dodanie nowego studenta");
-		Student nowy = new Student();
-		// ID nada sekwencja bazy przy zapisie
-		nowy.setImie(bezSpacji(this.imie));
-		nowy.setNazwisko(bezSpacji(this.nazwisko));
-		nowy.setPlec(this.plec);
-		// Formularz ma required="true", ale serwer sprawdza sam, bo przeglądarce nie można
-		// ufać: bez płci kwaterowanie pominęłoby studenta, a eksport i raporty nie przeszłyby
-		// przez schemat.
-		List<String> bledy = Walidacja.komunikaty(walidator, nowy);
-		if (!bledy.isEmpty()) {
-			bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
+		WynikZapisu<Student> wynik = studentService.dodaj(this.imie, this.nazwisko, this.plec);
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
 			komunikaty.oznaczNiepowodzenie();
 			return;
 		}
-		// zapis do bazy; save zwraca obiekt z ID nadanym przez sekwencję
-		nowy = studentRepository.save(nowy);
 		wczytaj();
-		komunikaty.addMessage("Tworzenie", "Nowy student " + nowy.toString());
-		logg.info("-----> Nowy student {} zapisany", nowy.getId());
+		komunikaty.addMessage("Tworzenie", "Nowy student " + wynik.obiekt().toString());
 		anulujNowego();
 	}
 	
@@ -194,52 +170,21 @@ public class StudentBean implements Serializable {
 	}
 
 	/**
-	 * Usuwa wybranego studenta z bazy i z listy na ekranie. Pytanie o potwierdzenie zadaje
-	 * strona, a metoda wyświetla komunikat z wynikiem.
-	 * <p>
-	 * Zakwaterowanego studenta nie kasujemy, bo zostawiłby wolne miejsce w pokoju bez śladu
-	 * w kwaterunku: zamiast tego jest komunikat. Strona pokazuje wtedy wyszarzony kosz, ale
-	 * bean sprawdza stan w bazie sam, bo lista na ekranie mogła się zestarzeć. Komunikaty
-	 * i tabelę odświeża atrybut {@code update} przycisku na stronie.
+	 * Usuwa wybranego studenta przez {@link StudentService#usun(Student)}, z bazy i z listy
+	 * na ekranie. Pytanie o potwierdzenie zadaje strona, a metoda wyświetla komunikat
+	 * z wynikiem. Zakwaterowanego studenta usługa nie kasuje; strona pokazuje wtedy
+	 * wyszarzony kosz. Komunikaty i tabelę odświeża atrybut {@code update} przycisku na stronie.
 	 */
 	public void deleteStudent() {
 		logg.debug("-----> usunięcie studenta {}", wybranyStudent.getId());
-		String ktory = wybranyStudent.getImie() + " " + wybranyStudent.getNazwisko();
-		if (zakwaterowanyWBazie(wybranyStudent)) {
-			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
-					"Nie można usunąć zakwaterowanego studenta " + ktory + ". Najpierw opróżnij akademik.", null);
+		WynikZapisu<Student> wynik = studentService.usun(wybranyStudent);
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie", blad, null));
 			return;
 		}
-		studentRepository.delete(wybranyStudent);
-		komunikaty.addMessage("Usunięcie", "Usunięto studenta " + ktory);
-		logg.info("-----> Usunięty student {}", wybranyStudent.getId());
+		komunikaty.addMessage("Usunięcie", "Usunięto studenta " + wybranyStudent.getImie() + " " + wybranyStudent.getNazwisko());
 		studenci.remove(wybranyStudent);
 		wybranyStudent = null;
-	}
-
-	/**
-	 * Sprawdza w bazie, a nie na liście na ekranie, która mogła się zestarzeć, czy student
-	 * mieszka w pokoju.
-	 *
-	 * @param student student z listy na ekranie
-	 * @return {@code true}, gdy student jest w bazie i ma pokój
-	 */
-	private boolean zakwaterowanyWBazie(Student student) {
-		return studentRepository.findById(student.getId())
-				.map(zBazy -> zBazy.getPokoj() != null)
-				.orElse(false);
-	}
-
-	/**
-	 * Obcina spacje na brzegach, bo takie dane trafiają do bazy. Długość sprawdza walidator
-	 * już na obciętym napisie, a napis z samych spacji staje się pusty; schemat pliku danych
-	 * ({@code xs:token}) i tak by go odrzucił, więc taki student psułby potem eksport.
-	 *
-	 * @param napis napis z formularza
-	 * @return napis bez spacji na początku i końcu; {@code null} zostaje {@code null}
-	 */
-	private static String bezSpacji(String napis) {
-		return napis == null ? null : napis.strip();
 	}
 
 	/**
