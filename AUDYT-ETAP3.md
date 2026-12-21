@@ -175,7 +175,8 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   przychodzą razem w jednym pull requeście (grupa `drobne-aktualizacje`), każde wydanie major osobno.
   Do sprawdzenia po wypchnięciu na `master`: Insights → Dependency graph → Dependabot. Commit `fd1b860`.
   Pierwsze uruchomienie zaproponowało Welda 7 (CDI 5, Jakarta EE 12), więc wydania major Welda są
-  ignorowane (`ignore` w `dependabot.yml`).
+  ignorowane (`ignore` w `dependabot.yml`). Commit `f06e4ea`. Pierwszy pull request grupy (26 aktualizacji,
+  w tym Weld 6.0.5) scalony po `mvn clean verify` z testami E2E.
 
 ### B5. Testy zakładają kolejność wyników zapytań bez `ORDER BY`
 
