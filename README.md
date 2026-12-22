@@ -184,8 +184,8 @@ Development notes
 The ongoing refactoring plan, with a progress log, is in [PLAN.md](PLAN.md) (in Polish).
 
 What the application does and how its JTA/XA transactions work, with a diagram, is described
-in [opis.html](opis.html) (in Polish). GitHub shows only the source of HTML files, so open it
-in a browser from your local copy.
+on the [project page](https://szaroblekitny.github.io/akademik/opis.html) (in Polish). GitHub Pages
+publishes it from [opis.html](opis.html) on the `master` branch.
 
 License
 -------

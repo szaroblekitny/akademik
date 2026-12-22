@@ -479,7 +479,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Decyzja:** zrobić teraz: przenieść do katalogu głównego, zaktualizować i dodać opis transakcji XA.
 - **Status:** zrobione: `opis.html` leży obok README, w UTF-8 bez BOM. Opisuje obecne funkcje, role, dane
   i kwaterowanie oraz, z rysunkiem, drogę od `@Transactional` przez Atomikosa do bazy i rolę wpisów
-  w `server.xml` i `context.xml`. README ma do niego link.
+  w `server.xml` i `context.xml`. README ma do niego link. Commit `10ad080`.
 
 ---
 
