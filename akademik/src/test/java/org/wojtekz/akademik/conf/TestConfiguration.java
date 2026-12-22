@@ -2,32 +2,36 @@ package org.wojtekz.akademik.conf;
 
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
-import org.hsqldb.jdbc.JDBCDataSource;
+import java.sql.SQLException;
+
+import javax.sql.DataSource;
+
+import org.hsqldb.jdbc.pool.JDBCXADataSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.wojtekz.akademik.util.DaneTestowe;
 
 @Configuration
 @EnableTransactionManagement
-@Import(AkademikConfiguration.class)
+@Import({AkademikConfiguration.class, TransakcjeConfiguration.class})
 public class TestConfiguration {
 	private static final Logger logg = LogManager.getLogger();
 	
 	/**
-	 * Testowe zródło danych: baza HSQL w pamięci operacyjnej.
+	 * Testowe źródło danych XA: baza HSQL w pamięci operacyjnej. Połączenia z niego
+	 * wydaje pula Atomikosa z {@link TransakcjeConfiguration}, tak jak w Tomcacie.
 	 * 
-	 * @return JDBCDataSource - baza testowa o nazwie app-db
+	 * @return JDBCXADataSource - baza testowa o nazwie app-db
+	 * @throws SQLException gdy HSQLDB nie utworzy źródła danych
 	 */
 	@Bean
-	JDBCDataSource hsqldbDataSource() {
-		logg.debug("----->>> hsqldbDataSource TEST configuration");
-		JDBCDataSource source = new JDBCDataSource();
+	JDBCXADataSource hsqldbXaDataSource() throws SQLException {
+		logg.debug("----->>> hsqldbXaDataSource TEST configuration");
+		JDBCXADataSource source = new JDBCXADataSource();
 		source.setUrl("jdbc:hsqldb:mem:app-db");
 		source.setUser("sa");
 				
@@ -37,17 +41,19 @@ public class TestConfiguration {
 	/**
 	 * Faktory zarządzania danymi. Skanuje pakiet org.wojtekz.akademik.entity.
 	 * 
-	 * @return LocalContainerEntityManagerFactoryBean dla zródła hsqldbDataSource
+	 * @param dataSource pula połączeń Atomikosa nad {@link #hsqldbXaDataSource()}
+	 * @return LocalContainerEntityManagerFactoryBean dla puli Atomikosa
 	 *          i adaptera Hibernate
 	 */
 	@Bean
-	public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
+	public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
 		logg.debug("----->>> LocalContainerEntityManagerFactoryBean TEST configuration");
 		LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
 		
 		em.setPackagesToScan("org.wojtekz.akademik.entity");
-		em.setDataSource(hsqldbDataSource());
+		em.setJtaDataSource(dataSource);
 		em.setJpaVendorAdapter(hibJpaVendorAdapter());
+		em.setJpaProperties(TransakcjeConfiguration.wlasciwosciHibernateJta());
 		em.setEntityManagerFactoryInterface(jakarta.persistence.EntityManagerFactory.class);
 
 		return em;
@@ -68,19 +74,6 @@ public class TestConfiguration {
 		adapt.setShowSql(false);
 		adapt.setPrepareConnection(true);
 		return adapt;
-	}
-	
-	/**
-	 * Standardowy manager transakcji JPA dla testów.
-	 * 
-	 * @return JpaTransactionManager
-	 */
-	@Bean
-	public PlatformTransactionManager transactionManager() {
-		logg.debug("----->>> PlatformTransactionManager TEST configuration");
-		JpaTransactionManager transactionManager = new JpaTransactionManager();
-
-		return transactionManager;
 	}
 	
 	/**

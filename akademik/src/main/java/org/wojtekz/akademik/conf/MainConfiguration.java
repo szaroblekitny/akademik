@@ -6,27 +6,17 @@ import java.util.Properties;
 
 import javax.naming.NamingException;
 import javax.sql.DataSource;
+import javax.sql.XADataSource;
 
 import org.apache.logging.log4j.LogManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.DependsOn;
 import org.springframework.jndi.JndiTemplate;
 import org.springframework.orm.jpa.JpaVendorAdapter;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
-import org.springframework.transaction.jta.JtaTransactionManager;
-
-import com.atomikos.icatch.config.UserTransactionService;
-import com.atomikos.icatch.config.UserTransactionServiceImp;
-import com.atomikos.icatch.jta.UserTransactionImp;
-import com.atomikos.icatch.jta.UserTransactionManager;
-
-import jakarta.transaction.SystemException;
-import jakarta.transaction.UserTransaction;
 
 /**
  * Ta klasa konfiguruje "produkcyjne" (nietestowe) połączenie z bazą danych.
@@ -37,20 +27,21 @@ import jakarta.transaction.UserTransaction;
  */
 @Configuration
 @EnableTransactionManagement
-@Import({AkademikConfiguration.class, BezpieczenstwoConfiguration.class})
+@Import({AkademikConfiguration.class, BezpieczenstwoConfiguration.class, TransakcjeConfiguration.class})
 public class MainConfiguration {
 	private static final Logger logg = LogManager.getLogger();
 	
 	/**
-	 * DataSource. Pobiera JNDI dla naszej aplikacji.
+	 * Źródło danych XA (PostgreSQL) z zasobu JNDI Tomcata. Połączenia z niego wydaje pula
+	 * Atomikosa z {@link TransakcjeConfiguration}.
 	 * 
-	 * @return DataSource brane z zasobu określonego przez JNDI
+	 * @return źródło danych XA brane z zasobu określonego przez JNDI
 	 * @throws NamingException javax.naming.NamingException
 	 */
 	@Bean
-	public DataSource dataSource() throws NamingException {
-		logg.debug("----->>> DataSource bean configuration");
-		return (DataSource) new JndiTemplate().lookup("java:comp/env/jdbc/akademik");
+	public XADataSource xaDataSource() throws NamingException {
+		logg.debug("----->>> XADataSource bean configuration");
+		return (XADataSource) new JndiTemplate().lookup("java:comp/env/jdbc/akademik");
 	}
 	
 	/**
@@ -63,9 +54,7 @@ public class MainConfiguration {
 		Properties properties = new Properties();
 		// Bez "hibernate.dialect": Hibernate sam rozpoznaje bazę i jej wersję z połączenia JDBC
 		// i dobiera org.hibernate.dialect.PostgreSQLDialect.
-		properties.setProperty("hibernate.transaction.coordinator_class", "jta");
-		properties.setProperty("hibernate.transaction.jta.platform", "Atomikos");
-		properties.setProperty("hibernate.jta.allowTransactionAccess", "true");
+		properties.putAll(TransakcjeConfiguration.wlasciwosciHibernateJta());
 		properties.setProperty("hibernate.generate_statistics", "false");
 		// Pokój studenta (EAGER) Hibernate dociąga osobnym zapytaniem "where id = any (?)",
 		// po tyle pokoi naraz, ile mówi ta liczba. Przy 2 jedno wejście na stronę główną
@@ -80,34 +69,20 @@ public class MainConfiguration {
 	}
 	
 	/**
-	 * Właściwości dla Atomikosa. Muszą być przekazane do konstruktora
-	 * UserTransactionServiceImp.
-	 * 
-	 * @return właściwości wymagane przez Atomikosa
-	 */
-	private Properties atomikosProperties() {
-		Properties atoProps = new Properties();
-		atoProps.setProperty("com.atomikos.icatch.service", "com.atomikos.icatch.standalone.UserTransactionServiceFactory");
-
-		return atoProps;
-	}
-
-
-	/**
 	 * Obstługa bazy danych przez uniwersalny kontener. Być może trzeba będzie zmienić,
 	 * ale na razie to działa.
 	 * <p>
-	 * Źródło danych Spring podaje jako parametr (bean {@link #dataSource()}). Gdy w Tomcacie
+	 * Źródło danych Spring podaje jako parametr (pula Atomikosa nad beanem {@link #xaDataSource()}). Gdy w Tomcacie
 	 * nie ma zasobu {@code jdbc/akademik}, Spring zatrzymuje start aplikacji
 	 * z {@code UnsatisfiedDependencyException} (niespełniona zależność; w przyczynach
-	 * {@code BeanCreationException} beana {@code dataSource} i {@code NameNotFoundException}),
+	 * {@code BeanCreationException} beana {@code xaDataSource} i {@code NameNotFoundException}),
 	 * a przyczyna jest w logu Tomcata (punkt B4 audytu
 	 * po Etapie 2; wcześniejszy {@code catch (NamingException)} był martwym kodem, bo przez
 	 * proxy konfiguracji ten wyjątek nigdy do niego nie docierał).
 	 *
-	 * @param dataSource źródło danych z JNDI
+	 * @param dataSource pula połączeń Atomikosa
 	 * @return LocalContainerEntityManagerFactoryBean z włączonym Hibernejtem
-	 *         i szukaniem źródła danych przez JNDI
+	 *         i pulą połączeń Atomikosa
 	 */
 	@Bean
 	public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
@@ -122,72 +97,6 @@ public class MainConfiguration {
 		em.setJpaProperties(hibernateProperties());
 	  
 		return em;
-	}
-	
-	/**
-	 * Serwis Atomikosa do obsługi transakcji.
-	 * 
-	 * @return UserTransactionService
-	 */
-	@Bean(initMethod = "init", destroyMethod = "shutdownForce")
-	public UserTransactionService userTransactionService() {
-		UserTransactionService uts = new UserTransactionServiceImp(atomikosProperties());
-		
-		return uts;
-	}
-	
-	/**
-	 * UserTransactionManager Atomikosa dla JTA.
-	 * 
-	 * @return UserTransactionManager
-	 */
-	@Bean(initMethod = "init", destroyMethod = "close")
-	@DependsOn("userTransactionService")
-	public UserTransactionManager atomikosTransactionManager() {
-		logg.debug("----->>> UserTransactionManager bean configuration");
-		UserTransactionManager userTransactionManager = new UserTransactionManager();
-		
-		// disable startup because the userTransactionService above does this
-		userTransactionManager.setStartupTransactionService(false);
-		// when close is called, should we force transactions to terminate, or not?
-		userTransactionManager.setForceShutdown(true);
-		
-		return userTransactionManager;
-	}
-	
-	/**
-	 * JTA UserTransaction Atomikosa. Błąd jest przechwytywany, ale może to błąd?
-	 * 
-	 * @return UserTransaction
-	 */
-	@Bean
-	@DependsOn("userTransactionService")
-	UserTransaction userTransaction() {
-		logg.debug("----->>> UserTransaction bean configuration");
-		UserTransaction userTransaction = new UserTransactionImp();
-		try {
-			userTransaction.setTransactionTimeout(300);
-		} catch (SystemException se) {
-			logg.error("----->>> STRASZNY BŁĄD TRANSAKCJI", se);
-		}
-		return userTransaction;
-	}
-	
-	/**
-	 * PlatformTransactionManager dla aplikacji skonfigurowany jako JTA
-	 * i obsługiwany przez Atomikosa.
-	 * 
-	 * @return PlatformTransactionManager
-	 */
-	@Bean
-	public PlatformTransactionManager transactionManager() {
-		logg.debug("----->>> PlatformTransactionManager bean configuration");
-		
-		JtaTransactionManager transactionManager = new JtaTransactionManager();
-		transactionManager.setUserTransaction(userTransaction());
-		transactionManager.setTransactionManager(atomikosTransactionManager());
-		
-		return transactionManager;
 	}
 
 }

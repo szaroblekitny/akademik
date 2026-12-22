@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akademik: opis aplikacji</title>
+<style>
+	:root {
+		color-scheme: light dark;
+		--tlo: #ffffff; --tekst: #222222; --drugi: #555555; --linia: #b5b5b5; --kod: #f1f1ef;
+		--szare: #efefef; --zielone: #e1f5ee; --zielone-linia: #0f6e56;
+		--fioletowe: #eeedfe; --fioletowe-linia: #534ab7;
+	}
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--tlo: #1e1e1d; --tekst: #ececec; --drugi: #b8b8b8; --linia: #6a6a6a; --kod: #2e2e2c;
+			--szare: #3a3a38; --zielone: #085041; --zielone-linia: #5dcaa5;
+			--fioletowe: #3c3489; --fioletowe-linia: #afa9ec;
+		}
+	}
+	body { max-width: 46rem; margin: 2rem auto; padding: 0 1rem; background: var(--tlo);
+		color: var(--tekst); font: 1rem/1.6 system-ui, sans-serif; }
+	h1, h2, h3 { line-height: 1.25; }
+	h2 { margin-top: 2.5rem; }
+	code { background: var(--kod); padding: 0.1em 0.3em; border-radius: 3px; overflow-wrap: anywhere; }
+	table { border-collapse: collapse; width: 100%; }
+	th, td { border: 1px solid var(--linia); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+	td:first-child code { white-space: nowrap; }
+	figure { margin: 1.5rem 0; overflow-x: auto; }
+	figcaption { color: var(--drugi); font-size: 0.9rem; }
+	svg { display: block; width: 100%; min-width: 36rem; height: auto; }
+	svg text { fill: var(--tekst); font-size: 14px; text-anchor: middle; }
+	svg .nazwa { font-weight: 600; }
+	svg .opis { fill: var(--drugi); font-size: 12px; }
+	svg .lewo { text-anchor: start; }
+	svg rect { fill: var(--szare); stroke: var(--linia); }
+	svg .atomikos { fill: var(--zielone); stroke: var(--zielone-linia); }
+	svg .zrodlo { fill: var(--fioletowe); stroke: var(--fioletowe-linia); }
+	svg .ramka { fill: none; stroke-dasharray: 5 4; }
+	svg line { stroke: var(--drugi); stroke-width: 1.5; }
+	svg marker path { fill: var(--drugi); }
+</style>
+</head>
+<body>
+
+<h1>Akademik: opis aplikacji</h1>
+
+<p>W akademiku mamy pokoje i kwaterujemy do nich studentów, kobiety i mężczyzn osobno. Ten opis mówi,
+co aplikacja robi i jak działa w niej zapis do bazy. Instalacja jest w <a href="https://github.com/szaroblekitny/akademik/blob/master/README.md">README</a>,
+a przebieg prac w <a href="https://github.com/szaroblekitny/akademik/blob/master/PLAN.md">planie</a>.</p>
+
+<h2>Co robi aplikacja</h2>
+
+<ul>
+	<li><b>Studenci i pokoje:</b> listy z dodawaniem, zmianą i usuwaniem.</li>
+	<li><b>Kwaterowanie:</b> opróżnia akademik i przydziela pokoje wszystkim od nowa.</li>
+	<li><b>Opróżnienie:</b> wypisuje wszystkich z pokoi.</li>
+	<li><b>Raport:</b> strona z pokojami, ich mieszkańcami i osobami bez pokoju. Ten sam raport można
+	pobrać jako plik XML.</li>
+	<li><b>Import:</b> wczytuje pokoje i studentów z pliku XML. Zastępuje wszystkie dotychczasowe dane.</li>
+	<li><b>Eksport:</b> zapisuje pokoje i studentów do pliku XML.</li>
+</ul>
+
+<p>Do aplikacji trzeba się zalogować. Użytkownik z rolą <code>KIEROWNIK</code> może wszystko,
+a z rolą <code>PODGLAD</code> tylko ogląda dane i pobiera pliki.</p>
+
+<h2>Dane</h2>
+
+<ul>
+	<li><b>Student</b> ma imię, nazwisko i płeć.</li>
+	<li><b>Pokój</b> ma niepowtarzalny numer (do 5 znaków) i liczbę miejsc (od 1 do 20).</li>
+</ul>
+
+<p>Przydział to wskazanie pokoju w rekordzie studenta. Student mieszka więc najwyżej w jednym pokoju,
+a pokój może mieć wielu mieszkańców. Osobnej tabeli przydziałów nie ma.</p>
+
+<h2>Kwaterowanie</h2>
+
+<p>Program szuka podziału pokoi na damskie i męskie, przy którym miejsce dostanie jak najwięcej osób.
+Sprawdza w tym celu wszystkie sumy miejsc, jakie da się złożyć z pokoi, więc znajduje podział najlepszy,
+a nie tylko dość dobry. Gdy miejsc nie starcza, podaje, ile osób zostało bez pokoju. Algorytm z przykładem
+opisuje komentarz klasy <code>Akademik</code>.</p>
+
+<h2>Transakcje: JTA, XA i Atomikos</h2>
+
+<p>Transakcja to grupa zmian w bazie, która udaje się w całości albo wcale. Import kasuje stare dane
+i wpisuje nowe. Jeśli wpisywanie się nie uda, kasowanie też musi się cofnąć.</p>
+
+<ul>
+	<li><b>JTA</b> (Jakarta Transactions, dawniej Java Transaction API) to interfejs, przez który program
+	zaczyna, zatwierdza i wycofuje transakcje.</li>
+	<li><b>XA</b> to standard rozmowy menedżera transakcji z bazą: „zacznij”, „przygotuj się”,
+	„zatwierdź”, „wycofaj”.</li>
+	<li><b>Atomikos</b> to menedżer transakcji. Z jednej strony udostępnia JTA, z drugiej steruje bazą przez XA.</li>
+</ul>
+
+<h3>Skąd nazwa XA</h3>
+
+<p>XA to <b>eXtended Architecture</b>, czyli „rozszerzona architektura”. Standard pochodzi od X/Open,
+konsorcjum producentów systemów uniksowych, dziś działającego jako The Open Group. W 1991 roku wydało ono
+specyfikację „Distributed Transaction Processing: The XA Specification”. Jej model ma trzech uczestników:</p>
+
+<table>
+	<tr><th>W specyfikacji</th><th>U nas</th></tr>
+	<tr><td>AP (Application Program), program</td><td>akademik</td></tr>
+	<tr><td>TM (Transaction Manager), menedżer transakcji</td><td>Atomikos</td></tr>
+	<tr><td>RM (Resource Manager), zarządca zasobu</td><td>PostgreSQL</td></tr>
+</table>
+
+<p>Rozmowy między nimi mają osobne nazwy:</p>
+
+<ul>
+	<li><b>TX</b> to interfejs między programem a menedżerem transakcji. W Javie tę rolę pełni JTA,
+	np. <code>UserTransaction</code>.</li>
+	<li><b>XA</b> to interfejs między menedżerem transakcji a zasobem. W Javie odpowiada mu
+	<code>XAResource</code>.</li>
+</ul>
+
+<h3>Jak to jest połączone</h3>
+
+<figure>
+<svg viewBox="0 0 680 560" role="img" aria-labelledby="rysTytul rysOpis">
+	<title id="rysTytul">Połączenie aplikacji, Atomikosa, Tomcata i bazy</title>
+	<desc id="rysOpis">DaneService korzysta z Hibernate'a, a ten bierze połączenia z puli Atomikosa. Pula
+	sięga przez ResourceLink w context.xml do zasobu w server.xml, a przez niego do PostgreSQL. Menedżer
+	Atomikosa steruje transakcją w bazie: start, commit, rollback.</desc>
+	<defs>
+		<marker id="grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+			<path d="M0 0L10 5L0 10z"/>
+		</marker>
+	</defs>
+	<rect class="ramka" x="20" y="10" width="640" height="320" rx="8"/>
+	<text class="nazwa lewo" x="40" y="36">Aplikacja (WAR)</text>
+
+	<rect x="40" y="54" width="250" height="56" rx="4"/>
+	<text class="nazwa" x="165" y="78">DaneService</text>
+	<text class="opis" x="165" y="97">@Transactional</text>
+	<rect x="390" y="54" width="250" height="56" rx="4"/>
+	<text class="nazwa" x="515" y="78">Hibernate</text>
+	<text class="opis" x="515" y="97">tworzy polecenia SQL</text>
+
+	<rect class="atomikos" x="40" y="154" width="250" height="56" rx="4"/>
+	<text class="nazwa" x="165" y="178">Menedżer Atomikosa (JTA)</text>
+	<text class="opis" x="165" y="197">zatwierdza albo wycofuje</text>
+	<rect class="atomikos" x="390" y="154" width="250" height="56" rx="4"/>
+	<text class="nazwa" x="515" y="178">Pula Atomikosa</text>
+	<text class="opis" x="515" y="197">zgłasza połączenia menedżerowi</text>
+
+	<rect class="zrodlo" x="390" y="254" width="250" height="56" rx="4"/>
+	<text class="nazwa" x="515" y="278">context.xml: ResourceLink</text>
+	<text class="opis" x="515" y="297">oczekuje XADataSource</text>
+	<rect class="zrodlo" x="390" y="366" width="250" height="56" rx="4"/>
+	<text class="nazwa" x="515" y="390">server.xml: Resource</text>
+	<text class="opis" x="515" y="409">tworzy PGXADataSource</text>
+
+	<rect x="40" y="478" width="600" height="56" rx="4"/>
+	<text class="nazwa" x="340" y="511">PostgreSQL</text>
+
+	<line x1="290" y1="82" x2="386" y2="82" marker-end="url(#grot)"/>
+	<line x1="165" y1="110" x2="165" y2="150" marker-end="url(#grot)"/>
+	<line x1="515" y1="110" x2="515" y2="150" marker-end="url(#grot)"/>
+	<line x1="390" y1="182" x2="294" y2="182" marker-end="url(#grot)"/>
+	<line x1="515" y1="210" x2="515" y2="250" marker-end="url(#grot)"/>
+	<line x1="515" y1="310" x2="515" y2="362" marker-end="url(#grot)"/>
+	<line x1="515" y1="422" x2="515" y2="474" marker-end="url(#grot)"/>
+	<line x1="165" y1="210" x2="165" y2="474" marker-end="url(#grot)"/>
+	<text class="opis lewo" x="178" y="398">start, commit, rollback</text>
+</svg>
+<figcaption>Zielone: Atomikos. Fioletowe: konfiguracja źródła danych XA. Dane idą prawą stroną,
+a polecenia dotyczące transakcji lewą.</figcaption>
+</figure>
+
+<h3>Gdzie jest w tym Hibernate</h3>
+
+<p>W modelu X/Open Hibernate należy do programu (AP), razem z naszym kodem i Springiem. Model dzieli świat
+według ról w transakcji, a nie według bibliotek. Hibernate niczego sam nie zatwierdza, więc nie jest
+menedżerem, i niczego nie przechowuje, więc nie jest zasobem. Rozmawia jednak z obiema stronami:</p>
+
+<ul>
+	<li><b>Z bazą:</b> wysyła polecenia SQL przez JDBC (Java Database Connectivity, standardowy dostęp Javy
+	do baz). XA służy tylko do sterowania transakcją, danych nie przenosi.</li>
+	<li><b>Z menedżerem:</b> prosi Atomikosa przez JTA, żeby dał mu znać tuż przed zatwierdzeniem. Hibernate
+	zbiera zmiany w pamięci i często wysyła je dopiero na końcu (<code>flush</code>), więc musi zdążyć
+	przed <code>commit</code>.</li>
+</ul>
+
+<p>Udana transakcja kończy się więc tak:</p>
+
+<ol>
+	<li>Metoda usługi się kończy i Spring każe Atomikosowi zatwierdzić transakcję.</li>
+	<li>Atomikos uprzedza Hibernate'a.</li>
+	<li>Hibernate wysyła zaległe polecenia SQL.</li>
+	<li>Atomikos wysyła bazie <code>commit</code> przez XA.</li>
+</ol>
+
+<p>O tym, że transakcjami rządzi JTA, Hibernate dowiaduje się z ustawień w metodzie
+<code>wlasciwosciHibernateJta()</code> klasy <code>TransakcjeConfiguration</code>.</p>
+
+<h3>Co się dzieje przy imporcie</h3>
+
+<ol>
+	<li><code>@Transactional</code> na <code>DaneService</code> każe Springowi rozpocząć transakcję
+	u Atomikosa.</li>
+	<li>Hibernate prosi pulę Atomikosa o połączenie z bazą.</li>
+	<li>Pula widzi trwającą transakcję i zgłasza połączenie menedżerowi. Ten wysyła bazie polecenie
+	<code>start</code>: od teraz to połączenie należy do transakcji.</li>
+	<li>Do bazy idą polecenia <code>DELETE</code> i <code>INSERT</code>.</li>
+	<li>Na końcu menedżer wysyła <code>commit</code>, a po błędzie <code>rollback</code>, który cofa
+	także <code>DELETE</code>.</li>
+</ol>
+
+<p>Najważniejszy jest krok 3. Zwykła pula połączeń nie wie o Atomikosie i niczego mu nie zgłasza. Menedżer
+ogłasza wtedy wycofanie transakcji, ale nie ma komu tego przekazać, a każde polecenie SQL zatwierdza się
+samo. Dlatego połączenia musi dawać pula Atomikosa.</p>
+
+<h3>Dwa pliki, jedno źródło danych</h3>
+
+<ul>
+	<li><b><code>server.xml</code></b> należy do Tomcata. Mówi, jak zbudować źródło danych, i zna hasło
+	do bazy. Dlatego w repozytorium jest tylko wersja dla testów, bez hasła.</li>
+	<li><b><code>META-INF/context.xml</code></b> należy do aplikacji. <code>ResourceLink</code> mówi, którego
+	zasobu serwera aplikacja chce i jakiego ma on być typu.</li>
+</ul>
+
+<p>Tomcat porównuje oba typy, zanim odda obiekt aplikacji, więc muszą do siebie pasować jak wtyczka
+do gniazdka. W Javie są dwa niezależne interfejsy:</p>
+
+<table>
+	<tr><th>Interfejs</th><th>Co daje</th></tr>
+	<tr><td><code>javax.sql.DataSource</code></td><td>zwykłe połączenie: <code>getConnection()</code></td></tr>
+	<tr><td><code>javax.sql.XADataSource</code></td><td>połączenie, którym może sterować menedżer transakcji:
+	<code>getXAConnection()</code></td></tr>
+</table>
+
+<p>Klasa <code>PGXADataSource</code> ze sterownika PostgreSQL implementuje tylko ten drugi, więc
+<code>context.xml</code> musi podawać <code>javax.sql.XADataSource</code>. Hibernate potrzebuje jednak
+zwykłego <code>DataSource</code>. Daje mu go pula Atomikosa (<code>AtomikosDataSourceBean</code>), która
+sama korzysta z <code>XADataSource</code> i łączy w ten sposób oba światy.</p>
+
+<h3>Po co XA przy jednej bazie</h3>
+
+<p>Przy jednej bazie wystarczyłby prostszy <code>JpaTransactionManager</code>. Atomikos jest tu po to,
+żeby nauczyć się JTA. XA przydaje się naprawdę, gdy jedna transakcja obejmuje kilka zasobów, na przykład
+dwie bazy. Zatwierdzanie ma wtedy dwie fazy:</p>
+
+<ol>
+	<li><b><code>prepare</code>:</b> menedżer pyta każdy zasób, czy na pewno zdoła zatwierdzić zmiany.</li>
+	<li><b><code>commit</code>:</b> jeśli wszystkie odpowiedzą „tak”, każe im zatwierdzić. Jeśli choć jeden
+	odmówi, wszystkie dostają <code>rollback</code>.</li>
+</ol>
+
+<p>Decyzję menedżer zapisuje w swoim dzienniku (pliki <code>tmlog*</code> w katalogu <code>logs</code>
+Tomcata), żeby po awarii dokończyć to, co zaczął. Przy jednym zasobie nie ma czego uzgadniać, więc Atomikos
+pomija <code>prepare</code> i od razu zatwierdza.</p>
+
+<p>Konfiguracja jest w klasach <code>TransakcjeConfiguration</code> (Atomikos i pula)
+i <code>MainConfiguration</code> (źródło danych z Tomcata i Hibernate).</p>
+
+</body>
+</html>

@@ -46,8 +46,18 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   wycofania sprawdzają ten sam menedżer co produkcja. Do tego test E2E wycofania importu.
 - **Związek z planem:** to rozstrzyga decyzję z kroku 4.2 i punktu B6 audytu po Etapie 2 („usuwamy
   Atomikos czy zostawiamy do ćwiczeń”): w obecnej postaci Atomikos nie jest tylko zbędny, ale szkodzi.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** Atomikos zostaje, bo projekt ma uczyć transakcji JTA; połączenia przez pulę Atomikosa
+  nad źródłem XA, testy na tym samym okablowaniu (21.12.2026).
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (22.12.2026). Błąd potwierdzony
+  w Tomcacie (plik zgodny z XSD, którego zapis pada, daje „JTA transaction
+  unexpectedly rolled back” i pustą bazę) i testem E2E `ImportIT.testNieudanyImportZostawiaDane`
+  (czerwona: 1 porażka na 3). Nowa `TransakcjeConfiguration` (beany Atomikosa, `JtaTransactionManager`
+  i `AtomikosDataSourceBean` nad beanem `XADataSource`) importowana przez `MainConfiguration`
+  (`PGXADataSource` z JNDI) i `TestConfiguration` (`JDBCXADataSource` z HSQLDB, bez
+  `JpaTransactionManager`). Test `TransakcjeConfigurationTest` (czerwona: 2 porażki na 188).
+  Zasób w `server.xml` typu `PGXADataSource`, `ResourceLink` w `META-INF/context.xml` typu
+  `javax.sql.XADataSource`, sterownik w `lib` Tomcata (`provided` w `pom.xml`),
+  nowa zależność `transactions-jdbc`; README i krok 4.2 w PLAN.md poprawione. Commit `a759453`.
 
 ### A2. Kosz i edycja wiersza mogą trafić w innego studenta lub pokój (propozycja: teraz, do potwierdzenia)
 
@@ -175,7 +185,8 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   przychodzą razem w jednym pull requeście (grupa `drobne-aktualizacje`), każde wydanie major osobno.
   Do sprawdzenia po wypchnięciu na `master`: Insights → Dependency graph → Dependabot. Commit `fd1b860`.
   Pierwsze uruchomienie zaproponowało Welda 7 (CDI 5, Jakarta EE 12), więc wydania major Welda są
-  ignorowane (`ignore` w `dependabot.yml`).
+  ignorowane (`ignore` w `dependabot.yml`). Commit `f06e4ea`. Pierwszy pull request grupy (26 aktualizacji,
+  w tym Weld 6.0.5) scalony po `mvn clean verify` z testami E2E.
 
 ### B5. Testy zakładają kolejność wyników zapytań bez `ORDER BY`
 
@@ -465,8 +476,10 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - Opisuje rzeczy, których nie ma (wynik na konsoli, XSLT, tabela przejścia pokój–student), ma literówki,
   BOM UTF-8 i deklarację `ISO-8859-2`.
 - **Propozycja:** zaktualizować albo usunąć i odesłać do README.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz: przenieść do katalogu głównego, zaktualizować i dodać opis transakcji XA.
+- **Status:** zrobione: `opis.html` leży obok README, w UTF-8 bez BOM. Opisuje obecne funkcje, role, dane
+  i kwaterowanie oraz, z rysunkiem, drogę od `@Transactional` przez Atomikosa do bazy i rolę wpisów
+  w `server.xml` i `context.xml`. README ma do niego link. Commit `10ad080`.
 
 ---
 

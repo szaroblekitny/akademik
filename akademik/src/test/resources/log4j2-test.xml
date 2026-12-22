@@ -46,6 +46,10 @@
 		<!-- Weld (CDI dla Faces) na poziomie debug zalewa log szczegółami startu -->
 		<logger name="org.jboss.weld" level="info">
 		</logger>
+
+		<!-- Atomikos na poziomie debug loguje każde połączenie i każdą transakcję -->
+		<logger name="com.atomikos" level="info">
+		</logger>
         
         <Root level="debug">
             <AppenderRef ref="Console"/>

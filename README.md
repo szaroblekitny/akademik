@@ -10,8 +10,8 @@ other Java technologies. The user interface and the code comments are in Polish 
 Features: managing rooms and students, automatic room assignment, import and export of
 data as XML, and a room assignment report in XML or HTML.
 
-Technologies: Jakarta EE 11 (Faces 4.1/Mojarra, CDI/Weld), PrimeFaces 15, Spring 7.0
-with Spring Data JPA, Hibernate 7.4, JTA transactions (Atomikos), PostgreSQL;
+Technologies: Jakarta EE 11 (Faces 4.1/Mojarra, CDI/Weld), PrimeFaces 15, Spring 7.1
+with Spring Data JPA, Hibernate 7.4, JTA transactions (Atomikos, XA), PostgreSQL;
 HSQLDB in tests.
 
 Requirements
@@ -63,21 +63,33 @@ table once (as the `tomcat` role, which owns the other tables), then add users a
 
 ### 2. Tomcat data source
 
-Add a global JNDI resource to `<GlobalNamingResources>` in Tomcat's `conf/server.xml`.
+The application uses JTA transactions managed by Atomikos. Tomcat provides an XA data
+source, and Atomikos builds its own connection pool on top of it, so every connection
+takes part in the current transaction.
+
+Copy the PostgreSQL JDBC driver to Tomcat's `lib` directory, because Tomcat creates the
+data source from the driver's factory when it starts. The WAR does not contain the driver.
+Use the version from `pom.xml` (`postgresql-jdbc.version`), for example from your local
+Maven repository:
+
+    copy %USERPROFILE%\.m2\repository\org\postgresql\postgresql\42.7.15\postgresql-42.7.15.jar %CATALINA_HOME%\lib\
+
+When the driver version in `pom.xml` changes, replace the JAR in `lib` and restart Tomcat.
+
+Then add a global JNDI resource to `<GlobalNamingResources>` in Tomcat's `conf/server.xml`.
 Use the password you set for the `tomcat` role:
 
 ```xml
 <Resource name="jdbc/akademik" auth="Container"
-          type="javax.sql.DataSource"
-          driverClassName="org.postgresql.Driver"
-          url="jdbc:postgresql://localhost:5432/akademik"
-          username="tomcat" password="CHANGE_ME"
-          maxTotal="10" maxIdle="5" maxWaitMillis="10000" />
+          type="org.postgresql.xa.PGXADataSource"
+          factory="org.postgresql.xa.PGXADataSourceFactory"
+          serverName="localhost" portNumber="5432" databaseName="akademik"
+          user="tomcat" password="CHANGE_ME" />
 ```
 
-The application links to this resource in `META-INF/context.xml`. The PostgreSQL JDBC
-driver is included in the WAR. If Tomcat reports that it cannot load
-`org.postgresql.Driver`, copy the driver JAR to Tomcat's `lib` directory.
+The application links to this resource in `META-INF/context.xml`. With a single database
+Atomikos commits in one phase, so PostgreSQL does not need `max_prepared_transactions`.
+Atomikos writes its transaction log files (`tmlog*`) to Tomcat's `logs` directory.
 
 ### 3. Build and deploy
 
@@ -170,6 +182,10 @@ Development notes
 -----------------
 
 The ongoing refactoring plan, with a progress log, is in [PLAN.md](PLAN.md) (in Polish).
+
+What the application does and how its JTA/XA transactions work, with a diagram, is described
+on the [project page](https://szaroblekitny.github.io/akademik/opis.html) (in Polish). GitHub Pages
+publishes it from [opis.html](opis.html) on the `master` branch.
 
 License
 -------
