@@ -9,6 +9,7 @@ import javax.sql.DataSource;
 import javax.sql.XADataSource;
 
 import org.apache.logging.log4j.LogManager;
+import org.springframework.beans.factory.config.CustomScopeConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -31,6 +32,19 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 public class MainConfiguration {
 	private static final Logger logg = LogManager.getLogger();
 	
+	/**
+	 * Rejestruje {@link ZakresWidoku} dla beanów stron z tabelami. Metoda jest statyczna,
+	 * bo Spring potrzebuje zakresów, zanim utworzy pozostałe beany.
+	 *
+	 * @return konfigurator zakresów
+	 */
+	@Bean
+	public static CustomScopeConfigurer zakresWidoku() {
+		CustomScopeConfigurer zakresy = new CustomScopeConfigurer();
+		zakresy.addScope(ZakresWidoku.WIDOK, new ZakresWidoku());
+		return zakresy;
+	}
+
 	/**
 	 * Źródło danych XA (PostgreSQL) z zasobu JNDI Tomcata. Połączenia z niego wydaje pula
 	 * Atomikosa z {@link TransakcjeConfiguration}.

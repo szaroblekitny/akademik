@@ -13,6 +13,7 @@ import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
+import org.wojtekz.akademik.conf.ZakresWidoku;
 import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.repo.PokojRepository;
@@ -25,12 +26,15 @@ import org.wojtekz.akademik.service.WynikZapisu;
  * Dodawanie, zmianę i usuwanie pokoi wraz z regułami robi {@link PokojService}; bean czyta
  * pola okienka, wyświetla komunikaty i odświeża listę na ekranie. Błędne dane dają
  * komunikat, a nie stronę błędu, bo użytkownik może je poprawić.
+ * <p>
+ * Każda karta przeglądarki ma własny egzemplarz ({@link ZakresWidoku}), więc lista i wybrany
+ * pokój są zawsze te, które widać w tej karcie.
  *
  * @author Wojciech Zaręba
  *
  */
 @Component
-@Scope("session")
+@Scope(ZakresWidoku.WIDOK)
 public class PokojBean implements Serializable {
 	private static final long serialVersionUID = 1L;
 	private static final Logger logg = LogManager.getLogger();
@@ -204,11 +208,11 @@ public class PokojBean implements Serializable {
 	}
 
 	/**
-	 * Wczytuje pokoje z bazy na nowo (audyt po Etapie 2, punkt A3). Strona woła tę metodę
+	 * Wczytuje pokoje z bazy na nowo. Strona woła tę metodę
 	 * przez {@code <f:viewAction>} przy każdym wejściu na nią, więc po imporcie, kwaterowaniu
 	 * czy zmianach na innym ekranie lista nie jest już nieaktualna. Między kliknięciami
-	 * na tej samej stronie (AJAX) lista zostaje w sesji, bo edycja wierszy w tabeli
-	 * PrimeFaces potrzebuje tej samej listy między żądaniami.
+	 * na tej samej stronie (AJAX) lista zostaje w widoku, bo przyciski w wierszach tabeli
+	 * wskazują rekordy numerem wiersza na tej liście.
 	 * <p>
 	 * Pokoje są uporządkowane według numeru w kolejności {@link PolskaKolejnosc}, tak jak
 	 * na stronie głównej, więc kolejność nie zależy od bazy.

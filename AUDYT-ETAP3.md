@@ -79,8 +79,14 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Propozycja:** stan strony w zakresie widoku (`@ViewScoped`) zamiast sesji albo przekazywanie ID
   rekordu i czytanie go z bazy w akcji. W okienku potwierdzenia imię i nazwisko albo numer pokoju.
   Test E2E z dwiema kartami (dwa `Page` w jednym kontekście Playwrighta, czyli jedna sesja).
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz: zakres widoku i nazwisko albo numer pokoju w pytaniu.
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (22.12.2026).
+  Błąd potwierdzony testami E2E (czerwona: 8 porażek na 30 w `StudenciIT` i `PokojeIT`,
+  4 na 192 w testach jednostkowych). Nowa klasa `ZakresWidoku` (zakres Springa `view` na mapie widoku JSF,
+  bo `@ViewScoped` działa tylko dla beanów CDI), rejestrowana w `MainConfiguration`; `StudentBean`
+  i `PokojBean` są w tym zakresie. W testach jednostkowych, gdzie nie ma JSF, zastępuje go zakres sesji.
+  Kosz odświeża okienko, które pyta np. „Usunąć ze spisu: Janina Kaptur?”. Równoczesna zmiana tego
+  samego rekordu to osobny punkt B1.
 
 ### A3. Białe znaki: formularz, schemat XSD i encja liczą je inaczej (propozycja: teraz)
 

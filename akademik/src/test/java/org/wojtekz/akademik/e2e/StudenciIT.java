@@ -9,11 +9,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 
 /**
  * Testy E2E strony studentów, czyli strony głównej: kolumny i kolejność tabeli, dodawanie
- * w okienku otwieranym z menu, edycja wiersza, usuwanie i blokada edycji oraz usuwania
- * zakwaterowanych.
+ * w okienku otwieranym z menu, edycja wiersza, usuwanie, praca w dwóch kartach i blokada
+ * edycji oraz usuwania zakwaterowanych.
  */
 class StudenciIT extends PodstawaE2E {
 
@@ -157,6 +158,72 @@ class StudenciIT extends PodstawaE2E {
 		assertThat(tabela.locator(KOSZ_WYSZARZONY)).hasCount(7);
 		assertThat(tabela.locator(KOSZ_WYSZARZONY).first())
 				.hasAttribute("title", "Student zakwaterowany, najpierw opróżnij akademik");
+	}
+
+	/** Pytanie o potwierdzenie mówi, kogo dotyczy. */
+	@Test
+	void testPytaniaOUsuniecie() {
+		wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur").locator(KOSZ).click();
+
+		assertThat(pytanie()).containsText("Usunąć ze spisu: Janina Kaptur?");
+	}
+
+	/** Kosz kliknięty w drugiej karcie nie zmienia osoby wybranej do usunięcia w pierwszej. */
+	@Test
+	void testKoszaWDwochKartach() {
+		Page pierwsza = strona;
+		wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur").locator(KOSZ).click();
+		assertThat(pytanie()).isVisible();
+
+		strona = nowaKarta("akademik.xhtml");
+		wiersze(TABELA, KOLUMNA_NAZWISKA, "Kulka").locator(KOSZ).click();
+		assertThat(pytanie()).isVisible();
+
+		strona = pierwsza;
+		element("form:usunTak").click();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Usunięto studenta Janina Kaptur");
+		otworz("akademik.xhtml");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur")).hasCount(0);
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kulka")).hasCount(1);
+	}
+
+	/** Student dodany w drugiej karcie przesuwa wiersze w bazie, ale kosz w pierwszej usuwa tego, kogo widać. */
+	@Test
+	void testKoszaPoDodaniuWDrugiejKarcie() {
+		dodajWDrugiejKarcie();
+
+		wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur").locator(KOSZ).click();
+		element("form:usunTak").click();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Usunięto studenta Janina Kaptur");
+		otworz("akademik.xhtml");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur")).hasCount(0);
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaleta")).hasCount(1);
+	}
+
+	/** Tak samo edycja: zmienia się osoba z edytowanego wiersza, a nie ta, która stoi teraz na jego miejscu. */
+	@Test
+	void testEdycjiPoDodaniuWDrugiejKarcie() {
+		dodajWDrugiejKarcie();
+
+		Locator wiersz = wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-pencil").click();
+		wiersz.locator("[id$=':nazwiskoEdycja']").fill("Kapturowa");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("nazwisko=Kapturowa");
+
+		otworz("akademik.xhtml");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaleta")).hasCount(1);
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur")).hasCount(0);
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kapturowa")).hasCount(1);
+	}
+
+	/** Dodaje w drugiej karcie studenta, który staje na początku listy, i wraca do pierwszej. */
+	private void dodajWDrugiejKarcie() {
+		Page pierwsza = strona;
+		strona = nowaKarta("akademik.xhtml");
+		dodajStudenta("Adam", "Abacki", "Mężczyzna");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Abacki")).hasCount(1);
+		strona = pierwsza;
 	}
 
 	private void dodajStudenta(String imie, String nazwisko, String plec) {

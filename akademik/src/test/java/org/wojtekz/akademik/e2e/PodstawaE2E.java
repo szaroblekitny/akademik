@@ -133,6 +133,25 @@ abstract class PodstawaE2E {
 	}
 
 	/**
+	 * Otwiera stronę aplikacji w nowej karcie tej samej przeglądarki, czyli w tej samej sesji.
+	 * Metody tej klasy działają na karcie z pola {@link #strona}, więc test przełącza karty,
+	 * podstawiając je pod to pole.
+	 *
+	 * @param plik nazwa pliku strony, np. {@code pokoj.xhtml}
+	 * @return nowa karta
+	 */
+	protected Page nowaKarta(String plik) {
+		Page karta = kontekst.newPage();
+		karta.navigate(ADRES + "faces/" + plik);
+		return karta;
+	}
+
+	/** @return okienko z pytaniem o potwierdzenie, widoczne w bieżącej karcie */
+	protected Locator pytanie() {
+		return strona.locator(".ui-confirm-dialog:visible");
+	}
+
+	/**
 	 * Element o podanym identyfikatorze. Selektor atrybutu zamiast {@code #id}, bo dwukropek
 	 * w identyfikatorach JSF trzeba by w CSS poprzedzać ukośnikiem.
 	 *

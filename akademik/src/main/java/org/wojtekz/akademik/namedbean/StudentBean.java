@@ -14,6 +14,7 @@ import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
+import org.wojtekz.akademik.conf.ZakresWidoku;
 import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Student;
@@ -26,12 +27,15 @@ import org.wojtekz.akademik.service.WynikZapisu;
  * <p>
  * Dodawanie, zmianę i usuwanie studentów wraz z regułami robi {@link StudentService}; bean
  * czyta pola okienka, wyświetla komunikaty i odświeża listę na ekranie.
+ * <p>
+ * Każda karta przeglądarki ma własny egzemplarz ({@link ZakresWidoku}), więc lista i wybrany
+ * student są zawsze te, które widać w tej karcie.
  * 
  * @author Wojciech Zaręba
  *
  */
 @Component
-@Scope("session")
+@Scope(ZakresWidoku.WIDOK)
 public class StudentBean implements Serializable {
 	private static final long serialVersionUID = 297092190215801549L;
 	private static final Logger logg = LogManager.getLogger();
@@ -191,8 +195,8 @@ public class StudentBean implements Serializable {
 	 * Wczytuje studentów z bazy na nowo. Strona woła tę metodę
 	 * przez {@code <f:viewAction>} przy każdym wejściu na nią, więc po imporcie, kwaterowaniu
 	 * czy zmianach na innym ekranie lista nie jest już nieaktualna. Między kliknięciami
-	 * na tej samej stronie (AJAX) lista zostaje w sesji, bo edycja wierszy w tabeli
-	 * PrimeFaces potrzebuje tej samej listy między żądaniami.
+	 * na tej samej stronie (AJAX) lista zostaje w widoku, bo przyciski w wierszach tabeli
+	 * wskazują rekordy numerem wiersza na tej liście.
 	 * <p>
 	 * Studenci są uporządkowani według nazwisk i imion, bez względu na pokój, więc
 	 * kwaterowanie nie zmienia kolejności wierszy (pokoje z mieszkańcami pokazuje raport).

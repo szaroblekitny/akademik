@@ -11,10 +11,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 
 /**
  * Testy E2E strony pokoi: dodawanie w okienku otwieranym z menu, powtórzony numer, limit miejsc,
- * usuwanie, edycja i usuwanie tylko pustych pokoi i kolejność według numeru.
+ * usuwanie, edycja i usuwanie tylko pustych pokoi, praca w dwóch kartach i kolejność według numeru.
  */
 class PokojeIT extends PodstawaE2E {
 
@@ -175,6 +176,72 @@ class PokojeIT extends PodstawaE2E {
 
 		assertThat(element(TABELA + "_data").locator(":scope > tr > td:nth-child(" + KOLUMNA_NUMERU + ")"))
 				.hasText(new String[] {"100", "101", "102", "103", "104"});
+	}
+
+	/** Pytanie o potwierdzenie mówi, którego pokoju dotyczy. */
+	@Test
+	void testPytaniaOUsuniecie() {
+		wiersze(TABELA, KOLUMNA_NUMERU, "104").locator(KOSZ).click();
+
+		assertThat(pytanie()).containsText("Usunąć ze spisu pokój 104?");
+	}
+
+	/** Kosz kliknięty w drugiej karcie nie zmienia pokoju wybranego do usunięcia w pierwszej. */
+	@Test
+	void testKoszaWDwochKartach() {
+		Page pierwsza = strona;
+		wiersze(TABELA, KOLUMNA_NUMERU, "102").locator(KOSZ).click();
+		assertThat(pytanie()).isVisible();
+
+		strona = nowaKarta("pokoj.xhtml");
+		wiersze(TABELA, KOLUMNA_NUMERU, "104").locator(KOSZ).click();
+		assertThat(pytanie()).isVisible();
+
+		strona = pierwsza;
+		element("form:usunTak").click();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Usunięto pokój 102");
+		otworz("pokoj.xhtml");
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "102")).hasCount(0);
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "104")).hasCount(1);
+	}
+
+	/** Pokój dodany w drugiej karcie przesuwa wiersze w bazie, ale kosz w pierwszej usuwa ten, który widać. */
+	@Test
+	void testKoszaPoDodaniuWDrugiejKarcie() {
+		dodajWDrugiejKarcie();
+
+		wiersze(TABELA, KOLUMNA_NUMERU, "102").locator(KOSZ).click();
+		element("form:usunTak").click();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Usunięto pokój 102");
+		otworz("pokoj.xhtml");
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "102")).hasCount(0);
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "101")).hasCount(1);
+	}
+
+	/** Tak samo edycja: zmienia się pokój z edytowanego wiersza, a nie ten, który stoi teraz na jego miejscu. */
+	@Test
+	void testEdycjiPoDodaniuWDrugiejKarcie() {
+		dodajWDrugiejKarcie();
+
+		Locator wiersz = wiersze(TABELA, KOLUMNA_NUMERU, "102");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-pencil").click();
+		wiersz.locator("[id$=':miejscaEdycja']").fill("5");
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("numerPokoju=102, liczbaMiejsc=5");
+
+		otworz("pokoj.xhtml");
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "101")).hasCount(1);
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "102").locator("td:nth-child(" + KOLUMNA_MIEJSC + ")"))
+				.hasText("5");
+	}
+
+	/** Dodaje w drugiej karcie pokój, który staje na początku listy, i wraca do pierwszej. */
+	private void dodajWDrugiejKarcie() {
+		Page pierwsza = strona;
+		strona = nowaKarta("pokoj.xhtml");
+		dodajPokoj("100", "2");
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "100")).hasCount(1);
+		strona = pierwsza;
 	}
 
 	private void dodajPokoj(String numer, String miejsca) {
