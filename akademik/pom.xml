@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.wojtekz</groupId>
 	<artifactId>akademik</artifactId>
-	<version>0.91-SNAPSHOT</version>
+	<version>0.92-SNAPSHOT</version>
 	<packaging>war</packaging>
 	
 	<name>Manager akademika</name>
@@ -214,10 +214,13 @@
 			<version>${hibernate-validator.version}</version>
 		</dependency>
 
+		<!-- Sterownik PostgreSQL leży w lib Tomcata, bo z jego fabryki Tomcat tworzy globalny -->
+		<!-- zasób XA jdbc/akademik już przy starcie; po podbiciu wersji trzeba tam podmienić JAR. -->
 		<dependency>
     		<groupId>org.postgresql</groupId>
     		<artifactId>postgresql</artifactId>
     		<version>${postgresql-jdbc.version}</version>
+    		<scope>provided</scope>
 		</dependency>
 
 		<!-- JAXB: odczyt i zapis plików z danymi (krok 2.1a, zastępuje XStream). -->
@@ -239,6 +242,13 @@
 		<dependency>
     		<groupId>com.atomikos</groupId>
     		<artifactId>transactions-jta</artifactId>
+    		<version>${atomikos.version}</version>
+    		<classifier>jakarta</classifier>
+		</dependency>
+		<!-- AtomikosDataSourceBean: pula połączeń, która dołącza je do transakcji JTA -->
+		<dependency>
+    		<groupId>com.atomikos</groupId>
+    		<artifactId>transactions-jdbc</artifactId>
     		<version>${atomikos.version}</version>
     		<classifier>jakarta</classifier>
 		</dependency>

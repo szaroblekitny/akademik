@@ -1,7 +1,7 @@
 <Context>
 	<ResourceLink name="jdbc/akademik"
              	global="jdbc/akademik"
-              	type="javax.sql.DataSource" />
+              	type="javax.sql.XADataSource" />
 	<!-- Aplikacja nie ma stron JSP, tylko Facelets, więc szukanie plików TLD
 	     (Tag Library Descriptor, opis znaczników JSP) w jarach z WEB-INF/lib nic nie daje:
 	     żaden z nich ich nie zawiera. tldSkip="*.jar" wyłącza tylko to szukanie.

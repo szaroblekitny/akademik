@@ -46,8 +46,18 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   wycofania sprawdzają ten sam menedżer co produkcja. Do tego test E2E wycofania importu.
 - **Związek z planem:** to rozstrzyga decyzję z kroku 4.2 i punktu B6 audytu po Etapie 2 („usuwamy
   Atomikos czy zostawiamy do ćwiczeń”): w obecnej postaci Atomikos nie jest tylko zbędny, ale szkodzi.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** Atomikos zostaje, bo projekt ma uczyć transakcji JTA; połączenia przez pulę Atomikosa
+  nad źródłem XA, testy na tym samym okablowaniu (21.12.2026).
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (22.12.2026). Błąd potwierdzony
+  w Tomcacie (plik zgodny z XSD, którego zapis pada, daje „JTA transaction
+  unexpectedly rolled back” i pustą bazę) i testem E2E `ImportIT.testNieudanyImportZostawiaDane`
+  (czerwona: 1 porażka na 3). Nowa `TransakcjeConfiguration` (beany Atomikosa, `JtaTransactionManager`
+  i `AtomikosDataSourceBean` nad beanem `XADataSource`) importowana przez `MainConfiguration`
+  (`PGXADataSource` z JNDI) i `TestConfiguration` (`JDBCXADataSource` z HSQLDB, bez
+  `JpaTransactionManager`). Test `TransakcjeConfigurationTest` (czerwona: 2 porażki na 188).
+  Zasób w `server.xml` typu `PGXADataSource`, `ResourceLink` w `META-INF/context.xml` typu
+  `javax.sql.XADataSource`, sterownik w `lib` Tomcata (`provided` w `pom.xml`),
+  nowa zależność `transactions-jdbc`; README i krok 4.2 w PLAN.md poprawione.
 
 ### A2. Kosz i edycja wiersza mogą trafić w innego studenta lub pokój (propozycja: teraz, do potwierdzenia)
 

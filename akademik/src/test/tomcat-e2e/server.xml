@@ -16,12 +16,13 @@
   <GlobalNamingResources>
     <!-- ta sama nazwa co w zwykłym Tomcacie, bo do niej prowadzi ResourceLink z META-INF/context.xml;
          inna jest tylko baza -->
+    <!-- źródło danych XA, z którego pulę połączeń tworzy Atomikos w aplikacji;
+         fabryka pochodzi ze sterownika PostgreSQL w lib Tomcata -->
     <Resource name="jdbc/akademik" auth="Container"
-              type="javax.sql.DataSource"
-              driverClassName="org.postgresql.Driver"
-              url="jdbc:postgresql://localhost:5432/akademik_e2e"
-              username="tomcat" password="${akademik.e2e.haslo}"
-              maxTotal="10" maxIdle="5" maxWaitMillis="10000" />
+              type="org.postgresql.xa.PGXADataSource"
+              factory="org.postgresql.xa.PGXADataSourceFactory"
+              serverName="localhost" portNumber="5432" databaseName="akademik_e2e"
+              user="tomcat" password="${akademik.e2e.haslo}" />
   </GlobalNamingResources>
 
   <Service name="Catalina">
