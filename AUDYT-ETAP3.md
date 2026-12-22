@@ -57,7 +57,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   `JpaTransactionManager`). Test `TransakcjeConfigurationTest` (czerwona: 2 porażki na 188).
   Zasób w `server.xml` typu `PGXADataSource`, `ResourceLink` w `META-INF/context.xml` typu
   `javax.sql.XADataSource`, sterownik w `lib` Tomcata (`provided` w `pom.xml`),
-  nowa zależność `transactions-jdbc`; README i krok 4.2 w PLAN.md poprawione.
+  nowa zależność `transactions-jdbc`; README i krok 4.2 w PLAN.md poprawione. Commit `a759453`.
 
 ### A2. Kosz i edycja wiersza mogą trafić w innego studenta lub pokój (propozycja: teraz, do potwierdzenia)
 
@@ -476,8 +476,10 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - Opisuje rzeczy, których nie ma (wynik na konsoli, XSLT, tabela przejścia pokój–student), ma literówki,
   BOM UTF-8 i deklarację `ISO-8859-2`.
 - **Propozycja:** zaktualizować albo usunąć i odesłać do README.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz: przenieść do katalogu głównego, zaktualizować i dodać opis transakcji XA.
+- **Status:** zrobione: `opis.html` leży obok README, w UTF-8 bez BOM. Opisuje obecne funkcje, role, dane
+  i kwaterowanie oraz, z rysunkiem, drogę od `@Transactional` przez Atomikosa do bazy i rolę wpisów
+  w `server.xml` i `context.xml`. README ma do niego link.
 
 ---
 
