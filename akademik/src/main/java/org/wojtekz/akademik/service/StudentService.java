@@ -21,6 +21,10 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * Błędy w danych wracają w {@link WynikZapisu} jako komunikaty dla użytkownika;
  * bean {@code StudentBean} tylko je wyświetla. Log zawiera ID studentów, a nie ich nazwiska.
  * <p>
+ * Zmiana i usunięcie wysyłają polecenie do bazy od razu ({@code flush}), żeby konflikt
+ * z cudzą zmianą wyszedł w usłudze, a nie przy zatwierdzaniu transakcji; dlaczego,
+ * opisuje {@link PokojService}.
+ * <p>
  * Wszystkie metody zmieniają dane, więc {@code @PreAuthorize} stoi na klasie: wołać je może
  * tylko użytkownik z rolą KIEROWNIK, a inny dostaje {@code AccessDeniedException}.
  *
@@ -76,7 +80,9 @@ public class StudentService {
 	 *
 	 * @param student student ze zmienionymi danymi; zwinięcie białych znaków i usunięcie pokoju
 	 *        zmieniają ten obiekt
-	 * @return wynik z zapisanym studentem albo z błędami w danych
+	 * @return wynik z zapisanym studentem w nowej wersji albo z błędami w danych
+	 * @throws org.springframework.dao.OptimisticLockingFailureException gdy ktoś zmienił albo usunął
+	 *         ten rekord, odkąd go wczytano
 	 */
 	public WynikZapisu<Student> zmien(Student student) {
 		if (zakwaterowanyWBazie(student)) {
@@ -90,7 +96,7 @@ public class StudentService {
 			return new WynikZapisu<>(student, bledy);
 		}
 		student.setPokoj(null);
-		return WynikZapisu.udany(studentRepo.save(student));
+		return WynikZapisu.udany(studentRepo.saveAndFlush(student));
 	}
 
 	/**
@@ -99,6 +105,8 @@ public class StudentService {
 	 *
 	 * @param student usuwany student
 	 * @return wynik z usuniętym studentem albo z błędem
+	 * @throws org.springframework.dao.OptimisticLockingFailureException gdy ktoś zmienił albo usunął
+	 *         ten rekord, odkąd go wczytano
 	 */
 	public WynikZapisu<Student> usun(Student student) {
 		if (zakwaterowanyWBazie(student)) {
@@ -106,6 +114,7 @@ public class StudentService {
 					+ student.getImie() + " " + student.getNazwisko() + ". Najpierw opróżnij akademik."));
 		}
 		studentRepo.delete(student);
+		studentRepo.flush();
 		logg.info("-----> Usunięty student {}", student.getId());
 		return WynikZapisu.udany(student);
 	}

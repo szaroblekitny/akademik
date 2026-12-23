@@ -174,6 +174,19 @@ abstract class PodstawaE2E {
 	}
 
 	/**
+	 * Zamyka komunikat w dymku i czeka, aż zniknie. Dymek stoi nad prawym brzegiem tabeli
+	 * i zasłania ołówki oraz kosze, więc bez tego nie da się w nie kliknąć. Krzyżyk pojawia
+	 * się dopiero po najechaniu myszą, dlatego kliknięcie idzie prosto do niego.
+	 *
+	 * @param identyfikatorGrowla pełny identyfikator growla, np. {@link #DYMEK_INFORMACJI}
+	 */
+	protected void zamknijKomunikat(String identyfikatorGrowla) {
+		Locator komunikat = komunikaty(identyfikatorGrowla).locator(".ui-growl-item-container");
+		komunikat.locator(".ui-growl-icon-close").dispatchEvent("click");
+		assertThat(komunikat).hasCount(0);
+	}
+
+	/**
 	 * Wiersze tabeli PrimeFaces, w których podana kolumna ma dokładnie podany tekst.
 	 * Dokładnie, bo np. numer pokoju 101 nie może pasować do identyfikatora 1101.
 	 * Tekst jest szukany wewnątrz komórki, bo w tabelach z edycją siedzi on w elementach

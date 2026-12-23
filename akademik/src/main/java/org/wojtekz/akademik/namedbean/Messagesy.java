@@ -18,7 +18,11 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class Messagesy {
-	
+
+	/** Zapis albo usunięcie rekordu, który ktoś inny zmienił lub usunął po wczytaniu strony. */
+	public static final String KONFLIKT = "Ktoś w międzyczasie zmienił lub usunął te dane."
+			+ " Sprawdź je i spróbuj ponownie.";
+
 	/**
 	 * Tu dodajemy komunikat i tytuł, a on ma być wyświetlony na stronce JSF.
 	 * Można podać ważność komunikatu i id obiektu na stronce.

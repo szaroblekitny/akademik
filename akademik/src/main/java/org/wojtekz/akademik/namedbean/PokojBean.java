@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.conf.ZakresWidoku;
 import org.wojtekz.akademik.core.PolskaKolejnosc;
@@ -49,6 +50,7 @@ public class PokojBean implements Serializable {
 	private transient PokojRepository pokojRepository;
 	private transient PokojService pokojService;
 	private transient Messagesy komunikaty;
+	private transient Nawigacja nawigacja;
 
 
 	public Pokoj getWybranyPokoj() {
@@ -88,6 +90,11 @@ public class PokojBean implements Serializable {
 	@Autowired
 	public void setMessagesy(Messagesy komunikaty) {
 		this.komunikaty = komunikaty;
+	}
+
+	@Autowired
+	public void setNawigacja(Nawigacja nawigacja) {
+		this.nawigacja = nawigacja;
 	}
 
 	
@@ -132,19 +139,28 @@ public class PokojBean implements Serializable {
 	/**
 	 * Reakcja na zdarzenie edycji rekordu: zapis przez {@link PokojService#zmien(Pokoj)}
 	 * i komunikat z wynikiem. Pokoju, w którym ktoś mieszka, usługa nie zmienia.
+	 * Gdy ktoś w międzyczasie zmienił ten pokój, jest komunikat i odświeżenie strony.
 	 *
 	 * @param event zdarzenie edycji z komponentu p:cellEditor
 	 */
 	public void onRowEdit(RowEditEvent<Pokoj> event) {
 		logg.debug("---> początek onRowEdit dla zdarzenia {}", event);
-		WynikZapisu<Pokoj> wynik = pokojService.zmien(event.getObject());
-		if (!wynik.udany()) {
-			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null));
-			// obiekt w liście ma już błędny wpis z formularza; przy następnym
-			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
-			pokoje = null;
+		WynikZapisu<Pokoj> wynik;
+		try {
+			wynik = pokojService.zmien(event.getObject());
+		} catch (OptimisticLockingFailureException konflikt) {
+			zglosKonflikt("Edycja", event.getObject().getId());
 			return;
 		}
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null));
+			// obiekt w liście ma już błędny wpis z formularza, a w bazie dane są nietknięte
+			odswiez();
+			return;
+		}
+		// zapisany rekord ma nową wersję; ze starą następna edycja tego wiersza byłaby konfliktem
+		Pokoj zapisany = wynik.obiekt();
+		getPokoje().replaceAll(naLiscie -> naLiscie.getId() == zapisany.getId() ? zapisany : naLiscie);
 		komunikaty.addMessage("Edycja", "Zapisany " + wynik.obiekt().toString());
 	}
 	
@@ -197,7 +213,13 @@ public class PokojBean implements Serializable {
 	 */
 	public void deletePokoj() {
 		logg.debug("-----> usunięcie pokoju");
-		WynikZapisu<Pokoj> wynik = pokojService.usun(this.wybranyPokoj);
+		WynikZapisu<Pokoj> wynik;
+		try {
+			wynik = pokojService.usun(this.wybranyPokoj);
+		} catch (OptimisticLockingFailureException konflikt) {
+			zglosKonflikt("Usunięcie", this.wybranyPokoj.getId());
+			return;
+		}
 		if (!wynik.udany()) {
 			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie", blad, null));
 			return;
@@ -224,5 +246,24 @@ public class PokojBean implements Serializable {
 		List<Pokoj> wczytane = new ArrayList<>(pokojRepository.wszystkieZMieszkancami());
 		wczytane.sort(Comparator.comparing(Pokoj::getNumerPokoju, PolskaKolejnosc.napisow()));
 		pokoje = wczytane;
+	}
+
+	/**
+	 * Ktoś zmienił albo usunął rekord po wczytaniu listy: komunikat i odświeżenie strony,
+	 * żeby użytkownik zobaczył aktualne dane i sam zdecydował, co dalej.
+	 *
+	 * @param tytul tytuł komunikatu
+	 * @param id rekord, którego nie udało się zapisać albo usunąć
+	 */
+	private void zglosKonflikt(String tytul, long id) {
+		logg.info("-----> {}: konflikt z cudzą zmianą, ID {}", tytul, id);
+		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, tytul, Messagesy.KONFLIKT, null);
+		odswiez();
+	}
+
+	/** Wczytuje listę i stronę od nowa; komunikaty przechodzą przez przekierowanie. */
+	private void odswiez() {
+		pokoje = null;
+		nawigacja.odswiezStroneOdRazu();
 	}
 }

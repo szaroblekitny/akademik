@@ -154,8 +154,15 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Propozycja:** `@Version` w obu encjach (zderzenie kończy się komunikatem „ktoś w międzyczasie zmienił
   dane”); w `zmien` wczytanie rekordu z bazy i przepisanie pól, a przy braku rekordu komunikat. Osobny
   krok z testami współbieżności na poziomie usług.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz, w dwóch częściach: B1a edycja i kasowanie, B1b kwaterowanie. Samo `@Version`
+  nie wystarczy przy kwaterowaniu, bo zmienia ono studentów, a nie pokój, więc wersję pokoi podniesie
+  jawna blokada. Bez wczytywania rekordu i przepisywania pól: `merge` sam porównuje wersje, a brak rekordu
+  zgłasza tym samym wyjątkiem.
+- **Status:** B1a: zrobione, po zmianie sprawdzone w testach i w Tomcacie (23.12.2026). Błąd potwierdzony testami
+  (czerwona: 8 porażek na 210 w testach jednostkowych, 5 na 38 w `StudenciIT` i `PokojeIT`). Pole `wersja`
+  w obu encjach i kolumna w bazie (istniejące bazy przerabia `wersje.sql`). Usługi wysyłają zmianę do bazy
+  od razu, bo konflikt wykryty przy zatwierdzaniu JTA daje ogólny `UnexpectedRollbackException`.
+  Na ekranie komunikat i odświeżenie strony. B1b: otwarte.
 
 ### B2. Strona błędu pokazuje treść wyjątku, także z SQL, każdemu zalogowanemu
 

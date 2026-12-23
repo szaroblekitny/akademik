@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
@@ -157,6 +158,48 @@ class PokojServiceTest {
 		Assertions.assertEquals(List.of("Nie można usunąć pokoju 105, bo ktoś w nim mieszka (liczba mieszkańców: 1)."
 				+ " Najpierw opróżnij akademik."), wynik.bledy());
 		Assertions.assertEquals(1, pokojRepo.count());
+	}
+
+	/** Zapis pokoju wczytanego przed cudzą zmianą: konflikt, a w bazie zostaje cudza zmiana. */
+	@Test
+	void testZmianyNieaktualnegoPokoju() {
+		Pokoj nieaktualny = pokoj("105");
+		zmienMiejsca(nieaktualny.getId(), 4);
+		nieaktualny.setLiczbaMiejsc(3);
+
+		Assertions.assertThrows(OptimisticLockingFailureException.class, () -> pokojService.zmien(nieaktualny));
+
+		Assertions.assertEquals(4, pokojRepo.findById(nieaktualny.getId()).orElseThrow().getLiczbaMiejsc());
+	}
+
+	/** Zapis pokoju, który ktoś w międzyczasie usunął: konflikt, a pokój nie wraca do bazy. */
+	@Test
+	void testZmianyUsunietegoPokoju() {
+		Pokoj nieaktualny = pokoj("105");
+		pokojRepo.deleteAll();
+		nieaktualny.setLiczbaMiejsc(3);
+
+		Assertions.assertThrows(OptimisticLockingFailureException.class, () -> pokojService.zmien(nieaktualny));
+
+		Assertions.assertEquals(0, pokojRepo.count());
+	}
+
+	/** Kasowanie pokoju wczytanego przed cudzą zmianą: konflikt, bo użytkownik nie widział tego, co kasuje. */
+	@Test
+	void testUsunieciaNieaktualnegoPokoju() {
+		Pokoj nieaktualny = pokoj("105");
+		zmienMiejsca(nieaktualny.getId(), 4);
+
+		Assertions.assertThrows(OptimisticLockingFailureException.class, () -> pokojService.usun(nieaktualny));
+
+		Assertions.assertEquals(1, pokojRepo.count());
+	}
+
+	/** Zmiana zrobiona przez kogoś innego: rekord wczytany z bazy, zmieniony i zapisany osobno. */
+	private void zmienMiejsca(long id, int liczbaMiejsc) {
+		Pokoj zBazy = pokojRepo.findById(id).orElseThrow();
+		zBazy.setLiczbaMiejsc(liczbaMiejsc);
+		pokojRepo.save(zBazy);
 	}
 
 	/** Zapisuje pusty pokój o podanym numerze i 2 miejscach. */

@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.hibernate.Hibernate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,11 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * <p>
  * Błędy w danych wracają w {@link WynikZapisu} jako komunikaty dla użytkownika;
  * bean {@code PokojBean} tylko je wyświetla.
+ * <p>
+ * Zmiana i usunięcie wysyłają polecenie do bazy od razu ({@code flush}), a nie dopiero przy
+ * zatwierdzaniu transakcji. Wykryty przy zatwierdzaniu konflikt z cudzą zmianą menedżer JTA
+ * zgłosiłby jako ogólny {@code UnexpectedRollbackException}, a tak bean dostaje
+ * {@code OptimisticLockingFailureException}, który mówi, co się stało.
  * <p>
  * Wszystkie metody zmieniają dane, więc {@code @PreAuthorize} stoi na klasie: wołać je może
  * tylko użytkownik z rolą KIEROWNIK, a inny dostaje {@code AccessDeniedException}.
@@ -73,7 +79,10 @@ public class PokojService {
 	 * a nie z listy na ekranie, która mogła się zestarzeć.
 	 *
 	 * @param pokoj pokój ze zmienionymi danymi; zwinięcie białych znaków w numerze zmienia ten obiekt
-	 * @return wynik z zapisanym pokojem albo z błędami w danych
+	 * @return wynik z zapisanym pokojem w nowej wersji i z wczytaną (pustą) listą mieszkańców
+	 *         albo z błędami w danych
+	 * @throws org.springframework.dao.OptimisticLockingFailureException gdy ktoś zmienił albo usunął
+	 *         ten rekord, odkąd go wczytano
 	 */
 	public WynikZapisu<Pokoj> zmien(Pokoj pokoj) {
 		int mieszkancow = studentRepo.findByPokoj(pokoj).size();
@@ -87,7 +96,10 @@ public class PokojService {
 			return new WynikZapisu<>(pokoj, bledy);
 		}
 		logg.debug("---> zapis zmienionego pokoju {}", pokoj);
-		return WynikZapisu.udany(pokojRepo.save(pokoj));
+		Pokoj zapisany = pokojRepo.saveAndFlush(pokoj);
+		// strona sprawdza po zamknięciu transakcji, czy pokój jest pusty
+		Hibernate.initialize(zapisany.getZakwaterowani());
+		return WynikZapisu.udany(zapisany);
 	}
 
 	/**
@@ -96,6 +108,8 @@ public class PokojService {
 	 *
 	 * @param pokoj usuwany pokój
 	 * @return wynik z usuniętym pokojem albo z błędem
+	 * @throws org.springframework.dao.OptimisticLockingFailureException gdy ktoś zmienił albo usunął
+	 *         ten rekord, odkąd go wczytano
 	 */
 	public WynikZapisu<Pokoj> usun(Pokoj pokoj) {
 		int mieszkancow = studentRepo.findByPokoj(pokoj).size();
@@ -105,6 +119,7 @@ public class PokojService {
 					+ "). Najpierw opróżnij akademik."));
 		}
 		pokojRepo.delete(pokoj);
+		pokojRepo.flush();
 		logg.info("-----> Usunięty pokój {}", pokoj.getNumerPokoju());
 		return WynikZapisu.udany(pokoj);
 	}

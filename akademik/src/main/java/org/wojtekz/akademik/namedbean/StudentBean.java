@@ -13,6 +13,7 @@ import org.primefaces.event.RowEditEvent;
 import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.conf.ZakresWidoku;
 import org.wojtekz.akademik.core.PolskaKolejnosc;
@@ -49,12 +50,18 @@ public class StudentBean implements Serializable {
 	private transient Plec plec;
 	
 	private transient Messagesy komunikaty;
+	private transient Nawigacja nawigacja;
 	private transient StudentRepository studentRepository;
 	private transient StudentService studentService;
 	
 	@Autowired
 	public void setMessagesy(Messagesy komunikaty) {
 		this.komunikaty = komunikaty;
+	}
+
+	@Autowired
+	public void setNawigacja(Nawigacja nawigacja) {
+		this.nawigacja = nawigacja;
 	}
 	
 	@Autowired
@@ -117,19 +124,28 @@ public class StudentBean implements Serializable {
 	/**
 	 * Reakcja na zdarzenie edycji rekordu: zapis przez {@link StudentService#zmien(Student)}
 	 * i komunikat z wynikiem. Zakwaterowanego studenta usługa nie zmienia; strona pokazuje
-	 * wtedy wyszarzony ołówek, ale usługa sprawdza stan w bazie sama.
+	 * wtedy wyszarzony ołówek, ale usługa sprawdza stan w bazie sama. Gdy ktoś w międzyczasie
+	 * zmienił tego studenta, jest komunikat i odświeżenie strony.
 	 * 
 	 * @param event zdarzenie edycji z komponentu p:cellEditor
 	 */
 	public void onRowEdit(RowEditEvent<Student> event) {
-		WynikZapisu<Student> wynik = studentService.zmien(event.getObject());
-		if (!wynik.udany()) {
-			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null));
-			// obiekt w liście ma już błędny wpis z formularza; przy następnym
-			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
-			studenci = null;
+		WynikZapisu<Student> wynik;
+		try {
+			wynik = studentService.zmien(event.getObject());
+		} catch (OptimisticLockingFailureException konflikt) {
+			zglosKonflikt("Edycja studenta", event.getObject().getId());
 			return;
 		}
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null));
+			// obiekt w liście ma już błędny wpis z formularza, a w bazie dane są nietknięte
+			odswiez();
+			return;
+		}
+		// zapisany rekord ma nową wersję; ze starą następna edycja tego wiersza byłaby konfliktem
+		Student zapisany = wynik.obiekt();
+		getStudenci().replaceAll(naLiscie -> naLiscie.getId() == zapisany.getId() ? zapisany : naLiscie);
 		komunikaty.addMessage("Edycja studenta", "Zapisany " + wynik.obiekt().toString());
 	}
 	
@@ -181,7 +197,13 @@ public class StudentBean implements Serializable {
 	 */
 	public void deleteStudent() {
 		logg.debug("-----> usunięcie studenta {}", wybranyStudent.getId());
-		WynikZapisu<Student> wynik = studentService.usun(wybranyStudent);
+		WynikZapisu<Student> wynik;
+		try {
+			wynik = studentService.usun(wybranyStudent);
+		} catch (OptimisticLockingFailureException konflikt) {
+			zglosKonflikt("Usunięcie", wybranyStudent.getId());
+			return;
+		}
 		if (!wynik.udany()) {
 			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie", blad, null));
 			return;
@@ -218,5 +240,24 @@ public class StudentBean implements Serializable {
 		List<Student> wczytani = new ArrayList<>(studentRepository.wszyscyZPokojami());
 		wczytani.sort(kolejnosc);
 		studenci = wczytani;
+	}
+
+	/**
+	 * Ktoś zmienił albo usunął rekord po wczytaniu listy: komunikat i odświeżenie strony,
+	 * żeby użytkownik zobaczył aktualne dane i sam zdecydował, co dalej.
+	 *
+	 * @param tytul tytuł komunikatu
+	 * @param id rekord, którego nie udało się zapisać albo usunąć
+	 */
+	private void zglosKonflikt(String tytul, long id) {
+		logg.info("-----> {}: konflikt z cudzą zmianą, ID {}", tytul, id);
+		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, tytul, Messagesy.KONFLIKT, null);
+		odswiez();
+	}
+
+	/** Wczytuje listę i stronę od nowa; komunikaty przechodzą przez przekierowanie. */
+	private void odswiez() {
+		studenci = null;
+		nawigacja.odswiezStroneOdRazu();
 	}
 }

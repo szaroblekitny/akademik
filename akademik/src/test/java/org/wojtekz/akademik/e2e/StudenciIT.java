@@ -217,6 +217,72 @@ class StudenciIT extends PodstawaE2E {
 		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kapturowa")).hasCount(1);
 	}
 
+	/** Zapis ze starej karty nie kasuje poprawki z drugiej: jest komunikat, a tabela pokazuje nowe dane. */
+	@Test
+	void testEdycjiWDwochKartach() {
+		wDrugiejKarcie(() -> zmienNazwisko("Kaptur", "Kapturowa"));
+
+		zmienNazwisko("Kaptur", "Kapturek");
+
+		assertThat(komunikaty(DYMEK_BLEDOW)).containsText("Ktoś w międzyczasie zmienił lub usunął te dane");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kapturowa")).hasCount(1);
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kapturek")).hasCount(0);
+	}
+
+	/** Studenta poprawionego w drugiej karcie nie da się usunąć ze starej, dopóki nie widać nowych danych. */
+	@Test
+	void testUsunieciaZmienionegoWDrugiejKarcie() {
+		wDrugiejKarcie(() -> zmienNazwisko("Kaptur", "Kapturowa"));
+
+		wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur").locator(KOSZ).click();
+		element("form:usunTak").click();
+
+		assertThat(komunikaty(DYMEK_BLEDOW)).containsText("Ktoś w międzyczasie zmienił lub usunął te dane");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kapturowa")).hasCount(1);
+	}
+
+	/** Import zakłada wszystkich studentów od nowa, więc student ze starej karty już nie istnieje. */
+	@Test
+	void testEdycjiPoImporcieWDrugiejKarcie() {
+		wDrugiejKarcie(this::zaimportuj);
+
+		zmienNazwisko("Kaptur", "Kapturowa");
+
+		assertThat(komunikaty(DYMEK_BLEDOW)).containsText("Ktoś w międzyczasie zmienił lub usunął te dane");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kaptur")).hasCount(1);
+	}
+
+	/** Dwie edycje tego samego wiersza bez odświeżenia strony: własna wcześniejsza zmiana to nie konflikt. */
+	@Test
+	void testDwochEdycjiPodRzad() {
+		zmienNazwisko("Kaptur", "Kapturowa");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("nazwisko=Kapturowa");
+		zamknijKomunikat(DYMEK_INFORMACJI);
+
+		zmienNazwisko("Kapturowa", "Kapturek");
+
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("nazwisko=Kapturek");
+		otworz("akademik.xhtml");
+		assertThat(wiersze(TABELA, KOLUMNA_NAZWISKA, "Kapturek")).hasCount(1);
+	}
+
+	/** Zmienia nazwisko w wierszu tabeli i zatwierdza; wynik sprawdza test. */
+	private void zmienNazwisko(String stare, String nowe) {
+		Locator wiersz = wiersze(TABELA, KOLUMNA_NAZWISKA, stare);
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-pencil").click();
+		wiersz.locator("[id$=':nazwiskoEdycja']").fill(nowe);
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
+	}
+
+	/** Wykonuje czynność w drugiej karcie, czeka na informację o jej powodzeniu i wraca do pierwszej. */
+	private void wDrugiejKarcie(Runnable czynnosc) {
+		Page pierwsza = strona;
+		strona = nowaKarta("akademik.xhtml");
+		czynnosc.run();
+		assertThat(komunikaty(DYMEK_INFORMACJI)).isVisible();
+		strona = pierwsza;
+	}
+
 	/** Dodaje w drugiej karcie studenta, który staje na początku listy, i wraca do pierwszej. */
 	private void dodajWDrugiejKarcie() {
 		Page pierwsza = strona;

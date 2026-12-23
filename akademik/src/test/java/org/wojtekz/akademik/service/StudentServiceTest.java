@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
@@ -124,6 +125,48 @@ class StudentServiceTest {
 		Assertions.assertEquals(List.of("Nie można usunąć zakwaterowanego studenta Jan Kowal. Najpierw opróżnij akademik."),
 				wynik.bledy());
 		Assertions.assertEquals(1, studentRepo.count());
+	}
+
+	/** Zapis studenta wczytanego przed cudzą zmianą: konflikt, a w bazie zostaje cudza zmiana. */
+	@Test
+	void testZmianyNieaktualnegoStudenta() {
+		Student nieaktualny = student(null);
+		zmienNazwisko(nieaktualny.getId(), "Nowak");
+		nieaktualny.setNazwisko("Kowalski");
+
+		Assertions.assertThrows(OptimisticLockingFailureException.class, () -> studentService.zmien(nieaktualny));
+
+		Assertions.assertEquals("Nowak", studentRepo.findById(nieaktualny.getId()).orElseThrow().getNazwisko());
+	}
+
+	/** Zapis studenta, którego ktoś w międzyczasie usunął: konflikt, a student nie wraca do bazy. */
+	@Test
+	void testZmianyUsunietegoStudenta() {
+		Student nieaktualny = student(null);
+		studentRepo.deleteAll();
+		nieaktualny.setNazwisko("Kowalski");
+
+		Assertions.assertThrows(OptimisticLockingFailureException.class, () -> studentService.zmien(nieaktualny));
+
+		Assertions.assertEquals(0, studentRepo.count());
+	}
+
+	/** Kasowanie studenta wczytanego przed cudzą zmianą: konflikt, bo użytkownik nie widział tego, co kasuje. */
+	@Test
+	void testUsunieciaNieaktualnegoStudenta() {
+		Student nieaktualny = student(null);
+		zmienNazwisko(nieaktualny.getId(), "Nowak");
+
+		Assertions.assertThrows(OptimisticLockingFailureException.class, () -> studentService.usun(nieaktualny));
+
+		Assertions.assertEquals(1, studentRepo.count());
+	}
+
+	/** Zmiana zrobiona przez kogoś innego: rekord wczytany z bazy, zmieniony i zapisany osobno. */
+	private void zmienNazwisko(long id, String nazwisko) {
+		Student zBazy = studentRepo.findById(id).orElseThrow();
+		zBazy.setNazwisko(nazwisko);
+		studentRepo.save(zBazy);
 	}
 
 	/** Zapisuje pokój 105 z 2 miejscami. */

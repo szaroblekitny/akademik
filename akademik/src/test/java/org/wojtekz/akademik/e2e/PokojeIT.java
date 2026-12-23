@@ -248,6 +248,65 @@ class PokojeIT extends PodstawaE2E {
 				.hasText("5");
 	}
 
+	/** Zapis ze starej karty nie kasuje zmiany z drugiej: jest komunikat, a tabela pokazuje nowe dane. */
+	@Test
+	void testEdycjiWDwochKartach() {
+		zmienMiejscaWDrugiejKarcie("102", "5");
+
+		zmienMiejsca("102", "7");
+
+		assertThat(komunikaty(DYMEK_BLEDOW)).containsText("Ktoś w międzyczasie zmienił lub usunął te dane");
+		assertThat(miejsca("102")).hasText("5");
+	}
+
+	/** Pokoju zmienionego w drugiej karcie nie da się usunąć ze starej, dopóki nie widać nowych danych. */
+	@Test
+	void testUsunieciaZmienionegoWDrugiejKarcie() {
+		zmienMiejscaWDrugiejKarcie("102", "5");
+
+		wiersze(TABELA, KOLUMNA_NUMERU, "102").locator(KOSZ).click();
+		element("form:usunTak").click();
+
+		assertThat(komunikaty(DYMEK_BLEDOW)).containsText("Ktoś w międzyczasie zmienił lub usunął te dane");
+		assertThat(miejsca("102")).hasText("5");
+	}
+
+	/** Dwie edycje tego samego wiersza bez odświeżenia strony: własna wcześniejsza zmiana to nie konflikt. */
+	@Test
+	void testDwochEdycjiPodRzad() {
+		zmienMiejsca("102", "5");
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("numerPokoju=102, liczbaMiejsc=5");
+		zamknijKomunikat(DYMEK_INFORMACJI);
+
+		zmienMiejsca("102", "7");
+
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("numerPokoju=102, liczbaMiejsc=7");
+		otworz("pokoj.xhtml");
+		assertThat(miejsca("102")).hasText("7");
+	}
+
+	/** Widoczna liczba miejsc pokoju; komórka z edytorem zawiera też ukryte pole edycji. */
+	private Locator miejsca(String numer) {
+		return wiersze(TABELA, KOLUMNA_NUMERU, numer)
+				.locator("td:nth-child(" + KOLUMNA_MIEJSC + ") .ui-cell-editor-output");
+	}
+
+	/** Zmienia liczbę miejsc w wierszu tabeli i zatwierdza; wynik sprawdza test. */
+	private void zmienMiejsca(String numer, String nowaLiczba) {
+		Locator wiersz = wiersze(TABELA, KOLUMNA_NUMERU, numer);
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-pencil").click();
+		wiersz.locator("[id$=':miejscaEdycja']").fill(nowaLiczba);
+		wiersz.locator("[id$=':edycja'] .ui-row-editor-check").click();
+	}
+
+	private void zmienMiejscaWDrugiejKarcie(String numer, String nowaLiczba) {
+		Page pierwsza = strona;
+		strona = nowaKarta("pokoj.xhtml");
+		zmienMiejsca(numer, nowaLiczba);
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("numerPokoju=" + numer + ", liczbaMiejsc=" + nowaLiczba);
+		strona = pierwsza;
+	}
+
 	/** Dodaje w drugiej karcie pokój, który staje na początku listy, i wraca do pierwszej. */
 	private void dodajWDrugiejKarcie() {
 		Page pierwsza = strona;
