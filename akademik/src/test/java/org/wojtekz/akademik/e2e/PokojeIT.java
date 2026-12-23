@@ -55,6 +55,19 @@ class PokojeIT extends PodstawaE2E {
 		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "101")).hasCount(1);
 	}
 
+	/** Numer różniący się tylko liczbą spacji jest zajęty; dwa takie pokoje zepsułyby eksport. */
+	@Test
+	void testPowtorzonegoNumeruZeSpacjami() {
+		dodajPokoj("1 A", "2");
+		assertThat(wiersze(TABELA, KOLUMNA_NUMERU, "1 A")).hasCount(1);
+		assertThat(element(OKNO)).isHidden();
+
+		dodajPokoj("1  A", "2");
+
+		assertThat(element(BLEDY)).containsText("Pokój o numerze 1 A już jest");
+		assertThat(element(OKNO)).isVisible();
+	}
+
 	/** Puste pola sprawdza JSF; okienko też zostaje otwarte. */
 	@Test
 	void testPustegoNumeruPrzyDodawaniu() {

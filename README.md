@@ -124,6 +124,10 @@ One-time setup:
 
        psql -U postgres -f src/main/sql/setup_e2e.sql
 
+   If you created `akademik_e2e` earlier, add the constraint used by the failed import test:
+
+       psql -U tomcat -d akademik_e2e -f src/main/sql/ograniczenie_e2e.sql
+
 2. Put the password of the `tomcat` role in your Maven settings, `~/.m2/settings.xml`
    (outside the repository). If the password contains `&`, `<` or `"`, write them as
    `&amp;`, `&lt;` and `&quot;`, because it ends up in an XML file:

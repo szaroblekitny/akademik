@@ -6,7 +6,8 @@
 -- Co robi:
 --   1. zakłada bazę akademik_e2e, której właścicielem jest istniejąca rola tomcat
 --      (tę zakłada setup_postgres.sql),
---   2. w tej bazie, jako tomcat, tworzy puste tabele tymi samymi skryptami co dla bazy akademik.
+--   2. w tej bazie, jako tomcat, tworzy puste tabele tymi samymi skryptami co dla bazy akademik,
+--   3. dodaje ograniczenie potrzebne testowi nieudanego importu (ograniczenie_e2e.sql).
 -- Danych przykładowych nie ma: każdy test zaczyna od importu własnego pliku.
 -- Testowego użytkownika dodaje potem dodaj_uzytkownika.sql.
 -- Skrypt jest jednorazowy: drugie uruchomienie zatrzyma się na CREATE DATABASE, bo baza już istnieje.
@@ -23,5 +24,6 @@ SET ROLE tomcat;
 \ir create_pokoj.sql
 \ir create_student.sql
 \ir create_uzytkownik.sql
+\ir ograniczenie_e2e.sql
 
 \dt

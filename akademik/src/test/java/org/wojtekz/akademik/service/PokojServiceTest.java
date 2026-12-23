@@ -63,6 +63,17 @@ class PokojServiceTest {
 		Assertions.assertEquals(1, pokojRepo.count());
 	}
 
+	/** Numery różniące się tylko liczbą spacji to ten sam numer; schemat pliku też ich nie rozróżnia. */
+	@Test
+	void testDodaniaNumeruZPodwojnaSpacja() {
+		pokoj("1 A");
+
+		WynikZapisu<Pokoj> wynik = pokojService.dodaj("1  A", 3);
+
+		Assertions.assertEquals(List.of("Pokój o numerze 1 A już jest"), wynik.bledy());
+		Assertions.assertEquals(1, pokojRepo.count());
+	}
+
 	/** Brak liczby miejsc (przeglądarka nie musi przestrzegać required): błąd walidacji. */
 	@Test
 	void testDodaniaBezLiczbyMiejsc() {
@@ -94,6 +105,19 @@ class PokojServiceTest {
 		WynikZapisu<Pokoj> wynik = pokojService.zmien(pokoj);
 
 		Assertions.assertEquals(List.of("Pokój o numerze 101 już jest"), wynik.bledy());
+		Assertions.assertEquals("102", pokojRepo.findById(pokoj.getId()).orElseThrow().getNumerPokoju());
+	}
+
+	/** Przy zmianie numeru obowiązuje ta sama reguła spacji co przy dodawaniu. */
+	@Test
+	void testZmianyNaNumerZPodwojnaSpacja() {
+		pokoj("1 A");
+		Pokoj pokoj = pokoj("102");
+		pokoj.setNumerPokoju("1  A");
+
+		WynikZapisu<Pokoj> wynik = pokojService.zmien(pokoj);
+
+		Assertions.assertEquals(List.of("Pokój o numerze 1 A już jest"), wynik.bledy());
 		Assertions.assertEquals("102", pokojRepo.findById(pokoj.getId()).orElseThrow().getNumerPokoju());
 	}
 

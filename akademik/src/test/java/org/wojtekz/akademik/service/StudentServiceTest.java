@@ -52,6 +52,17 @@ class StudentServiceTest {
 		Assertions.assertEquals("Kowal", zBazy.getNazwisko());
 	}
 
+	/** Kilka spacji w środku imienia i nazwiska zmienia się w jedną, przy dodaniu i przy zmianie. */
+	@Test
+	void testSpacjiWSrodku() {
+		Student nowy = studentService.dodaj("Anna   Maria", "Nowak  -  Kowal", Plec.KOBIETA).obiekt();
+		Assertions.assertEquals("Anna Maria", nowy.getImie());
+		Assertions.assertEquals("Nowak - Kowal", nowy.getNazwisko());
+
+		nowy.setImie("Anna  Ewa");
+		Assertions.assertEquals("Anna Ewa", studentService.zmien(nowy).obiekt().getImie());
+	}
+
 	/** Bez płci kwaterowanie pominęłoby studenta: błąd walidacji i bez nowego rekordu. */
 	@Test
 	void testDodaniaBezPlci() {

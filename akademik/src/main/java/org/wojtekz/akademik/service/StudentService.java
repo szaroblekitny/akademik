@@ -7,6 +7,7 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.wojtekz.akademik.core.BialeZnaki;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.StudentRepository;
@@ -46,15 +47,15 @@ public class StudentService {
 	 * nie można ufać: bez płci kwaterowanie pominęłoby studenta, a eksport i raporty
 	 * nie przeszłyby przez schemat.
 	 *
-	 * @param imie imię z formularza; spacje na brzegach są obcinane
-	 * @param nazwisko nazwisko z formularza; spacje na brzegach są obcinane
+	 * @param imie imię z formularza; białe znaki zwija {@link BialeZnaki#zwin}
+	 * @param nazwisko nazwisko z formularza; białe znaki zwija {@link BialeZnaki#zwin}
 	 * @param plec płeć z formularza
 	 * @return wynik z zapisanym studentem albo z błędami w danych
 	 */
 	public WynikZapisu<Student> dodaj(String imie, String nazwisko, Plec plec) {
 		Student nowy = new Student();
-		nowy.setImie(bezSpacji(imie));
-		nowy.setNazwisko(bezSpacji(nazwisko));
+		nowy.setImie(BialeZnaki.zwin(imie));
+		nowy.setNazwisko(BialeZnaki.zwin(nazwisko));
 		nowy.setPlec(plec);
 		List<String> bledy = walidatorEncji.bledy(nowy);
 		if (!bledy.isEmpty()) {
@@ -73,7 +74,7 @@ public class StudentService {
 	 * mogła się zestarzeć. Z tego samego powodu zapisany student nie ma pokoju: obiekt
 	 * z listy mógł mieć nieaktualny, a zapis przywróciłby go w bazie.
 	 *
-	 * @param student student ze zmienionymi danymi; obcięcie spacji i usunięcie pokoju
+	 * @param student student ze zmienionymi danymi; zwinięcie białych znaków i usunięcie pokoju
 	 *        zmieniają ten obiekt
 	 * @return wynik z zapisanym studentem albo z błędami w danych
 	 */
@@ -82,8 +83,8 @@ public class StudentService {
 			return new WynikZapisu<>(student,
 					List.of("Nie można zmienić danych zakwaterowanego studenta. Najpierw opróżnij akademik."));
 		}
-		student.setImie(bezSpacji(student.getImie()));
-		student.setNazwisko(bezSpacji(student.getNazwisko()));
+		student.setImie(BialeZnaki.zwin(student.getImie()));
+		student.setNazwisko(BialeZnaki.zwin(student.getNazwisko()));
 		List<String> bledy = walidatorEncji.bledy(student);
 		if (!bledy.isEmpty()) {
 			return new WynikZapisu<>(student, bledy);
@@ -119,17 +120,5 @@ public class StudentService {
 		return studentRepo.findById(student.getId())
 				.map(zBazy -> zBazy.getPokoj() != null)
 				.orElse(false);
-	}
-
-	/**
-	 * Obcina spacje na brzegach, bo takie dane trafiają do bazy. Długość sprawdza walidator
-	 * już na obciętym napisie, a napis z samych spacji staje się pusty; schemat pliku danych
-	 * ({@code xs:token}) i tak by go odrzucił, więc taki student psułby potem eksport.
-	 *
-	 * @param napis napis z formularza
-	 * @return napis bez spacji na początku i końcu; {@code null} zostaje {@code null}
-	 */
-	private static String bezSpacji(String napis) {
-		return napis == null ? null : napis.strip();
 	}
 }

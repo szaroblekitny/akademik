@@ -87,6 +87,38 @@ class PlikowanieTest {
 		Assertions.assertEquals(Plec.KOBIETA, lucja.getPlec());
 	}
 
+	/**
+	 * Schemat zwija białe znaki, zanim sprawdzi długość, więc przyjmuje taki plik. Encje mają
+	 * dostać teksty zwinięte tak samo, a nie surowe, z wcięciami z pliku.
+	 */
+	@Test
+	void testBialychZnakow() {
+		String xml = """
+				<akademik xmlns="urn:wojtekz:akademik:dane:1">
+				  <pokoje>
+				    <pokoj numer="  101  " miejsca="1"/>
+				    <pokoj numer="1   A" miejsca="2"/>
+				  </pokoje>
+				  <studenci>
+				    <student plec="KOBIETA">
+				      <imie>
+				        Anna
+				        Maria
+				      </imie>
+				      <nazwisko> Nowak </nazwisko>
+				    </student>
+				  </studenci>
+				</akademik>
+				""";
+
+		DaneZPliku dane = plikowanie.wczytajDane(strumien(xml));
+
+		Assertions.assertEquals(List.of("101", "1 A"),
+				dane.pokoje().stream().map(Pokoj::getNumerPokoju).toList());
+		Assertions.assertEquals("Anna Maria", dane.studenci().get(0).getImie());
+		Assertions.assertEquals("Nowak", dane.studenci().get(0).getNazwisko());
+	}
+
 	/** Plik niezgodny ze schematem: dwa pokoje o tym samym numerze. */
 	@Test
 	void testOdrzuceniaPlikuNiezgodnegoZeSchematem() {

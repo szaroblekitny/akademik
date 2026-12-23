@@ -80,7 +80,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   rekordu i czytanie go z bazy w akcji. W okienku potwierdzenia imię i nazwisko albo numer pokoju.
   Test E2E z dwiema kartami (dwa `Page` w jednym kontekście Playwrighta, czyli jedna sesja).
 - **Decyzja:** zrobić teraz: zakres widoku i nazwisko albo numer pokoju w pytaniu.
-- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (22.12.2026).
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (22.12.2026, commit `36eeaf5`).
   Błąd potwierdzony testami E2E (czerwona: 8 porażek na 30 w `StudenciIT` i `PokojeIT`,
   4 na 192 w testach jednostkowych). Nowa klasa `ZakresWidoku` (zakres Springa `view` na mapie widoku JSF,
   bo `@ViewScoped` działa tylko dla beanów CDI), rejestrowana w `MainConfiguration`; `StudentBean`
@@ -110,8 +110,15 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   znaków do jednej spacji) w usługach i w JAXB (`CollapsedStringAdapter`); unikalność sprawdzana
   na znormalizowanym numerze; w `DaneService.importuj` walidacja wszystkich encji przez
   `WalidatorEncji` przed kasowaniem, a błędy jako `NieprawidlowyPlikException`, czyli komunikat.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz: jedna reguła jak w `xs:token` w formularzach i przy wczytywaniu pliku.
+  Bez walidacji encji przed kasowaniem: po zwinięciu białych znaków schemat i encja sprawdzają to samo
+  (długość też liczą tak samo, próba z emoji to potwierdziła), więc nie wykryłaby niczego nowego.
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (23.12.2026).
+  Błąd potwierdzony testami (czerwona: 5 porażek na 198 w testach jednostkowych, 2 na 20 w `ImportIT`
+  i `PokojeIT`). Nowa klasa `BialeZnaki` zastąpiła `strip()` w `PokojService` i `StudentService`,
+  a pola `PokojXml` i `StudentXml` mają `CollapsedStringAdapter`. Test wycofania nieudanego importu
+  korzystał z tego błędu, więc teraz używa numeru `BLAD`, który odrzuca ograniczenie w bazie
+  `akademik_e2e` (`ograniczenie_e2e.sql`). Danych zapisanych wcześniej poprawka nie zmienia.
 
 ### A4. Hasło roli `postgres` w historii publicznego repozytorium (decyzja użytkownika)
 
