@@ -55,6 +55,7 @@
 		<!-- tokenu tu nie wpisujemy, repozytorium jest publiczne: -Dsonar.token=... w komendzie -->
 		<sonar.projectKey>Akademik</sonar.projectKey>
   		<sonar.java.pmd.reportPaths>${project.build.directory}/pmd.xml</sonar.java.pmd.reportPaths>
+  		<sonar.host.url>http://localhost:9000</sonar.host.url>
 	</properties>
 
 	<!-- Zarządzanie wersjami zależności przechodnich. Nic tu nie dodaje zależności,
