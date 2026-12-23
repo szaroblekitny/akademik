@@ -113,7 +113,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Decyzja:** zrobić teraz: jedna reguła jak w `xs:token` w formularzach i przy wczytywaniu pliku.
   Bez walidacji encji przed kasowaniem: po zwinięciu białych znaków schemat i encja sprawdzają to samo
   (długość też liczą tak samo, próba z emoji to potwierdziła), więc nie wykryłaby niczego nowego.
-- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (23.12.2026).
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (23.12.2026, commit `ac94c1d`).
   Błąd potwierdzony testami (czerwona: 5 porażek na 198 w testach jednostkowych, 2 na 20 w `ImportIT`
   i `PokojeIT`). Nowa klasa `BialeZnaki` zastąpiła `strip()` w `PokojService` i `StudentService`,
   a pola `PokojXml` i `StudentXml` mają `CollapsedStringAdapter`. Test wycofania nieudanego importu
@@ -128,8 +128,9 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   powtarzam w tym pliku.
 - **Propozycja:** jeśli to hasło jest gdziekolwiek nadal używane (rola `postgres`, inne usługi),
   zmienić je. Przepisywanie historii (`git filter-repo`) niewiele daje, bo kopie mogły już powstać.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** historii nie przepisywać. Hasło jest dawno zmienione i nigdzie nieużywane, a nowa historia
+  zmieniłaby hashe commitów, także te wpisane w audytach i w planie.
+- **Status:** zamknięte bez zmian w kodzie (23.12.2026).
 
 ---
 
