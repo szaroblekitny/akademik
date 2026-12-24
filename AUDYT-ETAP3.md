@@ -158,11 +158,15 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   nie wystarczy przy kwaterowaniu, bo zmienia ono studentów, a nie pokój, więc wersję pokoi podniesie
   jawna blokada. Bez wczytywania rekordu i przepisywania pól: `merge` sam porównuje wersje, a brak rekordu
   zgłasza tym samym wyjątkiem.
-- **Status:** B1a: zrobione, po zmianie sprawdzone w testach i w Tomcacie (23.12.2026). Błąd potwierdzony testami
+- **Status:** B1a: zrobione, po zmianie sprawdzone w testach i w Tomcacie (23.12.2026, commit `7162633`). Błąd potwierdzony testami
   (czerwona: 8 porażek na 210 w testach jednostkowych, 5 na 38 w `StudenciIT` i `PokojeIT`). Pole `wersja`
   w obu encjach i kolumna w bazie (istniejące bazy przerabia `wersje.sql`). Usługi wysyłają zmianę do bazy
   od razu, bo konflikt wykryty przy zatwierdzaniu JTA daje ogólny `UnexpectedRollbackException`.
-  Na ekranie komunikat i odświeżenie strony. B1b: otwarte.
+  Na ekranie komunikat i odświeżenie strony. B1b: zrobione, po zmianie
+  sprawdzone w testach i w Tomcacie (24.12.2026). Błąd potwierdzony testami (czerwona: 6 porażek na 216 testów
+  jednostkowych). Kwaterowanie blokuje pokoje i podnosi ich wersje, a kwaterowanie i opróżnianie wysyłają
+  zmiany do bazy przed końcem metody. Na ekranie komunikat i odświeżenie strony, bez automatycznego
+  powtarzania.
 
 ### B2. Strona błędu pokazuje treść wyjątku, także z SQL, każdemu zalogowanemu
 
@@ -270,6 +274,22 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   z wynikiem i opis. Do sprawdzenia przy pull requeście: `Tests run: 186, Failures: 0, Errors: 0`. Commit `6c339c9`.
 
 ---
+
+### B10. Limit czasu transakcji to 10 sekund zamiast 300, a czekanie na blokadę nie ma limitu (dopisane 24.12.2026)
+
+- **Gdzie:** `conf/TransakcjeConfiguration.java` (`userTransaction()`), połączenia z PostgreSQL.
+- **Problem:** `UserTransaction.setTransactionTimeout(300)` ustawia limit tylko w wątku, który je wywołał,
+  czyli w wątku startowym. W wątkach obsługujących strony działa domyślne 10 sekund Atomikosa.
+  Potwierdzone próbą: transakcja trwająca 14 sekund w wątku startowym się zatwierdza, a w innym jest
+  wycofywana. Atomikos nie przerywa przy tym pracy, tylko nie pozwala jej zatwierdzić. Osobno: operacja,
+  która trafi na wiersz zablokowany przez inną sesję, czeka bez końca.
+- **Scenariusz:** import dużego pliku trwa ponad 10 sekund i się wycofuje; ktoś zostawia w `psql` otwartą
+  transakcję ze zmienionym studentem i strona kwaterowania wisi, aż tamta transakcja się skończy.
+- **Propozycja:** limit transakcji w menedżerze Springa (`setDefaultTimeout(300)`), z testem w innym wątku;
+  `lock_timeout` 5 sekund w PostgreSQL. Sprawdzić, czy jego przekroczenie daje `ConcurrencyFailureException`,
+  czyli komunikat w `ZakwaterujBean`, i co widać przy edycji, kasowaniu i imporcie.
+- **Decyzja:** zrobić obie rzeczy w jednym kroku, po commicie B1b (24.12.2026).
+- **Status:** otwarty
 
 ## Niski priorytet
 

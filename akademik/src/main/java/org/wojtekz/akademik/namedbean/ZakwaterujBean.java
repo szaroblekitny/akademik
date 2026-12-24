@@ -9,6 +9,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.core.Akademik;
 import org.wojtekz.akademik.core.WynikKwaterowania;
@@ -17,6 +18,11 @@ import org.wojtekz.akademik.core.WynikKwaterowania;
  * Bean do obsługi kwaterowania i opróżniania akademika.
  * Robi to metoda {@link org.wojtekz.akademik.core.Akademik#zakwateruj}
  * wywoływana w tym komponencie.
+ * <p>
+ * Gdy w tym samym czasie ktoś inny zmienił pokój albo studenta, nic się nie zapisuje, a użytkownik
+ * dostaje komunikat i odświeżoną stronę. Bean nie powtarza operacji sam, bo po cudzej zmianie
+ * wynik mógłby być inny, niż użytkownik oczekuje. {@link ConcurrencyFailureException} obejmuje
+ * i konflikt wersji, i zakleszczenie, które baza przerywa, wycofując jedną z transakcji.
  * 
  * @author Wojciech Zaręba
  *
@@ -78,7 +84,12 @@ public class ZakwaterujBean implements Serializable {
 	 */
 	public String zakwateruj() {
 		logg.debug("------> zakwateruj w Beanie");
-		WynikKwaterowania wynik = akademik.zakwaterujOdNowa();
+		WynikKwaterowania wynik;
+		try {
+			wynik = akademik.zakwaterujOdNowa();
+		} catch (ConcurrencyFailureException konflikt) {
+			return zglosKonflikt("Kwaterowanie", "Kwaterunek nie został zapisany", konflikt);
+		}
 		Severity poziom = wynik.udane() ? FacesMessage.SEVERITY_INFO : FacesMessage.SEVERITY_ERROR;
 		komunikaty.addMessage(poziom, "Kwaterowanie", wynik.komunikat(), null);
 		return nawigacja.odswiezStrone();
@@ -92,8 +103,27 @@ public class ZakwaterujBean implements Serializable {
 	 */
 	public String oproznij() {
 		logg.debug("------> oproznij w Beanie");
-		akademik.oproznij();
+		try {
+			akademik.oproznij();
+		} catch (ConcurrencyFailureException konflikt) {
+			return zglosKonflikt("Opróżnianie", "Akademik nie został opróżniony", konflikt);
+		}
 		komunikaty.addMessage("Opróżnianie", "Akademik opróżniony");
+		return nawigacja.odswiezStrone();
+	}
+
+	/**
+	 * Ktoś zmienił dane w trakcie operacji: komunikat i odświeżenie strony.
+	 *
+	 * @param tytul tytuł komunikatu
+	 * @param skutek co się nie udało, pełnym zdaniem bez kropki
+	 * @param konflikt wyjątek z usługi; do logu idzie tylko jego rodzaj
+	 * @return przekierowanie na bieżącą stronę
+	 */
+	private String zglosKonflikt(String tytul, String skutek, ConcurrencyFailureException konflikt) {
+		logg.info("------> {}: konflikt z cudzą zmianą, {}", tytul, konflikt.getClass().getSimpleName());
+		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, tytul,
+				"Ktoś w międzyczasie zmienił dane. " + skutek + ", spróbuj ponownie.", null);
 		return nawigacja.odswiezStrone();
 	}
 
