@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.web.WebAppConfiguration;
@@ -30,6 +31,7 @@ import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
+import org.wojtekz.akademik.service.PokojService;
 
 /**
  * Test beana JSF dla pokoi. Generalnie chodzi o to, że Sonar
@@ -342,6 +344,39 @@ class PokojBeanTest {
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Usunięcie"), contains("Ktoś w międzyczasie"), isNull());
 		Assertions.assertTrue(pokojRepository.findById(usuwany.getId()).isPresent(), "Zmieniony pokój nie może zniknąć");
 		Assertions.assertEquals(5, zListy("100").getLiczbaMiejsc());
+	}
+
+	/**
+	 * Ktoś trzyma blokadę na pokoju i baza przerwała czekanie: komunikat i odświeżenie strony,
+	 * a nie strona błędu. Dane się jeszcze nie zmieniły, więc komunikat jest inny niż przy konflikcie.
+	 */
+	@Test
+	void testEdycjiPrzyCudzejBlokadzie() {
+		PokojService zablokowana = mock(PokojService.class);
+		when(zablokowana.zmien(any())).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		testowanyBean.setPokojService(zablokowana);
+
+		Assertions.assertDoesNotThrow(
+				() -> testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, new Pokoj())));
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Edycja",
+				"Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+		verify(nawigacja).odswiezStroneOdRazu();
+	}
+
+	/** Tak samo przy kasowaniu. */
+	@Test
+	void testUsunieciaPrzyCudzejBlokadzie() {
+		PokojService zablokowana = mock(PokojService.class);
+		when(zablokowana.usun(any())).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		testowanyBean.setPokojService(zablokowana);
+		testowanyBean.setWybranyPokoj(new Pokoj());
+
+		Assertions.assertDoesNotThrow(() -> testowanyBean.deletePokoj());
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
+				"Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+		verify(nawigacja).odswiezStroneOdRazu();
 	}
 
 	/**

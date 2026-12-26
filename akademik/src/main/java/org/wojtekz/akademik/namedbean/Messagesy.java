@@ -4,6 +4,8 @@ import jakarta.faces.application.FacesMessage;
 import jakarta.faces.application.FacesMessage.Severity;
 import jakarta.faces.context.FacesContext;
 
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,8 +22,36 @@ import org.springframework.stereotype.Component;
 public class Messagesy {
 
 	/** Zapis albo usunięcie rekordu, który ktoś inny zmienił lub usunął po wczytaniu strony. */
-	public static final String KONFLIKT = "Ktoś w międzyczasie zmienił lub usunął te dane."
+	public static final String ZMIENIONE_DANE = "Ktoś w międzyczasie zmienił lub usunął te dane."
 			+ " Sprawdź je i spróbuj ponownie.";
+
+	/** Baza przerwała czekanie na dane, które ktoś inny właśnie zapisuje. */
+	public static final String BLOKADA = "Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.";
+
+	/**
+	 * Komunikat dla operacji na jednym rekordzie, która weszła w konflikt z cudzą pracą.
+	 *
+	 * @param konflikt wyjątek z usługi: {@link PessimisticLockingFailureException} oznacza cudzą
+	 *        blokadę albo zakleszczenie, każdy inny niezgodność wersji
+	 * @return {@link #BLOKADA} albo {@link #ZMIENIONE_DANE}
+	 */
+	public static String opisKonfliktu(ConcurrencyFailureException konflikt) {
+		return konflikt instanceof PessimisticLockingFailureException ? BLOKADA : ZMIENIONE_DANE;
+	}
+
+	/**
+	 * Komunikat dla operacji na wszystkich danych naraz (kwaterowanie, opróżnianie, import),
+	 * która weszła w konflikt z cudzą pracą. Mówi też, że nic się nie zapisało.
+	 *
+	 * @param konflikt wyjątek z usługi, jak w {@link #opisKonfliktu(ConcurrencyFailureException)}
+	 * @param skutek co się nie udało, pełnym zdaniem bez kropki
+	 * @return komunikat dla użytkownika
+	 */
+	public static String opisKonfliktu(ConcurrencyFailureException konflikt, String skutek) {
+		return konflikt instanceof PessimisticLockingFailureException
+				? skutek + ". " + BLOKADA
+				: "Ktoś w międzyczasie zmienił dane. " + skutek + ", spróbuj ponownie.";
+	}
 
 	/**
 	 * Tu dodajemy komunikat i tytuł, a on ma być wyświetlony na stronce JSF.

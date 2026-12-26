@@ -12,7 +12,7 @@ import org.apache.logging.log4j.Logger;
 import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
-import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.conf.ZakresWidoku;
 import org.wojtekz.akademik.core.PolskaKolejnosc;
@@ -148,8 +148,8 @@ public class PokojBean implements Serializable {
 		WynikZapisu<Pokoj> wynik;
 		try {
 			wynik = pokojService.zmien(event.getObject());
-		} catch (OptimisticLockingFailureException konflikt) {
-			zglosKonflikt("Edycja", event.getObject().getId());
+		} catch (ConcurrencyFailureException konflikt) {
+			zglosKonflikt("Edycja", event.getObject().getId(), konflikt);
 			return;
 		}
 		if (!wynik.udany()) {
@@ -216,8 +216,8 @@ public class PokojBean implements Serializable {
 		WynikZapisu<Pokoj> wynik;
 		try {
 			wynik = pokojService.usun(this.wybranyPokoj);
-		} catch (OptimisticLockingFailureException konflikt) {
-			zglosKonflikt("Usunięcie", this.wybranyPokoj.getId());
+		} catch (ConcurrencyFailureException konflikt) {
+			zglosKonflikt("Usunięcie", this.wybranyPokoj.getId(), konflikt);
 			return;
 		}
 		if (!wynik.udany()) {
@@ -249,15 +249,16 @@ public class PokojBean implements Serializable {
 	}
 
 	/**
-	 * Ktoś zmienił albo usunął rekord po wczytaniu listy: komunikat i odświeżenie strony,
-	 * żeby użytkownik zobaczył aktualne dane i sam zdecydował, co dalej.
+	 * Ktoś zmienił albo usunął rekord po wczytaniu listy albo właśnie go zmienia: komunikat
+	 * i odświeżenie strony, żeby użytkownik zobaczył aktualne dane i sam zdecydował, co dalej.
 	 *
 	 * @param tytul tytuł komunikatu
 	 * @param id rekord, którego nie udało się zapisać albo usunąć
+	 * @param konflikt wyjątek z usługi; do logu idzie tylko jego rodzaj
 	 */
-	private void zglosKonflikt(String tytul, long id) {
-		logg.info("-----> {}: konflikt z cudzą zmianą, ID {}", tytul, id);
-		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, tytul, Messagesy.KONFLIKT, null);
+	private void zglosKonflikt(String tytul, long id, ConcurrencyFailureException konflikt) {
+		logg.info("-----> {}: konflikt z cudzą zmianą, ID {}, {}", tytul, id, konflikt.getClass().getSimpleName());
+		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, tytul, Messagesy.opisKonfliktu(konflikt), null);
 		odswiez();
 	}
 

@@ -19,7 +19,6 @@ import com.atomikos.icatch.jta.UserTransactionImp;
 import com.atomikos.icatch.jta.UserTransactionManager;
 import com.atomikos.jdbc.AtomikosDataSourceBean;
 
-import jakarta.transaction.SystemException;
 import jakarta.transaction.UserTransaction;
 
 /**
@@ -37,6 +36,12 @@ import jakarta.transaction.UserTransaction;
 @Configuration
 public class TransakcjeConfiguration {
 	private static final Logger logg = LogManager.getLogger();
+
+	/**
+	 * Limit czasu jednej transakcji. Więcej Atomikos domyślnie nie przyjmuje
+	 * ({@code com.atomikos.icatch.max_timeout}).
+	 */
+	private static final int LIMIT_TRANSAKCJI_W_SEKUNDACH = 300;
 
 	/**
 	 * Licznik pul połączeń w tej maszynie wirtualnej. Atomikos rejestruje zasoby
@@ -130,7 +135,7 @@ public class TransakcjeConfiguration {
 	}
 
 	/**
-	 * JTA UserTransaction Atomikosa z limitem czasu transakcji 300 sekund.
+	 * JTA UserTransaction Atomikosa. Limit czasu ustawia {@link #transactionManager()}.
 	 *
 	 * @return UserTransaction
 	 */
@@ -138,18 +143,17 @@ public class TransakcjeConfiguration {
 	@DependsOn("userTransactionService")
 	public UserTransaction userTransaction() {
 		logg.debug("----->>> UserTransaction bean configuration");
-		UserTransaction userTransaction = new UserTransactionImp();
-		try {
-			userTransaction.setTransactionTimeout(300);
-		} catch (SystemException se) {
-			logg.error("----->>> Nie udało się ustawić limitu czasu transakcji", se);
-		}
-		return userTransaction;
+		return new UserTransactionImp();
 	}
 
 	/**
 	 * PlatformTransactionManager dla aplikacji skonfigurowany jako JTA
-	 * i obsługiwany przez Atomikosa.
+	 * i obsługiwany przez Atomikosa. Podaje mu limit czasu przy otwieraniu każdej transakcji.
+	 * Samo {@code UserTransaction.setTransactionTimeout} by nie wystarczyło: działa tylko w wątku,
+	 * który je wywołał, czyli przy starcie aplikacji, a żądania obsługują inne wątki i dostałyby
+	 * domyślne 10 sekund Atomikosa.
+	 * <p>
+	 * Przekroczenie limitu nie przerywa pracy, ale transakcji nie da się już zatwierdzić.
 	 *
 	 * @return PlatformTransactionManager
 	 */
@@ -160,6 +164,7 @@ public class TransakcjeConfiguration {
 		JtaTransactionManager transactionManager = new JtaTransactionManager();
 		transactionManager.setUserTransaction(userTransaction());
 		transactionManager.setTransactionManager(atomikosTransactionManager());
+		transactionManager.setDefaultTimeout(LIMIT_TRANSAKCJI_W_SEKUNDACH);
 
 		return transactionManager;
 	}

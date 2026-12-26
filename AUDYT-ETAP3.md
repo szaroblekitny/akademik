@@ -168,7 +168,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   zmiany do bazy przed końcem metody. Na ekranie komunikat i odświeżenie strony, bez automatycznego
   powtarzania.
   Uzupełnienie: wersję podnosi też trigger w bazie (`trigger_wersji.sql`), żeby aplikacja zauważyła zmiany
-  zrobione ręcznie w SQL; sprawdzony w bazie i w testach E2E (26.12.2026).
+  zrobione ręcznie w SQL; sprawdzony w bazie i w testach E2E (26.12.2026, commit `1ff0797`).
 
 ### B2. Strona błędu pokazuje treść wyjątku, także z SQL, każdemu zalogowanemu
 
@@ -291,7 +291,10 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   `lock_timeout` 5 sekund w PostgreSQL. Sprawdzić, czy jego przekroczenie daje `ConcurrencyFailureException`,
   czyli komunikat w `ZakwaterujBean`, i co widać przy edycji, kasowaniu i imporcie.
 - **Decyzja:** zrobić obie rzeczy w jednym kroku, po commicie B1b (24.12.2026).
-- **Status:** otwarty
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (26.12.2026). Błąd potwierdzony testami (czerwona:
+  8 porażek na 224 testy jednostkowe). Limit transakcji podaje menedżer Springa, `lock_timeout` ustawia
+  w bazie `limit_czekania.sql`, a edycja, kasowanie, kwaterowanie, opróżnianie i import pokazują
+  przy cudzej blokadzie osobny komunikat, dobierany w jednym miejscu (`Messagesy.opisKonfliktu`).
 
 ## Niski priorytet
 

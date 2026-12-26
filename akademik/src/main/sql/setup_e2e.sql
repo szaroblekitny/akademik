@@ -24,6 +24,7 @@ SET ROLE tomcat;
 \ir create_pokoj.sql
 \ir create_student.sql
 \ir trigger_wersji.sql
+\ir limit_czekania.sql
 \ir create_uzytkownik.sql
 \ir ograniczenie_e2e.sql
 

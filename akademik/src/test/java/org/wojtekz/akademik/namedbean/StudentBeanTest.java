@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.web.WebAppConfiguration;
@@ -28,6 +29,7 @@ import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
+import org.wojtekz.akademik.service.StudentService;
 import org.wojtekz.akademik.util.DaneTestowe;
 
 
@@ -341,6 +343,39 @@ class StudentBeanTest {
 				contains("Ktoś w międzyczasie"), isNull());
 		Assertions.assertTrue(studentRepo.findById(student.getId()).isPresent(), "Zmieniony student nie może zniknąć");
 		Assertions.assertEquals("Poprawiony", zListy(student.getId()).getNazwisko());
+	}
+
+	/**
+	 * Ktoś trzyma blokadę na studencie i baza przerwała czekanie: komunikat i odświeżenie strony,
+	 * a nie strona błędu. Dane się jeszcze nie zmieniły, więc komunikat jest inny niż przy konflikcie.
+	 */
+	@Test
+	void testEdycjiPrzyCudzejBlokadzie() {
+		StudentService zablokowana = mock(StudentService.class);
+		when(zablokowana.zmien(any())).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		studentBean.setStudentService(zablokowana);
+
+		Assertions.assertDoesNotThrow(
+				() -> studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, new Student())));
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta",
+				"Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+		verify(nawigacja).odswiezStroneOdRazu();
+	}
+
+	/** Tak samo przy kasowaniu. */
+	@Test
+	void testUsunieciaPrzyCudzejBlokadzie() {
+		StudentService zablokowana = mock(StudentService.class);
+		when(zablokowana.usun(any())).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		studentBean.setStudentService(zablokowana);
+		studentBean.setWybranyStudent(new Student());
+
+		Assertions.assertDoesNotThrow(() -> studentBean.deleteStudent());
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
+				"Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+		verify(nawigacja).odswiezStroneOdRazu();
 	}
 
 	/** Dwie edycje tego samego wiersza bez odświeżenia strony: własna wcześniejsza zmiana to nie konflikt. */

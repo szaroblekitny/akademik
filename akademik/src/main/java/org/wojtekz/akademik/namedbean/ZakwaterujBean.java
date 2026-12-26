@@ -22,7 +22,8 @@ import org.wojtekz.akademik.core.WynikKwaterowania;
  * Gdy w tym samym czasie ktoś inny zmienił pokój albo studenta, nic się nie zapisuje, a użytkownik
  * dostaje komunikat i odświeżoną stronę. Bean nie powtarza operacji sam, bo po cudzej zmianie
  * wynik mógłby być inny, niż użytkownik oczekuje. {@link ConcurrencyFailureException} obejmuje
- * i konflikt wersji, i zakleszczenie, które baza przerywa, wycofując jedną z transakcji.
+ * konflikt wersji, zbyt długie czekanie na cudzą blokadę i zakleszczenie; komunikat dobiera
+ * {@link Messagesy#opisKonfliktu(ConcurrencyFailureException, String)}.
  * 
  * @author Wojciech Zaręba
  *
@@ -113,7 +114,7 @@ public class ZakwaterujBean implements Serializable {
 	}
 
 	/**
-	 * Ktoś zmienił dane w trakcie operacji: komunikat i odświeżenie strony.
+	 * Ktoś zmienił dane w trakcie operacji albo właśnie je zmienia: komunikat i odświeżenie strony.
 	 *
 	 * @param tytul tytuł komunikatu
 	 * @param skutek co się nie udało, pełnym zdaniem bez kropki
@@ -123,7 +124,7 @@ public class ZakwaterujBean implements Serializable {
 	private String zglosKonflikt(String tytul, String skutek, ConcurrencyFailureException konflikt) {
 		logg.info("------> {}: konflikt z cudzą zmianą, {}", tytul, konflikt.getClass().getSimpleName());
 		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, tytul,
-				"Ktoś w międzyczasie zmienił dane. " + skutek + ", spróbuj ponownie.", null);
+				Messagesy.opisKonfliktu(konflikt, skutek), null);
 		return nawigacja.odswiezStrone();
 	}
 

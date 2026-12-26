@@ -171,14 +171,11 @@ class ZakwaterujBeanTest {
 				"Ktoś w międzyczasie zmienił dane. Kwaterunek nie został zapisany, spróbuj ponownie.", null);
 	}
 
-	/**
-	 * To samo przy opróżnianiu, tym razem dla zakleszczenia: dwie transakcje czekały na siebie
-	 * nawzajem i baza przerwała jedną z nich.
-	 */
+	/** To samo przy opróżnianiu. */
 	@Test
 	void testKonfliktuPrzyOproznianiu() {
 		Akademik akademik = mock(Akademik.class);
-		doThrow(new CannotAcquireLockException("zakleszczenie testowe")).when(akademik).oproznij();
+		doThrow(new OptimisticLockingFailureException("konflikt testowy")).when(akademik).oproznij();
 		zakwaterujBean.setAkademik(akademik);
 
 		String przejscie = Assertions.assertDoesNotThrow(() -> zakwaterujBean.oproznij());
@@ -186,6 +183,37 @@ class ZakwaterujBeanTest {
 		Assertions.assertEquals(ODSWIEZENIE, przejscie);
 		Mockito.verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Opróżnianie",
 				"Ktoś w międzyczasie zmienił dane. Akademik nie został opróżniony, spróbuj ponownie.", null);
+	}
+
+	/**
+	 * Ktoś trzyma blokadę i baza przerwała czekanie (tak samo zgłasza zakleszczenie). Dane się
+	 * jeszcze nie zmieniły, więc komunikat jest inny niż przy konflikcie.
+	 */
+	@Test
+	void testKwaterowaniaPrzyCudzejBlokadzie() {
+		Akademik akademik = mock(Akademik.class);
+		when(akademik.zakwaterujOdNowa()).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		zakwaterujBean.setAkademik(akademik);
+
+		String przejscie = Assertions.assertDoesNotThrow(() -> zakwaterujBean.zakwateruj());
+
+		Assertions.assertEquals(ODSWIEZENIE, przejscie);
+		Mockito.verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Kwaterowanie",
+				"Kwaterunek nie został zapisany. Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+	}
+
+	/** To samo przy opróżnianiu. */
+	@Test
+	void testOproznianiaPrzyCudzejBlokadzie() {
+		Akademik akademik = mock(Akademik.class);
+		doThrow(new CannotAcquireLockException("blokada testowa")).when(akademik).oproznij();
+		zakwaterujBean.setAkademik(akademik);
+
+		String przejscie = Assertions.assertDoesNotThrow(() -> zakwaterujBean.oproznij());
+
+		Assertions.assertEquals(ODSWIEZENIE, przejscie);
+		Mockito.verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Opróżnianie",
+				"Akademik nie został opróżniony. Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
 	}
 
 	private static Student student(String imie, String nazwisko) {
