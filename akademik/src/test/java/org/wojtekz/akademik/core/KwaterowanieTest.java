@@ -28,8 +28,7 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * pokoi. Przypadki z dopiskiem „(padał)” nie przechodziły przy starym algorytmie.
  * <p>
  * Każdy przypadek podaje pojemności pokoi w kolejności ID (sekwencja nadaje pokojom rosnące ID
- * w kolejności zapisu, a {@code findAll()} bez {@code ORDER BY} zwraca je w HSQLDB w praktyce
- * według ID).
+ * w kolejności zapisu, a kwaterowanie wczytuje je według ID).
  * Po kwaterowaniu test sprawdza, że wszyscy mają pokój, a przy okazji, że żaden pokój nie
  * jest przepełniony i nie mieszkają w nim razem kobiety i mężczyźni.
  */

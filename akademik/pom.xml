@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.wojtekz</groupId>
 	<artifactId>akademik</artifactId>
-	<version>0.93-SNAPSHOT</version>
+	<version>0.94-SNAPSHOT</version>
 	<packaging>war</packaging>
 	
 	<name>Manager akademika</name>
@@ -23,7 +23,6 @@
 		<hibernate.version>7.4.18.Final</hibernate.version>
 		<spring-data-jpa.version>4.2.1</spring-data-jpa.version>
 		<log4j.version>2.26.1</log4j.version>
-		<hsqldb.version>2.7.4</hsqldb.version>
 		<!-- JAXB (Jakarta XML Binding): API i implementacja z GlassFisha; 4.0 = Jakarta EE 10 i 11 -->
 		<jaxb-api.version>4.0.6</jaxb-api.version>
 		<jaxb-runtime.version>4.0.10</jaxb-runtime.version>
@@ -301,12 +300,6 @@
 		</dependency>
 		
 		
-		<dependency>
-			<groupId>org.hsqldb</groupId>
-			<artifactId>hsqldb</artifactId>
-			<version>${hsqldb.version}</version>
-			<scope>test</scope>
-		</dependency>
 		
 		<dependency>
 			<groupId>org.springframework</groupId>
@@ -448,6 +441,11 @@
     				     daje ostrzeżenie, a w przyszłych wersjach będzie zablokowane.
     				     @{argLine} to ustawienia agenta JaCoCo (pokrycie kodu) - zachowujemy je. -->
     				<argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+    				<!-- Hasło roli tomcat do bazy akademik_test, to samo co dla bazy E2E (settings.xml).
+    				     Zmienna środowiskowa, bo właściwości systemowe trafiają do raportów z testów. -->
+    				<environmentVariables>
+    					<AKADEMIK_TEST_HASLO>${akademik.e2e.haslo}</AKADEMIK_TEST_HASLO>
+    				</environmentVariables>
     			</configuration>
 			</plugin>
 

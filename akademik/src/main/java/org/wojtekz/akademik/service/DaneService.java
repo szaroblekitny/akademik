@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +47,9 @@ import org.wojtekz.akademik.repo.StudentRepository;
 @Transactional
 public class DaneService {
 	private static final Logger logg = LogManager.getLogger();
+
+	/** Kolejność w eksporcie. ID rosną w kolejności zapisu, więc jest taka jak w importowanym pliku. */
+	private static final Sort WEDLUG_ID = Sort.by("id");
 
 	private final Plikowanie plikowanie;
 	private final PokojRepository pokojRepo;
@@ -94,14 +98,17 @@ public class DaneService {
 	 * Zapisuje wszystkie pokoje i wszystkich studentów z bazy do jednego pliku.
 	 * {@code readOnly = true}: transakcja tylko do odczytu, Hibernate nie musi
 	 * śledzić zmian w obiektach. Pusta baza daje poprawny plik bez rekordów.
+	 * <p>
+	 * Rekordy są w kolejności ID, więc eksport zaraz po imporcie ma tę samą kolejność co plik,
+	 * a zmiana jednego rekordu nie przestawia pozostałych.
 	 *
 	 * @param out cel zapisu; metoda go nie zamyka
 	 * @return ile pokoi i ilu studentów zapisano do pliku
 	 */
 	@Transactional(readOnly = true)
 	public LiczbaRekordow eksportuj(OutputStream out) {
-		List<Pokoj> pokoje = pokojRepo.findAll();
-		List<Student> studenci = studentRepo.findAll();
+		List<Pokoj> pokoje = pokojRepo.findAll(WEDLUG_ID);
+		List<Student> studenci = studentRepo.findAll(WEDLUG_ID);
 		plikowanie.zapiszDane(out, pokoje, studenci);
 
 		LiczbaRekordow wynik = new LiczbaRekordow(pokoje.size(), studenci.size());

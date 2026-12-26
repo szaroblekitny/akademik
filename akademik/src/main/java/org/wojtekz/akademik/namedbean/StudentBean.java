@@ -224,7 +224,7 @@ public class StudentBean implements Serializable {
 	 * kwaterowanie nie zmienia kolejności wierszy (pokoje z mieszkańcami pokazuje raport).
 	 * Sortuje Java, a nie baza ({@code ORDER BY}):
 	 * {@link PolskaKolejnosc} (polski {@code Collator}) daje tę samą kolejność liter
-	 * w testach (HSQLDB), w Tomcacie (PostgreSQL) i w raporcie kwaterunku, niezależnie
+	 * w testach, w Tomcacie i w raporcie kwaterunku, niezależnie
 	 * od ustawień bazy.
 	 */
 	public void wczytaj() {

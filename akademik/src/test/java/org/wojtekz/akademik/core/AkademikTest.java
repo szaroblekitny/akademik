@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -170,13 +171,12 @@ class AkademikTest {
 		Assertions.assertEquals(1, wynik.niezakwaterowani());
 		Assertions.assertEquals("Bez miejsca zostało osób: 1 (kobiet: 0, mężczyzn: 1)", wynik.komunikat());
 		
-		List<Pokoj> wszystkiePokBaza = pokojRepo.findAll();
 		long ileBaza = pokojRepo.count();
 		long ilePoko = pokoje.size();
 		Assertions.assertEquals(ilePoko, ileBaza);
 		
-		Assertions.assertEquals(pokoje.get(0).getNumerPokoju(), wszystkiePokBaza.get(0).getNumerPokoju());
-		Assertions.assertEquals(pokoje.get(1).getNumerPokoju(), wszystkiePokBaza.get(1).getNumerPokoju());
+		Assertions.assertEquals(Set.of("101", "102"),
+				pokojRepo.findAll().stream().map(Pokoj::getNumerPokoju).collect(Collectors.toSet()));
 	}
 	
 	/**
@@ -229,8 +229,7 @@ class AkademikTest {
 			wyswietlMieszkancow(mieszkancy);
 		}
 		//----
-		Assertions.assertEquals("Janina", mieszkancy.get(0).getImie(), "Oczekuję Janiny, a nie mam");
-		Assertions.assertEquals("Małgorzata", mieszkancy.get(1).getImie(), "Oczekuję Małgorzaty, a nie mam");
+		Assertions.assertEquals(Set.of("Janina", "Małgorzata"), imiona(mieszkancy));
 		logg.trace("--------+> drugi pokój");
 		// -- drugi pokój
 		testowanyPokoj = pokojRepo.findById(daneTestowe.getPokoj2().getId());
@@ -242,10 +241,7 @@ class AkademikTest {
 			logg.trace("--------+> mieszkańcy pok. 102");
 			wyswietlMieszkancow(mieszkancy);
 		}
-		// Studenci są ładowani z bazy testowe wg identyfikatorów z pola ID
-		Assertions.assertEquals("Jan", mieszkancy.get(0).getImie());
-		Assertions.assertEquals("Adam", mieszkancy.get(1).getImie());
-		Assertions.assertEquals("Mirosław", mieszkancy.get(2).getImie());
+		Assertions.assertEquals(Set.of("Jan", "Adam", "Mirosław"), imiona(mieszkancy));
 		// -- trzeci pokój
 		testowanyPokoj = pokojRepo.findById(daneTestowe.getPokoj3().getId());
 		Assertions.assertTrue(testowanyPokoj.isPresent());
@@ -256,7 +252,12 @@ class AkademikTest {
 			wyswietlMieszkancow(mieszkancy);
 		}
 
-		Assertions.assertEquals("Ignacy", mieszkancy.get(0).getImie(), "Oczekuję Ignacego w pok. 3");
+		Assertions.assertEquals(Set.of("Ignacy"), imiona(mieszkancy));
+	}
+
+	/** Imiona jako zbiór, bo zapytanie o mieszkańców pokoju nie ustala ich kolejności. */
+	private static Set<String> imiona(List<Student> studenci) {
+		return studenci.stream().map(Student::getImie).collect(Collectors.toSet());
 	}
 
 	/**

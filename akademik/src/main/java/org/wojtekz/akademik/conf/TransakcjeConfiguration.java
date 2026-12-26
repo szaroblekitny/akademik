@@ -25,7 +25,7 @@ import jakarta.transaction.UserTransaction;
  * Transakcje JTA (Jakarta Transactions) z menedżerem Atomikos, wspólne dla aplikacji
  * w Tomcacie i dla testów. Różni się tylko źródło danych XA: konfiguracja, która importuje
  * tę klasę, musi dostarczyć bean {@link XADataSource} (w Tomcacie PostgreSQL z JNDI,
- * w testach HSQLDB w pamięci).
+ * w testach osobna baza PostgreSQL).
  * <p>
  * Atomikos dołącza do transakcji JTA tylko połączenia ze swojej puli
  * ({@link AtomikosDataSourceBean}). Połączenie spoza niej pracowałoby w trybie autocommit:

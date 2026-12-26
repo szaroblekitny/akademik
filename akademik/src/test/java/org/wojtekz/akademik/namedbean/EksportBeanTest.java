@@ -29,7 +29,7 @@ import org.wojtekz.akademik.service.DaneService;
 
 /**
  * Test beana eksportu (krok 2.2 planu naprawczego). Bean działa na prawdziwej
- * usłudze {@code DaneService} i testowej bazie HSQLDB, a pobrany plik czytamy
+ * usłudze {@code DaneService} i testowej bazie, a pobrany plik czytamy
  * z powrotem przez {@link Plikowanie#wczytajDane}.
  * <p>
  * {@link WebAppConfiguration}: bean ma zasięg sesji, więc test potrzebuje

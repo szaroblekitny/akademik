@@ -36,7 +36,7 @@ import org.wojtekz.akademik.service.DaneService;
 /**
  * Test beana importu (krok 2.3 planu naprawczego). Przesłany plik udaje mock
  * {@link UploadedFile} z Mockito, a komunikaty JSF mock {@link Messagesy}, bo w teście
- * nie ma {@code FacesContext}. Usługa i baza HSQLDB są prawdziwe.
+ * nie ma {@code FacesContext}. Usługa i baza są prawdziwe.
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 // metody zmieniające dane wolno wołać tylko kierownikowi

@@ -1,5 +1,5 @@
-# Testy jednostkowe i integracyjne (HSQLDB) przy każdym pushu na master i każdym pull requeście.
-# Testy E2E wymagają PostgreSQL i Tomcata, więc uruchamia się je lokalnie.
+# Testy jednostkowe i integracyjne na PostgreSQL przy każdym pushu na master i każdym pull requeście.
+# Testy E2E wymagają też Tomcata i przeglądarki, więc uruchamia się je lokalnie.
 name: Testy
 on:
   push:
@@ -15,6 +15,25 @@ jobs:
     runs-on: ubuntu-latest
     # bez limitu zawieszony przebieg czekałby 6 godzin
     timeout-minutes: 15
+    # Hasło bazy, która istnieje tylko na czas tego przebiegu i nie jest dostępna z zewnątrz.
+    # Celowo nie sekret: przebiegi z pull requestów Dependabota nie dostają sekretów.
+    env:
+      HASLO_BAZY: tylko-do-testow
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: tomcat
+          POSTGRES_PASSWORD: tylko-do-testow
+          POSTGRES_DB: akademik_test
+        ports:
+          - 5432:5432
+        # kroki ruszają dopiero, gdy baza przyjmuje połączenia
+        options: >-
+          --health-cmd "pg_isready -U tomcat -d akademik_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     defaults:
       run:
         working-directory: akademik
@@ -26,4 +45,9 @@ jobs:
           java-version: '21'
           # biblioteki z ~/.m2 przechowywane między przebiegami
           cache: maven
-      - run: mvn -B test
+      - name: Tabele w bazie testowej
+        env:
+          PGPASSWORD: ${{ env.HASLO_BAZY }}
+        run: psql -h localhost -U tomcat -d akademik_test -f src/main/sql/setup_test.sql
+      - name: Testy
+        run: mvn -B test "-Dakademik.e2e.haslo=$HASLO_BAZY"
