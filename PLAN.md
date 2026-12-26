@@ -29,7 +29,7 @@ Projekt (wersja 0.60-SNAPSHOT) kompiluje się, ale 9 z 36 testów pada, a import
 - XStream do zapisu i odczytu XML,
 - Atomikos jako menedżer JTA (Jakarta Transactions API, transakcje obejmujące kilka zasobów naraz),
 - PostgreSQL pobierany przez JNDI (Java Naming and Directory Interface, katalog zasobów serwera, z którego aplikacja bierze połączenie do bazy skonfigurowane w Tomcacie),
-- HSQLDB (baza danych w pamięci) w testach.
+- HSQLDB (baza danych w pamięci) w testach (do 26.12.2026, potem PostgreSQL).
 
 **Warstwy aplikacji:**
 
@@ -413,7 +413,7 @@ Cel: projekt wygląda jak typowa aplikacja Springa z 2026 roku. Ten etap daje na
 
 - *Issues:* [#23](https://github.com/szaroblekitny/akademik/issues/23) (closes). Kolejna migracja, `V3__nazwy_tabel.sql`, zmieni nazwy: `pokoj` → `pokoje`, `student` → `studenci`, kolumna `zakwaterowani` → `pokoj_id`. Encje dostaną `@Table(name = "pokoje")`, `@Table(name = "studenci")` i `@JoinColumn(name = "pokoj_id")`. Właśnie do takich zmian służy Flyway: istniejąca baza dostaje `ALTER TABLE ... RENAME`, a dane zostają.
 
-**4.4 Testcontainers zamiast HSQLDB.** Testy uruchomią prawdziwy PostgreSQL w kontenerze Dockera. HSQLDB zachowuje się inaczej niż PostgreSQL (typy, sekwencje), więc test może przejść na HSQLDB i paść w produkcji. Wymaga Docker Desktop. *Uwaga:* Dockera obecnie nie ma. Przed tym krokiem trzeba zdecydować, czy go instalować, czy np. testować na lokalnym PostgreSQL w osobnej bazie testowej.
+**4.4 Testcontainers zamiast HSQLDB.** Testy uruchomią prawdziwy PostgreSQL w kontenerze Dockera. HSQLDB zachowuje się inaczej niż PostgreSQL (typy, sekwencje), więc test może przejść na HSQLDB i paść w produkcji. Wymaga Docker Desktop. *Uwaga:* Dockera obecnie nie ma. Przed tym krokiem trzeba zdecydować, czy go instalować, czy np. testować na lokalnym PostgreSQL w osobnej bazie testowej. *Zmiana (26.12.2026):* wybrana osobna baza `akademik_test`, zrobione w punkcie B6 audytu po Etapie 3; HSQLDB usunięta. Testcontainers zostaje jako możliwość na później.
 
 **4.5 Opcjonalnie: alternatywa dla JSF.** JSF jest dziś niszowy. Jeśli chcesz poznać popularniejsze podejście, można dodać drugi interfejs: REST API (Representational State Transfer, usługi wymieniające dane, zwykle JSON, przez zwykłe żądania HTTP; w Springu `@RestController`) albo strony w Thymeleaf. Logika w `core` i serwisy z Etapu 2 zostaną bez zmian, i to dobrze pokazuje sens warstw.
 

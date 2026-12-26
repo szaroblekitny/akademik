@@ -11,8 +11,7 @@ Features: managing rooms and students, automatic room assignment, import and exp
 data as XML, and a room assignment report in XML or HTML.
 
 Technologies: Jakarta EE 11 (Faces 4.1/Mojarra, CDI/Weld), PrimeFaces 15, Spring 7.1
-with Spring Data JPA, Hibernate 7.4, JTA transactions (Atomikos, XA), PostgreSQL;
-HSQLDB in tests.
+with Spring Data JPA, Hibernate 7.4, JTA transactions (Atomikos, XA), PostgreSQL.
 
 Requirements
 ------------
@@ -93,12 +92,27 @@ Atomikos writes its transaction log files (`tmlog*`) to Tomcat's `logs` director
 
 ### 3. Build and deploy
 
-    mvn test       # unit tests on an in-memory HSQLDB database, no PostgreSQL needed
-    mvn package    # builds target/akademik##<version>.war
+    mvn test                   # unit tests, need the akademik_test database (see below)
+    mvn package                # tests and builds target/akademik##<version>.war
+    mvn package -DskipTests    # builds the WAR without a test database
+
+The unit tests use their own PostgreSQL database, `akademik_test`, and delete its data.
+Create it once, then create the tables (the `tomcat` role must already exist, see step 1).
+Run the second command again whenever the table scripts change; it recreates everything
+from scratch and refuses to run in any other database:
+
+    createdb -U postgres -O tomcat -E UTF8 -T template0 akademik_test
+    psql -U tomcat -d akademik_test -f src/main/sql/setup_test.sql
+
+The tests take the password of the `tomcat` role from the `akademik.e2e.haslo` property in
+`~/.m2/settings.xml` (see step 4). Outside Maven, for example in an IDE, set the
+`AKADEMIK_TEST_HASLO` environment variable instead. Do not run the tests twice at the same
+time, because both runs would use the same database. At startup Hibernate checks that the
+tables match the entities.
 
 GitHub Actions runs `mvn test` on every pull request and every push to `master`
-(`.github/workflows/testy.yml`). The end-to-end tests described below need PostgreSQL
-and Tomcat, so they run only locally.
+(`.github/workflows/testy.yml`), with a temporary PostgreSQL. The end-to-end tests described
+below also need Tomcat and a browser, so they run only locally.
 
 Copy the WAR to Tomcat's `webapps` directory and start Tomcat. The application runs at
 <http://localhost:8080/akademik/>. Tomcat treats the part after `##` as the application

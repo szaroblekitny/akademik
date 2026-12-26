@@ -66,7 +66,7 @@ class DaneServiceTest {
 	@BeforeEach
 	@AfterEach
 	void wyczyscBaze() {
-		// baza HSQLDB w pamięci jest wspólna dla wszystkich klas testowych
+		// baza testowa jest wspólna dla wszystkich klas testowych
 		studentRepo.deleteAll();
 		pokojRepo.deleteAll();
 	}

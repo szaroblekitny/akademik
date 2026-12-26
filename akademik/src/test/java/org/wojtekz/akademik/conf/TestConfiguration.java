@@ -2,11 +2,15 @@ package org.wojtekz.akademik.conf;
 
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
+import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Properties;
 
 import javax.sql.DataSource;
+import javax.sql.XAConnection;
 
-import org.hsqldb.jdbc.pool.JDBCXADataSource;
+import org.postgresql.xa.PGXADataSource;
 import org.springframework.beans.factory.config.CustomScopeConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,6 +26,9 @@ import org.wojtekz.akademik.util.DaneTestowe;
 @Import({AkademikConfiguration.class, TransakcjeConfiguration.class})
 public class TestConfiguration {
 	private static final Logger logg = LogManager.getLogger();
+
+	private static final String BAZA_TESTOWA = "akademik_test";
+	private static final String ZMIENNA_Z_HASLEM = "AKADEMIK_TEST_HASLO";
 	
 	/**
 	 * W testach jednostkowych nie ma JSF, więc zakres widoku zastępuje zakres sesji: każdy
@@ -37,26 +44,56 @@ public class TestConfiguration {
 	}
 
 	/**
-	 * Testowe źródło danych XA: baza HSQL w pamięci operacyjnej. Połączenia z niego
-	 * wydaje pula Atomikosa z {@link TransakcjeConfiguration}, tak jak w Tomcacie.
-	 * 
-	 * @return JDBCXADataSource - baza testowa o nazwie app-db
-	 * @throws SQLException gdy HSQLDB nie utworzy źródła danych
+	 * Testowe źródło danych XA: baza {@value #BAZA_TESTOWA} w lokalnym PostgreSQL, osobna od bazy
+	 * aplikacji i od bazy testów E2E. Tabele zakłada w niej skrypt {@code setup_test.sql}.
+	 * Połączenia wydaje pula Atomikosa z {@link TransakcjeConfiguration}, tak jak w Tomcacie.
+	 * <p>
+	 * Baza zostaje między uruchomieniami testów, więc na początku jest czyszczona z tego, co mogły
+	 * zostawić testy przerwane w połowie.
+	 *
+	 * @return źródło danych bazy testowej
+	 * @throws SQLException gdy nie da się połączyć z bazą albo jej wyczyścić
 	 */
 	@Bean
-	JDBCXADataSource hsqldbXaDataSource() throws SQLException {
-		logg.debug("----->>> hsqldbXaDataSource TEST configuration");
-		JDBCXADataSource source = new JDBCXADataSource();
-		source.setUrl("jdbc:hsqldb:mem:app-db");
-		source.setUser("sa");
-				
-		return source;
+	PGXADataSource testoweXaDataSource() throws SQLException {
+		logg.debug("----->>> testoweXaDataSource TEST configuration");
+		PGXADataSource zrodlo = new PGXADataSource();
+		zrodlo.setServerNames(new String[] {"localhost"});
+		zrodlo.setPortNumbers(new int[] {5432});
+		zrodlo.setDatabaseName(BAZA_TESTOWA);
+		zrodlo.setUser("tomcat");
+		zrodlo.setPassword(hasloBazy());
+
+		XAConnection polaczenieXa = zrodlo.getXAConnection();
+		try (Connection polaczenie = polaczenieXa.getConnection(); Statement polecenie = polaczenie.createStatement()) {
+			polecenie.execute("TRUNCATE student, pokoj, uzytkownik");
+		} finally {
+			polaczenieXa.close();
+		}
+		return zrodlo;
+	}
+
+	/**
+	 * Hasło przekazuje Surefire w zmiennej środowiskowej, a nie we właściwości systemowej, bo
+	 * właściwości zapisuje w raportach z testów.
+	 *
+	 * @return hasło roli {@code tomcat}
+	 */
+	private static String hasloBazy() {
+		String haslo = System.getenv(ZMIENNA_Z_HASLEM);
+		// niezdefiniowaną właściwość Maven przekazuje dosłownie, razem z ${...}
+		if (haslo == null || haslo.isBlank() || haslo.startsWith("${")) {
+			throw new IllegalStateException("Brak hasła do bazy " + BAZA_TESTOWA + ": ustaw właściwość"
+					+ " akademik.e2e.haslo w ~/.m2/settings.xml (opis w README) albo zmienną środowiskową "
+					+ ZMIENNA_Z_HASLEM);
+		}
+		return haslo;
 	}
 	
 	/**
 	 * Faktory zarządzania danymi. Skanuje pakiet org.wojtekz.akademik.entity.
 	 * 
-	 * @param dataSource pula połączeń Atomikosa nad {@link #hsqldbXaDataSource()}
+	 * @param dataSource pula połączeń Atomikosa nad {@link #testoweXaDataSource()}
 	 * @return LocalContainerEntityManagerFactoryBean dla puli Atomikosa
 	 *          i adaptera Hibernate
 	 */
@@ -68,16 +105,18 @@ public class TestConfiguration {
 		em.setPackagesToScan("org.wojtekz.akademik.entity");
 		em.setJtaDataSource(dataSource);
 		em.setJpaVendorAdapter(hibJpaVendorAdapter());
-		em.setJpaProperties(TransakcjeConfiguration.wlasciwosciHibernateJta());
+		Properties wlasciwosci = TransakcjeConfiguration.wlasciwosciHibernateJta();
+		// Tabele zakładają skrypty SQL, a Hibernate tylko sprawdza, czy pasują do encji;
+		// brakująca kolumna albo inny typ przerywa testy od razu, z nazwą kolumny w komunikacie.
+		wlasciwosci.setProperty("hibernate.hbm2ddl.auto", "validate");
+		em.setJpaProperties(wlasciwosci);
 		em.setEntityManagerFactoryInterface(jakarta.persistence.EntityManagerFactory.class);
 
 		return em;
 	}
 	
 	/**
-	 * Adapter JPA dostawcy Hibernate. Dialekt dla bazy HSQL.
-	 * Automatyczna generacja struktur danych na podstawie definicji klas
-	 * w pakiecie org.wojtekz.akademik.entity.
+	 * Adapter JPA dostawcy Hibernate. Dialekt PostgreSQL Hibernate dobiera sam, po połączeniu.
 	 * 
 	 * @return HibernateJpaVendorAdapter
 	 */
@@ -85,7 +124,6 @@ public class TestConfiguration {
 	public HibernateJpaVendorAdapter hibJpaVendorAdapter() {
 		logg.debug("----->>> HibernateJpaVendorAdapter TEST configuration");
 		HibernateJpaVendorAdapter adapt = new HibernateJpaVendorAdapter();
-		adapt.setGenerateDdl(true);
 		adapt.setShowSql(false);
 		adapt.setPrepareConnection(true);
 		return adapt;

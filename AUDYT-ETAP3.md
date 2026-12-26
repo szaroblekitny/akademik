@@ -244,10 +244,11 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   GitHub Actions uruchamia PostgreSQL jako usługę (`services: postgres`), z hasłem tylko do testów wpisanym
   w `testy.yml`; ta zmiana musi być w tym samym commicie co przejście testów. Po B5.
 - **Status:** w trzech częściach. B6a (typy zgodne z encjami): zrobione, po zmianie sprawdzone w testach
-  i w Tomcacie (26.12.2026). Tryb `validate` Hibernate'a znalazł dwie różnice: `id` i `zakwaterowani` typu `integer` zamiast
+  i w Tomcacie (26.12.2026, commit `117efd8`). Tryb `validate` Hibernate'a znalazł dwie różnice: `id` i `zakwaterowani` typu `integer` zamiast
   `bigint` (istniejące bazy przerabia `id_bigint.sql`, razem z kontrolą klucza obcego, który był `NOT VALID`)
   oraz opis kolumny `plec` w encji. B6b (testy na `akademik_test`, z `validate`, PostgreSQL w Actions, bez
-  HSQLDB): otwarte. B6c (testy triggera i limitu czekania na blokadę): otwarte.
+  HSQLDB): zrobione, testy lokalne przechodzą (26.12.2026), przebieg w GitHub Actions
+  do sprawdzenia po wypchnięciu. B6c (testy triggera i limitu czekania na blokadę): otwarte.
 
 ### B7. Test XXE przechodzi także bez ochrony
 
