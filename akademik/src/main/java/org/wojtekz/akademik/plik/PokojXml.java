@@ -3,17 +3,24 @@ package org.wojtekz.akademik.plik;
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
+import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
 import org.wojtekz.akademik.entity.Pokoj;
 
 /**
  * Element reprezentujący pokój w pliku XML: {@code <pokoj numer="101" miejsca="2"/>}.
  * Bez ID i bez mieszkańców.
+ * <p>
+ * Schemat sprawdza numer po zwinięciu białych znaków ({@code xs:token}), a
+ * {@link CollapsedStringAdapter} zwija je tak samo przy odczycie, więc do encji trafia
+ * dokładnie to, co sprawdził schemat.
  */
 @XmlAccessorType(XmlAccessType.FIELD)
 public class PokojXml {
 
 	@XmlAttribute(required = true)
+	@XmlJavaTypeAdapter(CollapsedStringAdapter.class)
 	private String numer;
 
 	@XmlAttribute(required = true)

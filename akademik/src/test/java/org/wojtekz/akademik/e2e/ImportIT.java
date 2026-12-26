@@ -43,11 +43,30 @@ class ImportIT extends PodstawaE2E {
 	}
 
 	/**
-	 * Nieudany import nie kasuje danych. Numer pokoju ze spacjami na brzegach przechodzi
-	 * przez schemat XSD (typ {@code xs:token} zwija białe znaki), ale encja odrzuca go
-	 * dopiero przy zapisie, już po skasowaniu starych danych, więc dane zostają tylko
-	 * wtedy, gdy wycofanie transakcji cofa też skasowanie. Test czeka na odpowiedź
-	 * na wysłanie pliku, bez względu na to, jaką stronę ona pokazuje.
+	 * Białe znaki na brzegach i wcięcia nie są częścią danych: plik wczytuje się,
+	 * a tabele pokazują czysty numer pokoju i czyste nazwisko.
+	 *
+	 * @param katalog katalog tymczasowy na zmieniony plik
+	 * @throws IOException gdy nie da się zapisać pliku
+	 */
+	@Test
+	void testImportuZBialymiZnakami(@TempDir Path katalog) throws IOException {
+		String tresc = Files.readString(PRZYKLAD).replace("numer=\"101\"", "numer=\"  101  \"")
+				.replace("<nazwisko>Kaptur</nazwisko>", "<nazwisko>\n    Kaptur\n  </nazwisko>");
+		wyslijPlik(Files.writeString(katalog.resolve("spacje.xml"), tresc));
+
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("Plik spacje.xml: wczytano pokoi 4, studentów 7");
+		assertThat(wiersze("form:studentTab", 3, "Kaptur")).hasCount(1);
+		otworz("pokoj.xhtml");
+		assertThat(wiersze("form:pokojTab", 2, "101")).hasCount(1);
+	}
+
+	/**
+	 * Nieudany import nie kasuje danych. Pokój o numerze {@code BLAD} jest poprawny dla
+	 * aplikacji, ale baza testów E2E ma ograniczenie, które go odrzuca
+	 * ({@code src/main/sql/ograniczenie_e2e.sql}). Zapis pada więc już po skasowaniu starych
+	 * danych i dane zostają tylko wtedy, gdy wycofanie transakcji cofa też skasowanie.
+	 * Strona błędu potwierdza, że import naprawdę się nie udał.
 	 *
 	 * @param katalog katalog tymczasowy na zepsuty plik
 	 * @throws IOException gdy nie da się zapisać pliku
@@ -56,17 +75,22 @@ class ImportIT extends PodstawaE2E {
 	void testNieudanyImportZostawiaDane(@TempDir Path katalog) throws IOException {
 		zaimportuj();
 		Path zepsuty = katalog.resolve("zepsuty.xml");
-		String tresc = Files.readString(PRZYKLAD).replace("numer=\"101\"", "numer=\"  101  \"");
+		String tresc = Files.readString(PRZYKLAD).replace("numer=\"101\"", "numer=\"BLAD\"");
 		Files.writeString(zepsuty, tresc);
 
-		otworz("akademik.xhtml");
-		FileChooser okno = strona.waitForFileChooser(() -> element("menu:import").click());
-		okno.setFiles(zepsuty);
-		strona.waitForResponse(odpowiedz -> "POST".equals(odpowiedz.request().method()),
-				() -> element("importForm:importTak").click());
+		wyslijPlik(zepsuty);
+		assertThat(strona.getByText("Błędny błąd")).isVisible();
 
 		otworz("akademik.xhtml");
 		List<String> plcie = strona.locator("[id='form:studentTab_data'] > tr > td:nth-child(4) .ui-cell-editor-output").allTextContents();
 		Assertions.assertEquals(7, plcie.size(), "Studenci po nieudanym imporcie: " + plcie);
+	}
+
+	/** Wysyła plik pozycją „Import” w menu i potwierdza; wynik sprawdza test. */
+	private void wyslijPlik(Path plik) {
+		otworz("akademik.xhtml");
+		FileChooser okno = strona.waitForFileChooser(() -> element("menu:import").click());
+		okno.setFiles(plik);
+		element("importForm:importTak").click();
 	}
 }

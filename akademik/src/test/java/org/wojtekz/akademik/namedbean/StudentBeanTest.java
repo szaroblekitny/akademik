@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.web.WebAppConfiguration;
@@ -28,6 +29,7 @@ import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
+import org.wojtekz.akademik.service.StudentService;
 import org.wojtekz.akademik.util.DaneTestowe;
 
 
@@ -52,6 +54,7 @@ class StudentBeanTest {
 	private transient PokojRepository pokojRepo;
 	
 	private transient Messagesy komunikaty;
+	private transient Nawigacja nawigacja;
 	private transient UIComponent component;
 	private transient Behavior behavior;
 	private transient Student student;
@@ -97,6 +100,8 @@ class StudentBeanTest {
 		component = mock(UIComponent.class);
 		behavior = mock(Behavior.class);
 		studentBean.setMessagesy(komunikaty);
+		nawigacja = mock(Nawigacja.class);
+		studentBean.setNawigacja(nawigacja);
 
 		daneTestowe.wrzucTrocheDanychDoBazy();
 		
@@ -304,6 +309,95 @@ class StudentBeanTest {
 		student.setPlec(Plec.MEZCZYZNA);
 		student.setPokoj(pokoj);
 		return student;
+	}
+
+	/** Ktoś zmienił studenta po wczytaniu listy: komunikat, a lista pokazuje to, co jest w bazie. */
+	@Test
+	void testEdycjiNieaktualnegoStudenta() {
+		studentRepo.save(student);
+		studentBean.wczytaj();
+		Student edytowany = zListy(student.getId());
+		zmienNazwisko(student.getId(), "Poprawiony");
+		edytowany.setNazwisko("Nadpisany");
+
+		studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, edytowany));
+
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja studenta"),
+				contains("Ktoś w międzyczasie"), isNull());
+		verify(nawigacja).odswiezStroneOdRazu();
+		Assertions.assertEquals("Poprawiony", studentRepo.findById(student.getId()).get().getNazwisko());
+		Assertions.assertEquals("Poprawiony", zListy(student.getId()).getNazwisko());
+	}
+
+	/** Tak samo przy kasowaniu: student zostaje, a użytkownik widzi jego nowe dane. */
+	@Test
+	void testUsunieciaNieaktualnegoStudenta() {
+		studentRepo.save(student);
+		studentBean.wczytaj();
+		studentBean.setWybranyStudent(zListy(student.getId()));
+		zmienNazwisko(student.getId(), "Poprawiony");
+
+		studentBean.deleteStudent();
+
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Usunięcie"),
+				contains("Ktoś w międzyczasie"), isNull());
+		Assertions.assertTrue(studentRepo.findById(student.getId()).isPresent(), "Zmieniony student nie może zniknąć");
+		Assertions.assertEquals("Poprawiony", zListy(student.getId()).getNazwisko());
+	}
+
+	/**
+	 * Ktoś trzyma blokadę na studencie i baza przerwała czekanie: komunikat i odświeżenie strony,
+	 * a nie strona błędu. Dane się jeszcze nie zmieniły, więc komunikat jest inny niż przy konflikcie.
+	 */
+	@Test
+	void testEdycjiPrzyCudzejBlokadzie() {
+		StudentService zablokowana = mock(StudentService.class);
+		when(zablokowana.zmien(any())).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		studentBean.setStudentService(zablokowana);
+
+		Assertions.assertDoesNotThrow(
+				() -> studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, new Student())));
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta",
+				"Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+		verify(nawigacja).odswiezStroneOdRazu();
+	}
+
+	/** Tak samo przy kasowaniu. */
+	@Test
+	void testUsunieciaPrzyCudzejBlokadzie() {
+		StudentService zablokowana = mock(StudentService.class);
+		when(zablokowana.usun(any())).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		studentBean.setStudentService(zablokowana);
+		studentBean.setWybranyStudent(new Student());
+
+		Assertions.assertDoesNotThrow(() -> studentBean.deleteStudent());
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
+				"Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+		verify(nawigacja).odswiezStroneOdRazu();
+	}
+
+	/** Dwie edycje tego samego wiersza bez odświeżenia strony: własna wcześniejsza zmiana to nie konflikt. */
+	@Test
+	void testDwochEdycjiPodRzad() {
+		studentRepo.save(student);
+		studentBean.wczytaj();
+		for (String nazwisko : List.of("Pierwszy", "Drugi")) {
+			Student edytowany = zListy(student.getId());
+			edytowany.setNazwisko(nazwisko);
+			studentBean.onRowEdit(new RowEditEvent<Student>(component, behavior, edytowany));
+		}
+
+		verify(komunikaty, never()).addMessage(eq(FacesMessage.SEVERITY_ERROR), any(), any(), any());
+		Assertions.assertEquals("Drugi", studentRepo.findById(student.getId()).get().getNazwisko());
+	}
+
+	/** Zmiana zrobiona przez kogoś innego: rekord wczytany z bazy, zmieniony i zapisany osobno. */
+	private void zmienNazwisko(long id, String nazwisko) {
+		Student zBazy = studentRepo.findById(id).get();
+		zBazy.setNazwisko(nazwisko);
+		studentRepo.save(zBazy);
 	}
 
 	/** Niezakwaterowany student znika z bazy i z listy na ekranie. */

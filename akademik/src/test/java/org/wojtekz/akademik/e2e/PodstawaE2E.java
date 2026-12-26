@@ -133,6 +133,25 @@ abstract class PodstawaE2E {
 	}
 
 	/**
+	 * Otwiera stronę aplikacji w nowej karcie tej samej przeglądarki, czyli w tej samej sesji.
+	 * Metody tej klasy działają na karcie z pola {@link #strona}, więc test przełącza karty,
+	 * podstawiając je pod to pole.
+	 *
+	 * @param plik nazwa pliku strony, np. {@code pokoj.xhtml}
+	 * @return nowa karta
+	 */
+	protected Page nowaKarta(String plik) {
+		Page karta = kontekst.newPage();
+		karta.navigate(ADRES + "faces/" + plik);
+		return karta;
+	}
+
+	/** @return okienko z pytaniem o potwierdzenie, widoczne w bieżącej karcie */
+	protected Locator pytanie() {
+		return strona.locator(".ui-confirm-dialog:visible");
+	}
+
+	/**
 	 * Element o podanym identyfikatorze. Selektor atrybutu zamiast {@code #id}, bo dwukropek
 	 * w identyfikatorach JSF trzeba by w CSS poprzedzać ukośnikiem.
 	 *
@@ -152,6 +171,19 @@ abstract class PodstawaE2E {
 	 */
 	protected Locator komunikaty(String identyfikatorGrowla) {
 		return element(identyfikatorGrowla + "_container");
+	}
+
+	/**
+	 * Zamyka komunikat w dymku i czeka, aż zniknie. Dymek stoi nad prawym brzegiem tabeli
+	 * i zasłania ołówki oraz kosze, więc bez tego nie da się w nie kliknąć. Krzyżyk pojawia
+	 * się dopiero po najechaniu myszą, dlatego kliknięcie idzie prosto do niego.
+	 *
+	 * @param identyfikatorGrowla pełny identyfikator growla, np. {@link #DYMEK_INFORMACJI}
+	 */
+	protected void zamknijKomunikat(String identyfikatorGrowla) {
+		Locator komunikat = komunikaty(identyfikatorGrowla).locator(".ui-growl-item-container");
+		komunikat.locator(".ui-growl-icon-close").dispatchEvent("click");
+		assertThat(komunikat).hasCount(0);
 	}
 
 	/**

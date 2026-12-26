@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Nawigacja JSF po działaniach, które zmieniają dane widoczne w tabelach (kwaterowanie,
- * opróżnienie, import).
+ * opróżnienie, import) albo pokazują, że są nieaktualne (konflikt przy edycji).
  * <p>
  * Beany nie wołają {@code FacesContext.getCurrentInstance()} same, tylko dostają tę klasę
  * od Springa. W testach jednostkowych, gdzie nie ma działającego JSF, podstawiamy zamiast
@@ -32,5 +32,16 @@ public class Nawigacja {
 		FacesContext kontekst = FacesContext.getCurrentInstance();
 		kontekst.getExternalContext().getFlash().setKeepMessages(true);
 		return kontekst.getViewRoot().getViewId() + "?faces-redirect=true";
+	}
+
+	/**
+	 * Przekierowuje na bieżącą stronę tak jak {@link #odswiezStrone()}, ale od razu, więc działa
+	 * też w metodach, które nie zwracają wyniku nawigacji, np. w reakcji na edycję wiersza.
+	 * Po edycji wiersza PrimeFaces odświeża tylko ten jeden wiersz, a gdy lista w bazie jest
+	 * inna niż na ekranie, trzeba wczytać od nowa całą tabelę.
+	 */
+	public void odswiezStroneOdRazu() {
+		FacesContext kontekst = FacesContext.getCurrentInstance();
+		kontekst.getApplication().getNavigationHandler().handleNavigation(kontekst, null, odswiezStrone());
 	}
 }

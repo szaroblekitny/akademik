@@ -15,6 +15,10 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
+
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -27,6 +31,7 @@ import jakarta.validation.constraints.Size;
  * Zawiera pola:
  * <ul>
  * <li>long id, nadawane przez sekwencję {@code pokoj_seq} w bazie przy pierwszym zapisie
+ * <li>int wersja, podnoszona przez Hibernate'a przy każdej zmianie
  * <li>String numerPokoju
  * <li>int liczbaMiejsc
  * <li>List &lt;Student&gt; lista zakwaterowanych studentów
@@ -65,6 +70,17 @@ public class Pokoj implements Serializable, Comparable<Pokoj> {
 	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "pokoj_seq")
 	@SequenceGenerator(name = "pokoj_seq", sequenceName = "pokoj_seq", allocationSize = 1)
 	private long id;
+
+	/**
+	 * Numer wersji rekordu, którym zarządza Hibernate: nowy pokój ma 0, a każda zmiana
+	 * podnosi go o 1. Zapis i usunięcie dotyczą tylko rekordu w tej wersji, którą wczytano,
+	 * więc gdy ktoś w międzyczasie go zmienił albo usunął, zamiast nadpisania jego zmiany
+	 * jest {@link org.springframework.dao.OptimisticLockingFailureException}.
+	 */
+	@Version
+	@ColumnDefault("0")
+	@Column(nullable = false)
+	private int wersja;
 	
 	@NotBlank(message = "Podaj numer pokoju")
 	@Size(max = MAKS_DLUGOSC_NUMERU, message = "Numer pokoju może mieć najwyżej {max} znaków")

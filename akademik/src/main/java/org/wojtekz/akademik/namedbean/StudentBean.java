@@ -13,7 +13,9 @@ import org.primefaces.event.RowEditEvent;
 import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Component;
+import org.wojtekz.akademik.conf.ZakresWidoku;
 import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Student;
@@ -26,12 +28,15 @@ import org.wojtekz.akademik.service.WynikZapisu;
  * <p>
  * Dodawanie, zmianę i usuwanie studentów wraz z regułami robi {@link StudentService}; bean
  * czyta pola okienka, wyświetla komunikaty i odświeża listę na ekranie.
+ * <p>
+ * Każda karta przeglądarki ma własny egzemplarz ({@link ZakresWidoku}), więc lista i wybrany
+ * student są zawsze te, które widać w tej karcie.
  * 
  * @author Wojciech Zaręba
  *
  */
 @Component
-@Scope("session")
+@Scope(ZakresWidoku.WIDOK)
 public class StudentBean implements Serializable {
 	private static final long serialVersionUID = 297092190215801549L;
 	private static final Logger logg = LogManager.getLogger();
@@ -45,12 +50,18 @@ public class StudentBean implements Serializable {
 	private transient Plec plec;
 	
 	private transient Messagesy komunikaty;
+	private transient Nawigacja nawigacja;
 	private transient StudentRepository studentRepository;
 	private transient StudentService studentService;
 	
 	@Autowired
 	public void setMessagesy(Messagesy komunikaty) {
 		this.komunikaty = komunikaty;
+	}
+
+	@Autowired
+	public void setNawigacja(Nawigacja nawigacja) {
+		this.nawigacja = nawigacja;
 	}
 	
 	@Autowired
@@ -113,19 +124,28 @@ public class StudentBean implements Serializable {
 	/**
 	 * Reakcja na zdarzenie edycji rekordu: zapis przez {@link StudentService#zmien(Student)}
 	 * i komunikat z wynikiem. Zakwaterowanego studenta usługa nie zmienia; strona pokazuje
-	 * wtedy wyszarzony ołówek, ale usługa sprawdza stan w bazie sama.
+	 * wtedy wyszarzony ołówek, ale usługa sprawdza stan w bazie sama. Gdy ktoś w międzyczasie
+	 * zmienił tego studenta, jest komunikat i odświeżenie strony.
 	 * 
 	 * @param event zdarzenie edycji z komponentu p:cellEditor
 	 */
 	public void onRowEdit(RowEditEvent<Student> event) {
-		WynikZapisu<Student> wynik = studentService.zmien(event.getObject());
-		if (!wynik.udany()) {
-			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null));
-			// obiekt w liście ma już błędny wpis z formularza; przy następnym
-			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
-			studenci = null;
+		WynikZapisu<Student> wynik;
+		try {
+			wynik = studentService.zmien(event.getObject());
+		} catch (ConcurrencyFailureException konflikt) {
+			zglosKonflikt("Edycja studenta", event.getObject().getId(), konflikt);
 			return;
 		}
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja studenta", blad, null));
+			// obiekt w liście ma już błędny wpis z formularza, a w bazie dane są nietknięte
+			odswiez();
+			return;
+		}
+		// zapisany rekord ma nową wersję; ze starą następna edycja tego wiersza byłaby konfliktem
+		Student zapisany = wynik.obiekt();
+		getStudenci().replaceAll(naLiscie -> naLiscie.getId() == zapisany.getId() ? zapisany : naLiscie);
 		komunikaty.addMessage("Edycja studenta", "Zapisany " + wynik.obiekt().toString());
 	}
 	
@@ -177,7 +197,13 @@ public class StudentBean implements Serializable {
 	 */
 	public void deleteStudent() {
 		logg.debug("-----> usunięcie studenta {}", wybranyStudent.getId());
-		WynikZapisu<Student> wynik = studentService.usun(wybranyStudent);
+		WynikZapisu<Student> wynik;
+		try {
+			wynik = studentService.usun(wybranyStudent);
+		} catch (ConcurrencyFailureException konflikt) {
+			zglosKonflikt("Usunięcie", wybranyStudent.getId(), konflikt);
+			return;
+		}
 		if (!wynik.udany()) {
 			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie", blad, null));
 			return;
@@ -191,8 +217,8 @@ public class StudentBean implements Serializable {
 	 * Wczytuje studentów z bazy na nowo. Strona woła tę metodę
 	 * przez {@code <f:viewAction>} przy każdym wejściu na nią, więc po imporcie, kwaterowaniu
 	 * czy zmianach na innym ekranie lista nie jest już nieaktualna. Między kliknięciami
-	 * na tej samej stronie (AJAX) lista zostaje w sesji, bo edycja wierszy w tabeli
-	 * PrimeFaces potrzebuje tej samej listy między żądaniami.
+	 * na tej samej stronie (AJAX) lista zostaje w widoku, bo przyciski w wierszach tabeli
+	 * wskazują rekordy numerem wiersza na tej liście.
 	 * <p>
 	 * Studenci są uporządkowani według nazwisk i imion, bez względu na pokój, więc
 	 * kwaterowanie nie zmienia kolejności wierszy (pokoje z mieszkańcami pokazuje raport).
@@ -214,5 +240,25 @@ public class StudentBean implements Serializable {
 		List<Student> wczytani = new ArrayList<>(studentRepository.wszyscyZPokojami());
 		wczytani.sort(kolejnosc);
 		studenci = wczytani;
+	}
+
+	/**
+	 * Ktoś zmienił albo usunął rekord po wczytaniu listy albo właśnie go zmienia: komunikat
+	 * i odświeżenie strony, żeby użytkownik zobaczył aktualne dane i sam zdecydował, co dalej.
+	 *
+	 * @param tytul tytuł komunikatu
+	 * @param id rekord, którego nie udało się zapisać albo usunąć
+	 * @param konflikt wyjątek z usługi; do logu idzie tylko jego rodzaj
+	 */
+	private void zglosKonflikt(String tytul, long id, ConcurrencyFailureException konflikt) {
+		logg.info("-----> {}: konflikt z cudzą zmianą, ID {}, {}", tytul, id, konflikt.getClass().getSimpleName());
+		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, tytul, Messagesy.opisKonfliktu(konflikt), null);
+		odswiez();
+	}
+
+	/** Wczytuje listę i stronę od nowa; komunikaty przechodzą przez przekierowanie. */
+	private void odswiez() {
+		studenci = null;
+		nawigacja.odswiezStroneOdRazu();
 	}
 }

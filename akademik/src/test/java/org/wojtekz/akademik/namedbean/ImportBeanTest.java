@@ -1,5 +1,6 @@
 package org.wojtekz.akademik.namedbean;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.primefaces.model.file.UploadedFile;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.web.WebAppConfiguration;
@@ -29,6 +31,7 @@ import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
+import org.wojtekz.akademik.service.DaneService;
 
 /**
  * Test beana importu (krok 2.3 planu naprawczego). Przesłany plik udaje mock
@@ -140,6 +143,21 @@ class ImportBeanTest {
 
 		verifyNoInteractions(komunikaty);
 		Assertions.assertEquals(1, pokojRepo.count(), "Stary pokój powinien zostać");
+	}
+
+	/** Ktoś trzyma blokadę na danych, które import ma skasować: komunikat zamiast strony błędu. */
+	@Test
+	void testImportuPrzyCudzejBlokadzie() throws IOException {
+		DaneService zablokowana = mock(DaneService.class);
+		when(zablokowana.importuj(any())).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		importBean.setDaneService(zablokowana);
+		importBean.setFile(plik("dane.xml", new byte[] {1}));
+
+		String przejscie = Assertions.assertDoesNotThrow(() -> importBean.upload());
+
+		Assertions.assertEquals(ODSWIEZENIE, przejscie);
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, ImportBean.IMPORT_PLIKU,
+				"Plik nie został wczytany. Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
 	}
 
 	// ----- pomocnicze -----

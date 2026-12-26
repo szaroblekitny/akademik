@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 import org.primefaces.model.file.UploadedFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Component;
 import org.wojtekz.akademik.plik.NieprawidlowyPlikException;
 import org.wojtekz.akademik.service.DaneService;
@@ -88,10 +89,14 @@ public class ImportBean implements Serializable {
 			// błąd po stronie pliku: użytkownik może go poprawić, więc pokazujemy szczegóły
 			logg.warn("Nieprawidłowy plik {}: {}", nazwa, npe.getMessage());
 			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, IMPORT_PLIKU, npe.getMessage(), null);
+		} catch (ConcurrencyFailureException konflikt) {
+			logg.info("Import: konflikt z cudzą zmianą, {}", konflikt.getClass().getSimpleName());
+			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, IMPORT_PLIKU,
+					Messagesy.opisKonfliktu(konflikt, "Plik nie został wczytany"), null);
 		} catch (IOException ee) {
 			// Gruby błąd (np. przerwany odczyt przesłanego pliku) ma trafić na stronę błędu,
-			// tak jak błąd bazy, którego tu w ogóle nie łapiemy. IOException jest kontrolowany,
-			// więc opakowujemy go w niekontrolowany UncheckedIOException (Java 8).
+			// tak jak błąd bazy inny niż konflikt z cudzą zmianą, którego tu nie łapiemy.
+			// IOException jest kontrolowany, więc opakowujemy go w niekontrolowany UncheckedIOException (Java 8).
 			throw new UncheckedIOException("Nie da się odczytać przesłanego pliku " + nazwa, ee);
 		}
 		// także po błędzie w pliku: komunikat przejdzie przez przekierowanie

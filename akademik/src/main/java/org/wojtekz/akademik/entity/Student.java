@@ -12,6 +12,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Version;
+
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -50,6 +54,17 @@ public class Student implements Serializable, Comparable<Student> {
 	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "student_seq")
 	@SequenceGenerator(name = "student_seq", sequenceName = "student_seq", allocationSize = 1)
 	private long id;
+
+	/**
+	 * Numer wersji rekordu, którym zarządza Hibernate: nowy student ma 0, a każda zmiana
+	 * podnosi go o 1. Zapis i usunięcie dotyczą tylko rekordu w tej wersji, którą wczytano,
+	 * więc gdy ktoś w międzyczasie go zmienił albo usunął, zamiast nadpisania jego zmiany
+	 * jest {@link org.springframework.dao.OptimisticLockingFailureException}.
+	 */
+	@Version
+	@ColumnDefault("0")
+	@Column(nullable = false)
+	private int wersja;
 	
 	/**
 	 * Imię studenta, obowiązkowe.

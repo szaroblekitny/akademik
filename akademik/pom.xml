@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.wojtekz</groupId>
 	<artifactId>akademik</artifactId>
-	<version>0.92-SNAPSHOT</version>
+	<version>0.93-SNAPSHOT</version>
 	<packaging>war</packaging>
 	
 	<name>Manager akademika</name>
@@ -42,7 +42,7 @@
 		<bytebuddy.version>1.18.17</bytebuddy.version>
 
 		<!-- testy E2E (end-to-end) w przeglądarce: klasy *IT, uruchamiane w mvn verify -->
-		<playwright.version>1.66.0</playwright.version>
+		<playwright.version>1.66.1</playwright.version>
 		<!-- Tomcat na czas testów E2E: zainstalowany, ale z własną konfiguracją w target -->
 		<e2e.tomcat.home>${env.CATALINA_HOME}</e2e.tomcat.home>
 		<e2e.port>8180</e2e.port>
@@ -55,6 +55,7 @@
 		<!-- tokenu tu nie wpisujemy, repozytorium jest publiczne: -Dsonar.token=... w komendzie -->
 		<sonar.projectKey>Akademik</sonar.projectKey>
   		<sonar.java.pmd.reportPaths>${project.build.directory}/pmd.xml</sonar.java.pmd.reportPaths>
+  		<sonar.host.url>http://localhost:9000</sonar.host.url>
 	</properties>
 
 	<!-- Zarządzanie wersjami zależności przechodnich. Nic tu nie dodaje zależności,
@@ -97,7 +98,7 @@
 		<dependency>
 			<groupId>org.glassfish</groupId>
 			<artifactId>jakarta.faces</artifactId>
-			<version>4.1.23</version>
+			<version>4.1.24</version>
 		</dependency>
 
 		<!-- CDI (Contexts and Dependency Injection) dla Tomcata: Faces 4.x go wymaga, -->

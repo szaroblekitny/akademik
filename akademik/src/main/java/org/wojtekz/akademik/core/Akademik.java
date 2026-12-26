@@ -49,6 +49,13 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * Koszt to (liczba pokoi) × (suma miejsc) prostych operacji: dla 100 pokoi po 3 miejsca
  * 30 tysięcy, czyli nic.
  * <p>
+ * <h2>Równoczesna praca</h2>
+ * Gdy ktoś w trakcie kwaterowania albo opróżniania zmieni pokój lub studenta, jedna ze zmian
+ * się nie udaje, zamiast po cichu nadpisać drugą. Studentów pilnuje ich numer wersji, a pokoje
+ * blokuje {@link PokojRepository#wszystkieDoKwaterowania()}. Zmiany idą do bazy jeszcze w metodzie
+ * ({@code flush}), a nie dopiero przy zatwierdzaniu transakcji, bo wtedy menedżer JTA zgłosiłby
+ * konflikt jako ogólny {@code UnexpectedRollbackException}.
+ * <p>
  * Kwaterować i opróżniać akademik może tylko użytkownik z rolą KIEROWNIK
  * ({@code @PreAuthorize} na metodach kwaterowania i opróżniania); inny dostaje {@code AccessDeniedException}.
  * 
@@ -77,8 +84,8 @@ public class Akademik {
 
 	/**
 	 * Kwaterowanie studentów w pokojach według algorytmu opisanego w komentarzu klasy.
-	 * Praktycznie wykonywany jest zapis pokoju w rekordzie studenta; rekord pokoju
-	 * nie jest zmieniany. Przydział dostają wszyscy studenci, więc wcześniejszy
+	 * Praktycznie wykonywany jest zapis pokoju w rekordzie studenta; w rekordzie pokoju
+	 * podnosi się tylko numer wersji. Przydział dostają wszyscy studenci, więc wcześniejszy
 	 * przydział się nie liczy; ci, dla których zabrakło miejsca, zachowują jednak stary pokój,
 	 * dlatego aplikacja woła {@link #zakwaterujOdNowa()}, które najpierw opróżnia akademik.
 	 * <p>
@@ -87,6 +94,8 @@ public class Akademik {
 	 *
 	 * @return wynik z liczbą studentów bez pokoju i meldunkiem: {@value #UDANE} albo ile osób
 	 *         zostało bez miejsca
+	 * @throws org.springframework.dao.ConcurrencyFailureException gdy ktoś w międzyczasie zmienił
+	 *         dane; nic się wtedy nie zapisuje
 	 */
 	@PreAuthorize("hasRole('KIEROWNIK')")
 	@Transactional
@@ -94,7 +103,7 @@ public class Akademik {
 		logg.info("------------------>>> KWATERUNEK <<<-------------------");
 
 		// pokoje w stałej kolejności: największe pierwsze, potem według numeru
-		List<Pokoj> pokoje = new ArrayList<>(pokojRepo.findAll());
+		List<Pokoj> pokoje = new ArrayList<>(pokojRepo.wszystkieDoKwaterowania());
 		pokoje.sort(Comparator.comparingInt(Pokoj::getLiczbaMiejsc).reversed()
 				.thenComparing(Pokoj::getNumerPokoju, PolskaKolejnosc.napisow()));
 		List<Student> kobiety = wedlugId(studentRepo.findByPlec(Plec.KOBIETA));
@@ -124,6 +133,8 @@ public class Akademik {
 		logg.debug("----->>> kwaterowanie mężczyzn, ID {}", mezczyzni.stream().map(Student::getId).toList());
 		int bezMiejscaMezczyzn = zakwaterujGrupe(pokojeMezczyzn, mezczyzni);
 		logg.debug("----->>> bez miejsca: kobiet {}, mężczyzn {}", bezMiejscaKobiet, bezMiejscaMezczyzn);
+		// konflikt z cudzą zmianą ma wyjść tutaj, przed meldunkiem o udanym kwaterowaniu
+		studentRepo.flush();
 
 		String meldunek;
 		if (bezMiejscaKobiet + bezMiejscaMezczyzn == 0) {
@@ -323,6 +334,8 @@ public class Akademik {
 	 * wewnątrz tej metody omijają proxy, ale wykonują się już w otwartej transakcji.
 	 *
 	 * @return wynik z {@link #zakwateruj()}
+	 * @throws org.springframework.dao.ConcurrencyFailureException gdy ktoś w międzyczasie zmienił
+	 *         dane; nic się wtedy nie zapisuje
 	 */
 	@PreAuthorize("hasRole('KIEROWNIK')")
 	@Transactional
@@ -334,6 +347,9 @@ public class Akademik {
 	/**
 	 * Opróżnienie akademika. Po prostu wymazuje numery pokoi z tabeli studentów,
 	 * w jednej transakcji.
+	 *
+	 * @throws org.springframework.dao.ConcurrencyFailureException gdy ktoś w międzyczasie zmienił
+	 *         dane; nic się wtedy nie zapisuje
 	 */
 	@PreAuthorize("hasRole('KIEROWNIK')")
 	@Transactional
@@ -344,6 +360,7 @@ public class Akademik {
 			student.setPokoj(null);
 			studentRepo.save(student);
 		}
+		studentRepo.flush();
 	}
 
 }

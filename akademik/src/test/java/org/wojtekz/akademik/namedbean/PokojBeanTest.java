@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.web.WebAppConfiguration;
@@ -30,6 +31,7 @@ import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
+import org.wojtekz.akademik.service.PokojService;
 
 /**
  * Test beana JSF dla pokoi. Generalnie chodzi o to, że Sonar
@@ -56,6 +58,7 @@ class PokojBeanTest {
 	private transient PokojRepository pokojRepository;
 	private transient StudentRepository studentRepo;
 	private transient Messagesy komunikaty = mock(Messagesy.class);
+	private transient Nawigacja nawigacja = mock(Nawigacja.class);
 	private transient static UIComponent component;
 	private transient static Behavior behavior;
 	
@@ -102,6 +105,7 @@ class PokojBeanTest {
 		}
 
 		testowanyBean.setMessagesy(komunikaty);
+		testowanyBean.setNawigacja(nawigacja);
 		
 		pokoik100 = new Pokoj();
 		pokoik100.setNumerPokoju("100");
@@ -309,6 +313,96 @@ class PokojBeanTest {
 		Assertions.assertNotNull(studentRepo.findById(student.getId()).get().getPokoj(),
 				"Mieszkaniec ma zostać w pokoju");
 		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("mieszka"), isNull());
+	}
+
+	/** Ktoś zmienił pokój po wczytaniu listy: komunikat, a lista pokazuje to, co jest w bazie. */
+	@Test
+	void testEdycjiNieaktualnegoPokoju() {
+		testowanyBean.wczytaj();
+		Pokoj edytowany = zListy("100");
+		zmienMiejsca(edytowany.getId(), 5);
+		edytowany.setLiczbaMiejsc(7);
+
+		testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, edytowany));
+
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Edycja"), contains("Ktoś w międzyczasie"), isNull());
+		verify(nawigacja).odswiezStroneOdRazu();
+		Assertions.assertEquals(5, pokojRepository.findById(edytowany.getId()).get().getLiczbaMiejsc());
+		Assertions.assertEquals(5, zListy("100").getLiczbaMiejsc());
+	}
+
+	/** Tak samo przy kasowaniu: pokój zostaje, a użytkownik widzi jego nowe dane. */
+	@Test
+	void testUsunieciaNieaktualnegoPokoju() {
+		testowanyBean.wczytaj();
+		Pokoj usuwany = zListy("100");
+		zmienMiejsca(usuwany.getId(), 5);
+		testowanyBean.setWybranyPokoj(usuwany);
+
+		testowanyBean.deletePokoj();
+
+		verify(komunikaty).addMessage(eq(FacesMessage.SEVERITY_ERROR), eq("Usunięcie"), contains("Ktoś w międzyczasie"), isNull());
+		Assertions.assertTrue(pokojRepository.findById(usuwany.getId()).isPresent(), "Zmieniony pokój nie może zniknąć");
+		Assertions.assertEquals(5, zListy("100").getLiczbaMiejsc());
+	}
+
+	/**
+	 * Ktoś trzyma blokadę na pokoju i baza przerwała czekanie: komunikat i odświeżenie strony,
+	 * a nie strona błędu. Dane się jeszcze nie zmieniły, więc komunikat jest inny niż przy konflikcie.
+	 */
+	@Test
+	void testEdycjiPrzyCudzejBlokadzie() {
+		PokojService zablokowana = mock(PokojService.class);
+		when(zablokowana.zmien(any())).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		testowanyBean.setPokojService(zablokowana);
+
+		Assertions.assertDoesNotThrow(
+				() -> testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, new Pokoj())));
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Edycja",
+				"Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+		verify(nawigacja).odswiezStroneOdRazu();
+	}
+
+	/** Tak samo przy kasowaniu. */
+	@Test
+	void testUsunieciaPrzyCudzejBlokadzie() {
+		PokojService zablokowana = mock(PokojService.class);
+		when(zablokowana.usun(any())).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		testowanyBean.setPokojService(zablokowana);
+		testowanyBean.setWybranyPokoj(new Pokoj());
+
+		Assertions.assertDoesNotThrow(() -> testowanyBean.deletePokoj());
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie",
+				"Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+		verify(nawigacja).odswiezStroneOdRazu();
+	}
+
+	/**
+	 * Dwie edycje tego samego wiersza bez odświeżenia strony: własna wcześniejsza zmiana
+	 * to nie konflikt. Pokój na liście ma też wczytanych mieszkańców, bo strona sprawdza
+	 * po zamknięciu transakcji, czy jest pusty.
+	 */
+	@Test
+	void testDwochEdycjiPodRzad() {
+		testowanyBean.wczytaj();
+		for (int miejsca : List.of(5, 6)) {
+			Pokoj edytowany = zListy("100");
+			edytowany.setLiczbaMiejsc(miejsca);
+			testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, edytowany));
+		}
+
+		verify(komunikaty, never()).addMessage(eq(FacesMessage.SEVERITY_ERROR), any(), any(), any());
+		Assertions.assertEquals(6, pokojRepository.findById(pokoik100.getId()).get().getLiczbaMiejsc());
+		Assertions.assertTrue(zListy("100").getZakwaterowani().isEmpty());
+	}
+
+	/** Zmiana zrobiona przez kogoś innego: rekord wczytany z bazy, zmieniony i zapisany osobno. */
+	private void zmienMiejsca(long id, int liczbaMiejsc) {
+		Pokoj zBazy = pokojRepository.findById(id).get();
+		zBazy.setLiczbaMiejsc(liczbaMiejsc);
+		pokojRepository.save(zBazy);
 	}
 
 	/** Pokój z mieszkańcami: komunikat zamiast błędu klucza obcego, pokój zostaje. */

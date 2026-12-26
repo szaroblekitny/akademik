@@ -4,9 +4,11 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.hibernate.Hibernate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.wojtekz.akademik.core.BialeZnaki;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
@@ -21,6 +23,11 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * <p>
  * Błędy w danych wracają w {@link WynikZapisu} jako komunikaty dla użytkownika;
  * bean {@code PokojBean} tylko je wyświetla.
+ * <p>
+ * Zmiana i usunięcie wysyłają polecenie do bazy od razu ({@code flush}), a nie dopiero przy
+ * zatwierdzaniu transakcji. Wykryty przy zatwierdzaniu konflikt z cudzą zmianą menedżer JTA
+ * zgłosiłby jako ogólny {@code UnexpectedRollbackException}, a tak bean dostaje
+ * {@code OptimisticLockingFailureException}, który mówi, co się stało.
  * <p>
  * Wszystkie metody zmieniają dane, więc {@code @PreAuthorize} stoi na klasie: wołać je może
  * tylko użytkownik z rolą KIEROWNIK, a inny dostaje {@code AccessDeniedException}.
@@ -46,14 +53,14 @@ public class PokojService {
 	/**
 	 * Dodaje nowy pokój. ID nadaje sekwencja bazy przy zapisie.
 	 *
-	 * @param numerPokoju numer z formularza; spacje na brzegach są obcinane
+	 * @param numerPokoju numer z formularza; białe znaki zwija {@link BialeZnaki#zwin}
 	 * @param liczbaMiejsc liczba miejsc z formularza; brak (formularz ma {@code required},
 	 *        ale przeglądarce nie można ufać) to 0, które odrzuci walidacja
 	 * @return wynik z zapisanym pokojem albo z błędami w danych
 	 */
 	public WynikZapisu<Pokoj> dodaj(String numerPokoju, Integer liczbaMiejsc) {
 		Pokoj nowy = new Pokoj();
-		nowy.setNumerPokoju(bezSpacji(numerPokoju));
+		nowy.setNumerPokoju(BialeZnaki.zwin(numerPokoju));
 		nowy.setLiczbaMiejsc(liczbaMiejsc == null ? 0 : liczbaMiejsc);
 		List<String> bledy = bledyDanych(nowy);
 		if (!bledy.isEmpty()) {
@@ -71,8 +78,11 @@ public class PokojService {
 	 * zostawić w nim więcej mieszkańców niż miejsc. Liczba mieszkańców pochodzi z bazy,
 	 * a nie z listy na ekranie, która mogła się zestarzeć.
 	 *
-	 * @param pokoj pokój ze zmienionymi danymi; obcięcie spacji w numerze zmienia ten obiekt
-	 * @return wynik z zapisanym pokojem albo z błędami w danych
+	 * @param pokoj pokój ze zmienionymi danymi; zwinięcie białych znaków w numerze zmienia ten obiekt
+	 * @return wynik z zapisanym pokojem w nowej wersji i z wczytaną (pustą) listą mieszkańców
+	 *         albo z błędami w danych
+	 * @throws org.springframework.dao.OptimisticLockingFailureException gdy ktoś zmienił albo usunął
+	 *         ten rekord, odkąd go wczytano
 	 */
 	public WynikZapisu<Pokoj> zmien(Pokoj pokoj) {
 		int mieszkancow = studentRepo.findByPokoj(pokoj).size();
@@ -80,13 +90,16 @@ public class PokojService {
 			return new WynikZapisu<>(pokoj, List.of("Nie można zmienić tego pokoju, bo ktoś w nim mieszka"
 					+ " (liczba mieszkańców: " + mieszkancow + "). Najpierw opróżnij akademik."));
 		}
-		pokoj.setNumerPokoju(bezSpacji(pokoj.getNumerPokoju()));
+		pokoj.setNumerPokoju(BialeZnaki.zwin(pokoj.getNumerPokoju()));
 		List<String> bledy = bledyDanych(pokoj);
 		if (!bledy.isEmpty()) {
 			return new WynikZapisu<>(pokoj, bledy);
 		}
 		logg.debug("---> zapis zmienionego pokoju {}", pokoj);
-		return WynikZapisu.udany(pokojRepo.save(pokoj));
+		Pokoj zapisany = pokojRepo.saveAndFlush(pokoj);
+		// strona sprawdza po zamknięciu transakcji, czy pokój jest pusty
+		Hibernate.initialize(zapisany.getZakwaterowani());
+		return WynikZapisu.udany(zapisany);
 	}
 
 	/**
@@ -95,6 +108,8 @@ public class PokojService {
 	 *
 	 * @param pokoj usuwany pokój
 	 * @return wynik z usuniętym pokojem albo z błędem
+	 * @throws org.springframework.dao.OptimisticLockingFailureException gdy ktoś zmienił albo usunął
+	 *         ten rekord, odkąd go wczytano
 	 */
 	public WynikZapisu<Pokoj> usun(Pokoj pokoj) {
 		int mieszkancow = studentRepo.findByPokoj(pokoj).size();
@@ -104,6 +119,7 @@ public class PokojService {
 					+ "). Najpierw opróżnij akademik."));
 		}
 		pokojRepo.delete(pokoj);
+		pokojRepo.flush();
 		logg.info("-----> Usunięty pokój {}", pokoj.getNumerPokoju());
 		return WynikZapisu.udany(pokoj);
 	}
@@ -113,7 +129,7 @@ public class PokojService {
 	 * a przy poprawnych danych także to, czego walidator nie sprawdzi bez bazy, czyli
 	 * czy numer nie jest już zajęty przez inny pokój.
 	 *
-	 * @param pokoj pokój z numerem bez spacji na brzegach; nowy pokój ma {@code id = 0},
+	 * @param pokoj pokój z numerem po zwinięciu białych znaków; nowy pokój ma {@code id = 0},
 	 *        a edytowany nie jest uznawany za duplikat samego siebie
 	 * @return komunikaty dla użytkownika; pusta lista, gdy dane są poprawne
 	 */
@@ -125,10 +141,5 @@ public class PokojService {
 		boolean zajety = pokojRepo.findByNumerPokoju(pokoj.getNumerPokoju()).stream()
 				.anyMatch(inny -> inny.getId() != pokoj.getId());
 		return zajety ? List.of("Pokój o numerze " + pokoj.getNumerPokoju() + " już jest") : List.of();
-	}
-
-	/** @return napis bez spacji na początku i końcu; {@code null} zostaje {@code null} */
-	private static String bezSpacji(String napis) {
-		return napis == null ? null : napis.strip();
 	}
 }

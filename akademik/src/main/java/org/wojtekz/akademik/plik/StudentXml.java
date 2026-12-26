@@ -5,6 +5,8 @@ import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlAttribute;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlType;
+import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
+import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Student;
@@ -15,6 +17,9 @@ import org.wojtekz.akademik.entity.Student;
  * <p>
  * Płeć to zwykły {@code enum Plec}: JAXB zapisuje stałą pod jej nazwą
  * ({@code KOBIETA}, {@code MEZCZYZNA}), tak jak przewiduje schemat.
+ * <p>
+ * Imię i nazwisko mają {@link CollapsedStringAdapter}, żeby wcięcia i nowe wiersze z pliku
+ * nie trafiały do encji; schemat też ich nie liczy ({@code xs:token}).
  */
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(propOrder = {"imie", "nazwisko"})
@@ -24,9 +29,11 @@ public class StudentXml {
 	private Plec plec;
 
 	@XmlElement(required = true)
+	@XmlJavaTypeAdapter(CollapsedStringAdapter.class)
 	private String imie;
 
 	@XmlElement(required = true)
+	@XmlJavaTypeAdapter(CollapsedStringAdapter.class)
 	private String nazwisko;
 
 	/** Dla JAXB. */

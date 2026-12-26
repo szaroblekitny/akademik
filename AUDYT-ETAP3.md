@@ -79,8 +79,14 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Propozycja:** stan strony w zakresie widoku (`@ViewScoped`) zamiast sesji albo przekazywanie ID
   rekordu i czytanie go z bazy w akcji. W okienku potwierdzenia imię i nazwisko albo numer pokoju.
   Test E2E z dwiema kartami (dwa `Page` w jednym kontekście Playwrighta, czyli jedna sesja).
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz: zakres widoku i nazwisko albo numer pokoju w pytaniu.
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (22.12.2026, commit `36eeaf5`).
+  Błąd potwierdzony testami E2E (czerwona: 8 porażek na 30 w `StudenciIT` i `PokojeIT`,
+  4 na 192 w testach jednostkowych). Nowa klasa `ZakresWidoku` (zakres Springa `view` na mapie widoku JSF,
+  bo `@ViewScoped` działa tylko dla beanów CDI), rejestrowana w `MainConfiguration`; `StudentBean`
+  i `PokojBean` są w tym zakresie. W testach jednostkowych, gdzie nie ma JSF, zastępuje go zakres sesji.
+  Kosz odświeża okienko, które pyta np. „Usunąć ze spisu: Janina Kaptur?”. Równoczesna zmiana tego
+  samego rekordu to osobny punkt B1.
 
 ### A3. Białe znaki: formularz, schemat XSD i encja liczą je inaczej (propozycja: teraz)
 
@@ -104,8 +110,15 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   znaków do jednej spacji) w usługach i w JAXB (`CollapsedStringAdapter`); unikalność sprawdzana
   na znormalizowanym numerze; w `DaneService.importuj` walidacja wszystkich encji przez
   `WalidatorEncji` przed kasowaniem, a błędy jako `NieprawidlowyPlikException`, czyli komunikat.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz: jedna reguła jak w `xs:token` w formularzach i przy wczytywaniu pliku.
+  Bez walidacji encji przed kasowaniem: po zwinięciu białych znaków schemat i encja sprawdzają to samo
+  (długość też liczą tak samo, próba z emoji to potwierdziła), więc nie wykryłaby niczego nowego.
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (23.12.2026, commit `ac94c1d`).
+  Błąd potwierdzony testami (czerwona: 5 porażek na 198 w testach jednostkowych, 2 na 20 w `ImportIT`
+  i `PokojeIT`). Nowa klasa `BialeZnaki` zastąpiła `strip()` w `PokojService` i `StudentService`,
+  a pola `PokojXml` i `StudentXml` mają `CollapsedStringAdapter`. Test wycofania nieudanego importu
+  korzystał z tego błędu, więc teraz używa numeru `BLAD`, który odrzuca ograniczenie w bazie
+  `akademik_e2e` (`ograniczenie_e2e.sql`). Danych zapisanych wcześniej poprawka nie zmienia.
 
 ### A4. Hasło roli `postgres` w historii publicznego repozytorium (decyzja użytkownika)
 
@@ -115,8 +128,9 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   powtarzam w tym pliku.
 - **Propozycja:** jeśli to hasło jest gdziekolwiek nadal używane (rola `postgres`, inne usługi),
   zmienić je. Przepisywanie historii (`git filter-repo`) niewiele daje, bo kopie mogły już powstać.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** historii nie przepisywać. Hasło jest dawno zmienione i nigdzie nieużywane, a nowa historia
+  zmieniłaby hashe commitów, także te wpisane w audytach i w planie.
+- **Status:** zamknięte bez zmian w kodzie (23.12.2026).
 
 ---
 
@@ -140,8 +154,21 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Propozycja:** `@Version` w obu encjach (zderzenie kończy się komunikatem „ktoś w międzyczasie zmienił
   dane”); w `zmien` wczytanie rekordu z bazy i przepisanie pól, a przy braku rekordu komunikat. Osobny
   krok z testami współbieżności na poziomie usług.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz, w dwóch częściach: B1a edycja i kasowanie, B1b kwaterowanie. Samo `@Version`
+  nie wystarczy przy kwaterowaniu, bo zmienia ono studentów, a nie pokój, więc wersję pokoi podniesie
+  jawna blokada. Bez wczytywania rekordu i przepisywania pól: `merge` sam porównuje wersje, a brak rekordu
+  zgłasza tym samym wyjątkiem.
+- **Status:** B1a: zrobione, po zmianie sprawdzone w testach i w Tomcacie (23.12.2026, commit `7162633`). Błąd potwierdzony testami
+  (czerwona: 8 porażek na 210 w testach jednostkowych, 5 na 38 w `StudenciIT` i `PokojeIT`). Pole `wersja`
+  w obu encjach i kolumna w bazie (istniejące bazy przerabia `wersje.sql`). Usługi wysyłają zmianę do bazy
+  od razu, bo konflikt wykryty przy zatwierdzaniu JTA daje ogólny `UnexpectedRollbackException`.
+  Na ekranie komunikat i odświeżenie strony. B1b: zrobione, po zmianie
+  sprawdzone w testach i w Tomcacie (24.12.2026, commit `e441a0b`). Błąd potwierdzony testami (czerwona: 6 porażek na 216 testów
+  jednostkowych). Kwaterowanie blokuje pokoje i podnosi ich wersje, a kwaterowanie i opróżnianie wysyłają
+  zmiany do bazy przed końcem metody. Na ekranie komunikat i odświeżenie strony, bez automatycznego
+  powtarzania.
+  Uzupełnienie: wersję podnosi też trigger w bazie (`trigger_wersji.sql`), żeby aplikacja zauważyła zmiany
+  zrobione ręcznie w SQL; sprawdzony w bazie i w testach E2E (26.12.2026, commit `1ff0797`).
 
 ### B2. Strona błędu pokazuje treść wyjątku, także z SQL, każdemu zalogowanemu
 
@@ -249,6 +276,25 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   z wynikiem i opis. Do sprawdzenia przy pull requeście: `Tests run: 186, Failures: 0, Errors: 0`. Commit `6c339c9`.
 
 ---
+
+### B10. Limit czasu transakcji to 10 sekund zamiast 300, a czekanie na blokadę nie ma limitu (dopisane 24.12.2026)
+
+- **Gdzie:** `conf/TransakcjeConfiguration.java` (`userTransaction()`), połączenia z PostgreSQL.
+- **Problem:** `UserTransaction.setTransactionTimeout(300)` ustawia limit tylko w wątku, który je wywołał,
+  czyli w wątku startowym. W wątkach obsługujących strony działa domyślne 10 sekund Atomikosa.
+  Potwierdzone próbą: transakcja trwająca 14 sekund w wątku startowym się zatwierdza, a w innym jest
+  wycofywana. Atomikos nie przerywa przy tym pracy, tylko nie pozwala jej zatwierdzić. Osobno: operacja,
+  która trafi na wiersz zablokowany przez inną sesję, czeka bez końca.
+- **Scenariusz:** import dużego pliku trwa ponad 10 sekund i się wycofuje; ktoś zostawia w `psql` otwartą
+  transakcję ze zmienionym studentem i strona kwaterowania wisi, aż tamta transakcja się skończy.
+- **Propozycja:** limit transakcji w menedżerze Springa (`setDefaultTimeout(300)`), z testem w innym wątku;
+  `lock_timeout` 5 sekund w PostgreSQL. Sprawdzić, czy jego przekroczenie daje `ConcurrencyFailureException`,
+  czyli komunikat w `ZakwaterujBean`, i co widać przy edycji, kasowaniu i imporcie.
+- **Decyzja:** zrobić obie rzeczy w jednym kroku, po commicie B1b (24.12.2026).
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (26.12.2026). Błąd potwierdzony testami (czerwona:
+  8 porażek na 224 testy jednostkowe). Limit transakcji podaje menedżer Springa, `lock_timeout` ustawia
+  w bazie `limit_czekania.sql`, a edycja, kasowanie, kwaterowanie, opróżnianie i import pokazują
+  przy cudzej blokadzie osobny komunikat, dobierany w jednym miejscu (`Messagesy.opisKonfliktu`).
 
 ## Niski priorytet
 

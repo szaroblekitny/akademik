@@ -71,7 +71,7 @@
 	        		<!-- guzik kasowania; zajętego pokoju nie kasujemy, bean sprawdza to też sam, -->
 	        		<!-- a zamiast kosza stoi wyszarzona ikona z podpowiedzią, tak jak przy ołówku -->
 	        		<p:column class="kolumnakasowania" rendered="#{uprawnienia.mozeZmieniac}">
-						<p:commandButton id="usun" rendered="#{empty pokoj.zakwaterowani}" class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" oncomplete="PF('deletePokojDialog').show()">
+						<p:commandButton id="usun" rendered="#{empty pokoj.zakwaterowani}" class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" update=":form:pytanieUsuniecia" oncomplete="PF('deletePokojDialog').show()">
 							<f:setPropertyActionListener value="#{pokoj}" target="#{pokojBean.wybranyPokoj}"/>
 						</p:commandButton>
 						<h:outputText id="usunZablokowany" rendered="#{not empty pokoj.zakwaterowani}"
@@ -82,7 +82,7 @@
 	        	</p:dataTable>
 
 				<!-- potwierdzenie kasowania i wywołanie metody pokojBean.deletePokoj -->
-	        	<p:confirmDialog widgetVar="deletePokojDialog" rendered="#{uprawnienia.mozeZmieniac}" showEffect="fade" width="300" message="Usunąć wybrany pokój ze spisu?" severity="info">
+	        	<p:confirmDialog id="pytanieUsuniecia" widgetVar="deletePokojDialog" rendered="#{uprawnienia.mozeZmieniac}" showEffect="fade" width="300" message="Usunąć ze spisu pokój #{pokojBean.wybranyPokoj.numerPokoju}?" severity="info">
 					<!-- update: komunikat i tabela po kasowaniu; wcześniej robił to bean przez -->
 					<!-- PrimeFaces.current(), czego nie dało się przetestować (punkt B2 audytu) -->
 					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{pokojBean.deletePokoj}" process="@this"

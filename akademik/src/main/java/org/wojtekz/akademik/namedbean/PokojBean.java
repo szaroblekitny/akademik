@@ -12,7 +12,9 @@ import org.apache.logging.log4j.Logger;
 import org.primefaces.event.RowEditEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Component;
+import org.wojtekz.akademik.conf.ZakresWidoku;
 import org.wojtekz.akademik.core.PolskaKolejnosc;
 import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.repo.PokojRepository;
@@ -25,12 +27,15 @@ import org.wojtekz.akademik.service.WynikZapisu;
  * Dodawanie, zmianę i usuwanie pokoi wraz z regułami robi {@link PokojService}; bean czyta
  * pola okienka, wyświetla komunikaty i odświeża listę na ekranie. Błędne dane dają
  * komunikat, a nie stronę błędu, bo użytkownik może je poprawić.
+ * <p>
+ * Każda karta przeglądarki ma własny egzemplarz ({@link ZakresWidoku}), więc lista i wybrany
+ * pokój są zawsze te, które widać w tej karcie.
  *
  * @author Wojciech Zaręba
  *
  */
 @Component
-@Scope("session")
+@Scope(ZakresWidoku.WIDOK)
 public class PokojBean implements Serializable {
 	private static final long serialVersionUID = 1L;
 	private static final Logger logg = LogManager.getLogger();
@@ -45,6 +50,7 @@ public class PokojBean implements Serializable {
 	private transient PokojRepository pokojRepository;
 	private transient PokojService pokojService;
 	private transient Messagesy komunikaty;
+	private transient Nawigacja nawigacja;
 
 
 	public Pokoj getWybranyPokoj() {
@@ -84,6 +90,11 @@ public class PokojBean implements Serializable {
 	@Autowired
 	public void setMessagesy(Messagesy komunikaty) {
 		this.komunikaty = komunikaty;
+	}
+
+	@Autowired
+	public void setNawigacja(Nawigacja nawigacja) {
+		this.nawigacja = nawigacja;
 	}
 
 	
@@ -128,19 +139,28 @@ public class PokojBean implements Serializable {
 	/**
 	 * Reakcja na zdarzenie edycji rekordu: zapis przez {@link PokojService#zmien(Pokoj)}
 	 * i komunikat z wynikiem. Pokoju, w którym ktoś mieszka, usługa nie zmienia.
+	 * Gdy ktoś w międzyczasie zmienił ten pokój, jest komunikat i odświeżenie strony.
 	 *
 	 * @param event zdarzenie edycji z komponentu p:cellEditor
 	 */
 	public void onRowEdit(RowEditEvent<Pokoj> event) {
 		logg.debug("---> początek onRowEdit dla zdarzenia {}", event);
-		WynikZapisu<Pokoj> wynik = pokojService.zmien(event.getObject());
-		if (!wynik.udany()) {
-			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null));
-			// obiekt w liście ma już błędny wpis z formularza; przy następnym
-			// wyświetleniu lista wczyta się na nowo z bazy, gdzie dane są nietknięte
-			pokoje = null;
+		WynikZapisu<Pokoj> wynik;
+		try {
+			wynik = pokojService.zmien(event.getObject());
+		} catch (ConcurrencyFailureException konflikt) {
+			zglosKonflikt("Edycja", event.getObject().getId(), konflikt);
 			return;
 		}
+		if (!wynik.udany()) {
+			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", blad, null));
+			// obiekt w liście ma już błędny wpis z formularza, a w bazie dane są nietknięte
+			odswiez();
+			return;
+		}
+		// zapisany rekord ma nową wersję; ze starą następna edycja tego wiersza byłaby konfliktem
+		Pokoj zapisany = wynik.obiekt();
+		getPokoje().replaceAll(naLiscie -> naLiscie.getId() == zapisany.getId() ? zapisany : naLiscie);
 		komunikaty.addMessage("Edycja", "Zapisany " + wynik.obiekt().toString());
 	}
 	
@@ -193,7 +213,13 @@ public class PokojBean implements Serializable {
 	 */
 	public void deletePokoj() {
 		logg.debug("-----> usunięcie pokoju");
-		WynikZapisu<Pokoj> wynik = pokojService.usun(this.wybranyPokoj);
+		WynikZapisu<Pokoj> wynik;
+		try {
+			wynik = pokojService.usun(this.wybranyPokoj);
+		} catch (ConcurrencyFailureException konflikt) {
+			zglosKonflikt("Usunięcie", this.wybranyPokoj.getId(), konflikt);
+			return;
+		}
 		if (!wynik.udany()) {
 			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Usunięcie", blad, null));
 			return;
@@ -204,11 +230,11 @@ public class PokojBean implements Serializable {
 	}
 
 	/**
-	 * Wczytuje pokoje z bazy na nowo (audyt po Etapie 2, punkt A3). Strona woła tę metodę
+	 * Wczytuje pokoje z bazy na nowo. Strona woła tę metodę
 	 * przez {@code <f:viewAction>} przy każdym wejściu na nią, więc po imporcie, kwaterowaniu
 	 * czy zmianach na innym ekranie lista nie jest już nieaktualna. Między kliknięciami
-	 * na tej samej stronie (AJAX) lista zostaje w sesji, bo edycja wierszy w tabeli
-	 * PrimeFaces potrzebuje tej samej listy między żądaniami.
+	 * na tej samej stronie (AJAX) lista zostaje w widoku, bo przyciski w wierszach tabeli
+	 * wskazują rekordy numerem wiersza na tej liście.
 	 * <p>
 	 * Pokoje są uporządkowane według numeru w kolejności {@link PolskaKolejnosc}, tak jak
 	 * na stronie głównej, więc kolejność nie zależy od bazy.
@@ -220,5 +246,25 @@ public class PokojBean implements Serializable {
 		List<Pokoj> wczytane = new ArrayList<>(pokojRepository.wszystkieZMieszkancami());
 		wczytane.sort(Comparator.comparing(Pokoj::getNumerPokoju, PolskaKolejnosc.napisow()));
 		pokoje = wczytane;
+	}
+
+	/**
+	 * Ktoś zmienił albo usunął rekord po wczytaniu listy albo właśnie go zmienia: komunikat
+	 * i odświeżenie strony, żeby użytkownik zobaczył aktualne dane i sam zdecydował, co dalej.
+	 *
+	 * @param tytul tytuł komunikatu
+	 * @param id rekord, którego nie udało się zapisać albo usunąć
+	 * @param konflikt wyjątek z usługi; do logu idzie tylko jego rodzaj
+	 */
+	private void zglosKonflikt(String tytul, long id, ConcurrencyFailureException konflikt) {
+		logg.info("-----> {}: konflikt z cudzą zmianą, ID {}, {}", tytul, id, konflikt.getClass().getSimpleName());
+		komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, tytul, Messagesy.opisKonfliktu(konflikt), null);
+		odswiez();
+	}
+
+	/** Wczytuje listę i stronę od nowa; komunikaty przechodzą przez przekierowanie. */
+	private void odswiez() {
+		pokoje = null;
+		nawigacja.odswiezStroneOdRazu();
 	}
 }

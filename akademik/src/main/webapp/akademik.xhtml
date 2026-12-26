@@ -88,7 +88,7 @@
 	        		<!-- guzik kasowania; zakwaterowanego studenta nie kasujemy, bean sprawdza to też sam, -->
 	        		<!-- a zamiast kosza stoi wyszarzona ikona z podpowiedzią, tak jak przy ołówku -->
 	        		<p:column class="kolumnakasowania" rendered="#{uprawnienia.mozeZmieniac}">
-						<p:commandButton id="usun" rendered="#{empty student.pokoj}" class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" oncomplete="PF('deleteStudentDialog').show()">
+						<p:commandButton id="usun" rendered="#{empty student.pokoj}" class="ui-button-warning rounded-button" icon="pi pi-trash" process="@this" update=":form:pytanieUsuniecia" oncomplete="PF('deleteStudentDialog').show()">
 							<f:setPropertyActionListener value="#{student}" target="#{studentBean.wybranyStudent}"/>
 						</p:commandButton>
 						<h:outputText id="usunZablokowany" rendered="#{not empty student.pokoj}"
@@ -98,7 +98,7 @@
 	        	</p:dataTable>
 
 				<!-- potwierdzenie kasowania i wywołanie metody studentBean.deleteStudent -->
-	        	<p:confirmDialog widgetVar="deleteStudentDialog" rendered="#{uprawnienia.mozeZmieniac}" showEffect="fade" width="300" message="Usunąć wybranego studenta ze spisu?" severity="info">
+	        	<p:confirmDialog id="pytanieUsuniecia" widgetVar="deleteStudentDialog" rendered="#{uprawnienia.mozeZmieniac}" showEffect="fade" width="300" message="Usunąć ze spisu: #{studentBean.wybranyStudent.imie} #{studentBean.wybranyStudent.nazwisko}?" severity="info">
 					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{studentBean.deleteStudent}" process="@this"
 						update=":komunikaty :bledy :form:studentTab" oncomplete="PF('deleteStudentDialog').hide()"/>
 					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deleteStudentDialog').hide()"/>

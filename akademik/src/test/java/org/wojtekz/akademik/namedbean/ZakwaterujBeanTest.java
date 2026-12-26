@@ -1,5 +1,6 @@
 package org.wojtekz.akademik.namedbean;
 
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -15,10 +16,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.web.WebAppConfiguration;
 import org.wojtekz.akademik.conf.TestConfiguration;
+import org.wojtekz.akademik.core.Akademik;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.PokojRepository;
@@ -148,6 +152,68 @@ class ZakwaterujBeanTest {
 	@Test
 	void testOdswiezeniaPoOproznieniu() {
 		Assertions.assertEquals(ODSWIEZENIE, zakwaterujBean.oproznij());
+	}
+
+	/**
+	 * Ktoś zmienił dane w trakcie kwaterowania: komunikat, że nic się nie zapisało, i odświeżenie
+	 * strony, a nie strona błędu.
+	 */
+	@Test
+	void testKonfliktuPrzyKwaterowaniu() {
+		Akademik akademik = mock(Akademik.class);
+		when(akademik.zakwaterujOdNowa()).thenThrow(new OptimisticLockingFailureException("konflikt testowy"));
+		zakwaterujBean.setAkademik(akademik);
+
+		String przejscie = Assertions.assertDoesNotThrow(() -> zakwaterujBean.zakwateruj());
+
+		Assertions.assertEquals(ODSWIEZENIE, przejscie);
+		Mockito.verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Kwaterowanie",
+				"Ktoś w międzyczasie zmienił dane. Kwaterunek nie został zapisany, spróbuj ponownie.", null);
+	}
+
+	/** To samo przy opróżnianiu. */
+	@Test
+	void testKonfliktuPrzyOproznianiu() {
+		Akademik akademik = mock(Akademik.class);
+		doThrow(new OptimisticLockingFailureException("konflikt testowy")).when(akademik).oproznij();
+		zakwaterujBean.setAkademik(akademik);
+
+		String przejscie = Assertions.assertDoesNotThrow(() -> zakwaterujBean.oproznij());
+
+		Assertions.assertEquals(ODSWIEZENIE, przejscie);
+		Mockito.verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Opróżnianie",
+				"Ktoś w międzyczasie zmienił dane. Akademik nie został opróżniony, spróbuj ponownie.", null);
+	}
+
+	/**
+	 * Ktoś trzyma blokadę i baza przerwała czekanie (tak samo zgłasza zakleszczenie). Dane się
+	 * jeszcze nie zmieniły, więc komunikat jest inny niż przy konflikcie.
+	 */
+	@Test
+	void testKwaterowaniaPrzyCudzejBlokadzie() {
+		Akademik akademik = mock(Akademik.class);
+		when(akademik.zakwaterujOdNowa()).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		zakwaterujBean.setAkademik(akademik);
+
+		String przejscie = Assertions.assertDoesNotThrow(() -> zakwaterujBean.zakwateruj());
+
+		Assertions.assertEquals(ODSWIEZENIE, przejscie);
+		Mockito.verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Kwaterowanie",
+				"Kwaterunek nie został zapisany. Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+	}
+
+	/** To samo przy opróżnianiu. */
+	@Test
+	void testOproznianiaPrzyCudzejBlokadzie() {
+		Akademik akademik = mock(Akademik.class);
+		doThrow(new CannotAcquireLockException("blokada testowa")).when(akademik).oproznij();
+		zakwaterujBean.setAkademik(akademik);
+
+		String przejscie = Assertions.assertDoesNotThrow(() -> zakwaterujBean.oproznij());
+
+		Assertions.assertEquals(ODSWIEZENIE, przejscie);
+		Mockito.verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Opróżnianie",
+				"Akademik nie został opróżniony. Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
 	}
 
 	private static Student student(String imie, String nazwisko) {

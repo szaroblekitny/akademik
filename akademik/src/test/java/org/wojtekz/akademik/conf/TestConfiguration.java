@@ -7,12 +7,14 @@ import java.sql.SQLException;
 import javax.sql.DataSource;
 
 import org.hsqldb.jdbc.pool.JDBCXADataSource;
+import org.springframework.beans.factory.config.CustomScopeConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.web.context.request.SessionScope;
 import org.wojtekz.akademik.util.DaneTestowe;
 
 @Configuration
@@ -21,6 +23,19 @@ import org.wojtekz.akademik.util.DaneTestowe;
 public class TestConfiguration {
 	private static final Logger logg = LogManager.getLogger();
 	
+	/**
+	 * W testach jednostkowych nie ma JSF, więc zakres widoku zastępuje zakres sesji: każdy
+	 * test ma własną sesję, a w niej jeden egzemplarz beana.
+	 *
+	 * @return konfigurator zakresów
+	 */
+	@Bean
+	static CustomScopeConfigurer zakresWidoku() {
+		CustomScopeConfigurer zakresy = new CustomScopeConfigurer();
+		zakresy.addScope(ZakresWidoku.WIDOK, new SessionScope());
+		return zakresy;
+	}
+
 	/**
 	 * Testowe źródło danych XA: baza HSQL w pamięci operacyjnej. Połączenia z niego
 	 * wydaje pula Atomikosa z {@link TransakcjeConfiguration}, tak jak w Tomcacie.
