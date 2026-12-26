@@ -3,6 +3,7 @@ package org.wojtekz.akademik.service;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.AdditionalAnswers;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -102,9 +104,8 @@ class DaneServiceTest {
 
 		Assertions.assertEquals(new LiczbaRekordow(0, 3), wynik);
 		Assertions.assertEquals(3, wynik.razem());
-		List<Student> malinowscy = studentRepo.findByName("Malinowski");
-		Assertions.assertEquals(2, malinowscy.size());
-		Assertions.assertEquals("Adam", malinowscy.get(0).getImie());
+		Assertions.assertEquals(List.of("Adam", "Jerzy"),
+				studentRepo.findByName("Malinowski").stream().map(Student::getImie).sorted().toList());
 	}
 
 	/**
@@ -261,6 +262,31 @@ class DaneServiceTest {
 
 		Assertions.assertEquals(opisPokoi(wzor), opisPokoi(po));
 		Assertions.assertEquals(opisStudentow(wzor), opisStudentow(po));
+	}
+
+	/**
+	 * Eksport prosi bazę o kolejność ID, bo bez {@code ORDER BY} baza może oddać wiersze w dowolnej.
+	 * Podstawione repozytoria tak właśnie robią: bez podanego sortowania dają rekordy pomieszane.
+	 */
+	@Test
+	void testKolejnosciEksportu() {
+		PokojRepository pokoje = mock(PokojRepository.class);
+		when(pokoje.findAll()).thenReturn(List.of(pokoj("102", 3), pokoj("101", 2)));
+		when(pokoje.findAll(Sort.by("id"))).thenReturn(List.of(pokoj("101", 2), pokoj("102", 3)));
+		Student anna = student("Anna", "Nowak", Plec.KOBIETA);
+		Student jan = student("Jan", "Kowalski", Plec.MEZCZYZNA);
+		StudentRepository studenci = mock(StudentRepository.class);
+		when(studenci.findAll()).thenReturn(List.of(jan, anna));
+		when(studenci.findAll(Sort.by("id"))).thenReturn(List.of(anna, jan));
+		ByteArrayOutputStream eksport = new ByteArrayOutputStream();
+
+		new DaneService(plikowanie, pokoje, studenci).eksportuj(eksport);
+
+		DaneZPliku dane = plikowanie.wczytajDane(new ByteArrayInputStream(eksport.toByteArray()));
+		Assertions.assertAll(
+				() -> Assertions.assertEquals(List.of("101/2", "102/3"), opisPokoi(dane)),
+				() -> Assertions.assertEquals(List.of("Anna Nowak KOBIETA", "Jan Kowalski MEZCZYZNA"),
+						opisStudentow(dane)));
 	}
 
 	// ----- pomocnicze -----

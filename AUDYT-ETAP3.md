@@ -224,8 +224,12 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   już niekoniecznie. Testy utrwalają kontrakt (eksport w kolejności importu), którego kod nie daje.
 - **Propozycja:** jeśli kolejność eksportu ma być kontraktem, sortować w usłudze (`Sort.by("id")` albo
   numer pokoju i `PolskaKolejnosc`); w pozostałych testach porównywać zbiory albo sortować w asercji.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zrobić teraz, przed B6, bo PostgreSQL po zmianach zwraca wiersze w innej kolejności niż HSQLDB
+  (26.12.2026).
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (26.12.2026). Eksport sortuje według ID, więc zaraz
+  po imporcie ma kolejność pliku (czerwona: 1 porażka na 225 testów). W trzech testach (`AkademikTest`,
+  `DaneServiceTest`) asercje nie zależą już od kolejności wierszy. Ekrany, raport i kwaterowanie sortowały
+  dane już wcześniej.
 
 ### B6. Ograniczenia bazy testowane na schemacie z encji, a nie na skryptach PostgreSQL
 
@@ -235,7 +239,10 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   w encji bez zmiany skryptu przejdzie wszystkie testy.
 - **Propozycja:** to cel kroku 4.4 (Testcontainers); do tego czasu przynajmniej `hbm2ddl.auto=validate`
   w Tomcacie E2E albo test ładujący skrypty. Ujednolicić `integer` → `bigint`.
-- **Decyzja:**
+- **Decyzja:** zrezygnować z HSQLDB: testy jednostkowe na osobnej bazie `akademik_test` w PostgreSQL, z tabelami
+  zakładanymi skryptami z `src/main/sql` (26.12.2026). Testcontainers (krok 4.4) odłożone, bo wymagają Dockera.
+  GitHub Actions uruchamia PostgreSQL jako usługę (`services: postgres`), z hasłem tylko do testów wpisanym
+  w `testy.yml`; ta zmiana musi być w tym samym commicie co przejście testów. Po B5.
 - **Status:** otwarty
 
 ### B7. Test XXE przechodzi także bez ochrony
@@ -291,7 +298,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   `lock_timeout` 5 sekund w PostgreSQL. Sprawdzić, czy jego przekroczenie daje `ConcurrencyFailureException`,
   czyli komunikat w `ZakwaterujBean`, i co widać przy edycji, kasowaniu i imporcie.
 - **Decyzja:** zrobić obie rzeczy w jednym kroku, po commicie B1b (24.12.2026).
-- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (26.12.2026). Błąd potwierdzony testami (czerwona:
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (26.12.2026, commit `b787ab0`). Błąd potwierdzony testami (czerwona:
   8 porażek na 224 testy jednostkowe). Limit transakcji podaje menedżer Springa, `lock_timeout` ustawia
   w bazie `limit_czekania.sql`, a edycja, kasowanie, kwaterowanie, opróżnianie i import pokazują
   przy cudzej blokadzie osobny komunikat, dobierany w jednym miejscu (`Messagesy.opisKonfliktu`).
