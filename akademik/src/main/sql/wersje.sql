@@ -7,6 +7,8 @@
 --   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U tomcat -d akademik -f src\main\sql\wersje.sql
 --   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U tomcat -d akademik_e2e -f src\main\sql\wersje.sql
 --
+-- Potem uruchomić trigger_wersji.sql.
+--
 -- Dotychczasowe rekordy dostają wersję 0, tak jak nowe. Ponowne uruchomienie niczego nie zmienia.
 
 \encoding UTF8

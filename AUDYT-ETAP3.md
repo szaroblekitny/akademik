@@ -163,10 +163,12 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   w obu encjach i kolumna w bazie (istniejące bazy przerabia `wersje.sql`). Usługi wysyłają zmianę do bazy
   od razu, bo konflikt wykryty przy zatwierdzaniu JTA daje ogólny `UnexpectedRollbackException`.
   Na ekranie komunikat i odświeżenie strony. B1b: zrobione, po zmianie
-  sprawdzone w testach i w Tomcacie (24.12.2026). Błąd potwierdzony testami (czerwona: 6 porażek na 216 testów
+  sprawdzone w testach i w Tomcacie (24.12.2026, commit `e441a0b`). Błąd potwierdzony testami (czerwona: 6 porażek na 216 testów
   jednostkowych). Kwaterowanie blokuje pokoje i podnosi ich wersje, a kwaterowanie i opróżnianie wysyłają
   zmiany do bazy przed końcem metody. Na ekranie komunikat i odświeżenie strony, bez automatycznego
   powtarzania.
+  Uzupełnienie: wersję podnosi też trigger w bazie (`trigger_wersji.sql`), żeby aplikacja zauważyła zmiany
+  zrobione ręcznie w SQL; sprawdzony w bazie i w testach E2E (26.12.2026).
 
 ### B2. Strona błędu pokazuje treść wyjątku, także z SQL, każdemu zalogowanemu
 

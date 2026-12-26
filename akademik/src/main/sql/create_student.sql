@@ -5,7 +5,8 @@ CREATE TABLE public.student
     nazwisko varchar(500) NOT NULL,
     plec char(1) NOT NULL CONSTRAINT student_plec_check CHECK (plec IN ('K', 'M')),
     zakwaterowani integer,
-    -- numer wersji podnosi Hibernate (@Version); zapis i usunięcie dotyczą tylko wczytanej wersji
+    -- numer wersji podnosi Hibernate (@Version), a przy ręcznych zmianach trigger (trigger_wersji.sql);
+    -- zapis i usunięcie w aplikacji dotyczą tylko wczytanej wersji
     wersja integer NOT NULL DEFAULT 0,
     CONSTRAINT student_pkey PRIMARY KEY (id),
     CONSTRAINT fk_student_pokoj FOREIGN KEY (zakwaterowani)

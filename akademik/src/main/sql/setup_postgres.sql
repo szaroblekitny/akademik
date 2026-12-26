@@ -24,6 +24,7 @@ SET ROLE tomcat;
 
 \ir create_pokoj.sql
 \ir create_student.sql
+\ir trigger_wersji.sql
 \ir create_uzytkownik.sql
 \ir insert_pokoje.sql
 \ir insert_studenci.sql
