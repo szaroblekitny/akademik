@@ -226,7 +226,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   numer pokoju i `PolskaKolejnosc`); w pozostałych testach porównywać zbiory albo sortować w asercji.
 - **Decyzja:** zrobić teraz, przed B6, bo PostgreSQL po zmianach zwraca wiersze w innej kolejności niż HSQLDB
   (26.12.2026).
-- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (26.12.2026). Eksport sortuje według ID, więc zaraz
+- **Status:** zrobione, po zmianie sprawdzone w testach i w Tomcacie (26.12.2026, commit `5dd94a5`). Eksport sortuje według ID, więc zaraz
   po imporcie ma kolejność pliku (czerwona: 1 porażka na 225 testów). W trzech testach (`AkademikTest`,
   `DaneServiceTest`) asercje nie zależą już od kolejności wierszy. Ekrany, raport i kwaterowanie sortowały
   dane już wcześniej.
@@ -243,7 +243,11 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   zakładanymi skryptami z `src/main/sql` (26.12.2026). Testcontainers (krok 4.4) odłożone, bo wymagają Dockera.
   GitHub Actions uruchamia PostgreSQL jako usługę (`services: postgres`), z hasłem tylko do testów wpisanym
   w `testy.yml`; ta zmiana musi być w tym samym commicie co przejście testów. Po B5.
-- **Status:** otwarty
+- **Status:** w trzech częściach. B6a (typy zgodne z encjami): zrobione, po zmianie sprawdzone w testach
+  i w Tomcacie (26.12.2026). Tryb `validate` Hibernate'a znalazł dwie różnice: `id` i `zakwaterowani` typu `integer` zamiast
+  `bigint` (istniejące bazy przerabia `id_bigint.sql`, razem z kontrolą klucza obcego, który był `NOT VALID`)
+  oraz opis kolumny `plec` w encji. B6b (testy na `akademik_test`, z `validate`, PostgreSQL w Actions, bez
+  HSQLDB): otwarte. B6c (testy triggera i limitu czekania na blokadę): otwarte.
 
 ### B7. Test XXE przechodzi także bez ochrony
 

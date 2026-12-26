@@ -125,12 +125,14 @@ One-time setup:
        psql -U postgres -f src/main/sql/setup_e2e.sql
 
    If you created `akademik_e2e` earlier, add the constraint used by the failed import test,
-   the record version columns with their triggers, and the lock wait limit:
+   the record version columns with their triggers, the lock wait limit,
+   and `bigint` identifiers:
 
        psql -U tomcat -d akademik_e2e -f src/main/sql/ograniczenie_e2e.sql
        psql -U tomcat -d akademik_e2e -f src/main/sql/wersje.sql
        psql -U tomcat -d akademik_e2e -f src/main/sql/trigger_wersji.sql
        psql -U tomcat -d akademik_e2e -f src/main/sql/limit_czekania.sql
+       psql -U tomcat -d akademik_e2e -f src/main/sql/id_bigint.sql
 
 2. Put the password of the `tomcat` role in your Maven settings, `~/.m2/settings.xml`
    (outside the repository). If the password contains `&`, `<` or `"`, write them as

@@ -15,6 +15,8 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Version;
 
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -86,12 +88,13 @@ public class Student implements Serializable, Comparable<Student> {
 	 * Płeć studenta. Jestem skrajnym konserwatystą: są dwie płcie
 	 * i różnopłciowi studenci nie mieszkają razem.
 	 * <p>
-	 * W bazie jednoliterowy kod ({@code K} albo {@code M}). Ograniczenie do tych dwóch
+	 * W bazie jednoliterowy kod ({@code K} albo {@code M}) w kolumnie {@code char(1)}. Ograniczenie do tych dwóch
 	 * kodów Hibernate dodaje sam na podstawie {@link KonwerterPlci}, więc nie ma go tutaj.
 	 */
 	@NotNull(message = "Wybierz płeć studenta")
 	@Convert( converter = KonwerterPlci.class )
-	@Column(nullable = false, columnDefinition = "char(1)")
+	@JdbcTypeCode(SqlTypes.CHAR)
+	@Column(nullable = false, length = 1)
 	private Plec plec;
 	
 	/**
