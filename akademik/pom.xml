@@ -42,7 +42,7 @@
 		<bytebuddy.version>1.18.17</bytebuddy.version>
 
 		<!-- testy E2E (end-to-end) w przeglądarce: klasy *IT, uruchamiane w mvn verify -->
-		<playwright.version>1.66.0</playwright.version>
+		<playwright.version>1.66.1</playwright.version>
 		<!-- Tomcat na czas testów E2E: zainstalowany, ale z własną konfiguracją w target -->
 		<e2e.tomcat.home>${env.CATALINA_HOME}</e2e.tomcat.home>
 		<e2e.port>8180</e2e.port>
@@ -97,7 +97,7 @@
 		<dependency>
 			<groupId>org.glassfish</groupId>
 			<artifactId>jakarta.faces</artifactId>
-			<version>4.1.23</version>
+			<version>4.1.24</version>
 		</dependency>
 
 		<!-- CDI (Contexts and Dependency Injection) dla Tomcata: Faces 4.x go wymaga, -->
