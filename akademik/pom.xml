@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.wojtekz</groupId>
 	<artifactId>akademik</artifactId>
-	<version>0.94-SNAPSHOT</version>
+	<version>0.95-SNAPSHOT</version>
 	<packaging>war</packaging>
 	
 	<name>Manager akademika</name>
@@ -55,6 +55,12 @@
 		<sonar.projectKey>Akademik</sonar.projectKey>
   		<sonar.java.pmd.reportPaths>${project.build.directory}/pmd.xml</sonar.java.pmd.reportPaths>
   		<sonar.host.url>http://localhost:9000</sonar.host.url>
+		<!-- Web:S7930 (powtórzone id) wyłączona dla .xhtml: Sonar czyta szablon JSF jak gotowy HTML, -->
+		<!-- a h:form dopisuje swoje id przed id elementów (nowyStudent:zapisz, nowyPokoj:zapisz). -->
+		<!-- Powtórzenie w jednym formularzu JSF sam zgłasza jako błąd. -->
+		<sonar.issue.ignore.multicriteria>idWJsf</sonar.issue.ignore.multicriteria>
+		<sonar.issue.ignore.multicriteria.idWJsf.ruleKey>Web:S7930</sonar.issue.ignore.multicriteria.idWJsf.ruleKey>
+		<sonar.issue.ignore.multicriteria.idWJsf.resourceKey>**/*.xhtml</sonar.issue.ignore.multicriteria.idWJsf.resourceKey>
 	</properties>
 
 	<!-- Zarządzanie wersjami zależności przechodnich. Nic tu nie dodaje zależności,

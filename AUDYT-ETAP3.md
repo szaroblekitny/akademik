@@ -188,8 +188,8 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   widoku po polsku. B2a: strony i log. B2b, osobny commit: ten sam numer pokoju dodany równocześnie to błąd
   w danych, więc komunikat zamiast strony błędu.
 - **Status:** zrobione, w dwóch częściach. B2a: zrobione, po zmianie sprawdzone w testach i w Tomcacie (27.12.2026, commit `28d50fc`).
-  B2b (`ZajetyNumerException`): zrobione, po zmianie sprawdzone w testach i w Tomcacie (27.12.2026). Nazwę
-  ograniczenia usługa czyta z osobnego pola błędu PostgreSQL, bo Hibernate wycina ją z angielskiej treści
+  B2b (`ZajetyNumerException`): zrobione, po zmianie sprawdzone w testach i w Tomcacie (27.12.2026,
+  commit `3ea37ab`). Nazwę ograniczenia usługa czyta z osobnego pola błędu PostgreSQL, bo Hibernate wycina ją z angielskiej treści
   komunikatu i przy serwerze odpowiadającym po polsku zwraca `null`.
 
 ### B3. `.gitignore` ignoruje sam siebie, więc w repozytorium go nie ma (propozycja: teraz)
@@ -314,6 +314,40 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   8 porażek na 224 testy jednostkowe). Limit transakcji podaje menedżer Springa, `lock_timeout` ustawia
   w bazie `limit_czekania.sql`, a edycja, kasowanie, kwaterowanie, opróżnianie i import pokazują
   przy cudzej blokadzie osobny komunikat, dobierany w jednym miejscu (`Messagesy.opisKonfliktu`).
+
+### B11. Raport Sonara: 10 zgłoszeń poważnych i 4 średnie (dopisane 27.12.2026)
+
+Analiza z 27.12.2026, commit `3ea37ab`, wersja 0.94. Wszystkie zgłoszenia dotyczą niezawodności, żadne
+bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
+
+**a) Powtórzone `id` w szablonie (10 poważnych, reguła `Web:S7930`): fałszywy alarm**
+
+- **Gdzie:** `template.xhtml`: `nowyStudent`, `nowyPokoj`, `kwaterowanie`, `oproznienie`, `zapisz`, `anuluj`,
+  `tak`, `nie` i dwa razy `bledy`.
+- **Problem:** Sonar czyta plik `.xhtml` jak gotowy HTML, a to szablon JSF. Formularz (`h:form`) dopisuje swoje
+  `id` przed `id` elementów w środku, więc w przeglądarce są różne: `nowyStudent:zapisz` i `nowyPokoj:zapisz`,
+  `menu:kwaterowanie` i `kwaterowanie`. Tych pełnych nazw używają testy E2E (`IdentyfikatoryIT`). Prawdziwe
+  powtórzenie w jednym formularzu JSF sam zgłasza jako błąd.
+- **Propozycja:** kodu nie zmieniać; wyłączyć tę regułę dla plików `.xhtml` w `pom.xml`
+  (`sonar.issue.ignore.multicriteria`), z komentarzem dlaczego. Oznaczenie w samym Sonarze zostałoby tylko
+  w jego lokalnej bazie i nie objęłoby nowych okienek.
+
+**b) Wolne wyrażenia regularne w teście (3 średnie, reguła `java:S8786`): słuszne, ale niegroźne**
+
+- **Gdzie:** `LogowanieIT`, wiersze 43, 61 i 89: `.*/pokoj\.xhtml(\?.*)?$` i dwa razy to samo z `akademik`.
+- **Problem:** przy długim tekście, który nie pasuje, czas dopasowania rośnie z kwadratem długości. Tu to krótki
+  adres strony w teście, więc nic nie zwalnia, ale początkowe `.*` jest zbędne.
+- **Propozycja:** uprościć do `/pokoj\.xhtml(\?|$)`; sprawdza to samo.
+
+**c) `autofocus` na stronie logowania (1 średnie, reguła `Web:S9379`): świadomy wybór**
+
+- **Gdzie:** `login.xhtml`, wiersz 32, pole loginu.
+- **Problem:** kursor od razu w polu utrudnia pracę z czytnikiem ekranu: czytnik pomija to, co jest wyżej, także
+  komunikat „Zły login lub hasło”. Dla pozostałych to wygoda, bo na tej stronie robi się tylko jedno.
+- **Propozycja:** zostawić i zaakceptować zgłoszenie w Sonarze z tym uzasadnieniem.
+
+- **Decyzja:** według propozycji (27.12.2026).
+- **Status:** a) i b) poprawione, `LogowanieIT` przechodzi (27.12.2026); zostaje następna analiza i zaakceptowanie c) w Sonarze
 
 ## Niski priorytet
 
