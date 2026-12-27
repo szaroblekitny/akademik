@@ -347,7 +347,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
 - **Propozycja:** zostawić i zaakceptować zgłoszenie w Sonarze z tym uzasadnieniem.
 
 - **Decyzja:** według propozycji (27.12.2026).
-- **Status:** a) i b) poprawione, `LogowanieIT` przechodzi (27.12.2026); zostaje następna analiza i zaakceptowanie c) w Sonarze
+- **Status:** zrobione, testy przechodzą, a analiza wersji 0.95 nie ma otwartych zgłoszeń (27.12.2026, commit `ce5447a`)
 
 ## Niski priorytet
 
