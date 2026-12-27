@@ -5,6 +5,9 @@ import java.util.List;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.Hibernate;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,10 +27,12 @@ import org.wojtekz.akademik.repo.StudentRepository;
  * Błędy w danych wracają w {@link WynikZapisu} jako komunikaty dla użytkownika;
  * bean {@code PokojBean} tylko je wyświetla.
  * <p>
- * Zmiana i usunięcie wysyłają polecenie do bazy od razu ({@code flush}), a nie dopiero przy
+ * Każdy zapis i usunięcie wysyła polecenie do bazy od razu ({@code flush}), a nie dopiero przy
  * zatwierdzaniu transakcji. Wykryty przy zatwierdzaniu konflikt z cudzą zmianą menedżer JTA
  * zgłosiłby jako ogólny {@code UnexpectedRollbackException}, a tak bean dostaje
- * {@code OptimisticLockingFailureException}, który mówi, co się stało.
+ * {@code OptimisticLockingFailureException}, który mówi, co się stało. Tak samo numer pokoju
+ * zajęty przez kogoś między sprawdzeniem a zapisem: usługa rozpoznaje ograniczenie bazy
+ * i zgłasza {@link ZajetyNumerException}.
  * <p>
  * Wszystkie metody zmieniają dane, więc {@code @PreAuthorize} stoi na klasie: wołać je może
  * tylko użytkownik z rolą KIEROWNIK, a inny dostaje {@code AccessDeniedException}.
@@ -57,6 +62,9 @@ public class PokojService {
 	 * @param liczbaMiejsc liczba miejsc z formularza; brak (formularz ma {@code required},
 	 *        ale przeglądarce nie można ufać) to 0, które odrzuci walidacja
 	 * @return wynik z zapisanym pokojem albo z błędami w danych
+	 * @throws ZajetyNumerException gdy ktoś zajął ten numer w trakcie zapisu
+	 * @throws org.springframework.dao.ConcurrencyFailureException gdy ktoś właśnie dodaje ten sam
+	 *         numer i baza przerwała czekanie na jego transakcję
 	 */
 	public WynikZapisu<Pokoj> dodaj(String numerPokoju, Integer liczbaMiejsc) {
 		Pokoj nowy = new Pokoj();
@@ -66,7 +74,7 @@ public class PokojService {
 		if (!bledy.isEmpty()) {
 			return new WynikZapisu<>(nowy, bledy);
 		}
-		Pokoj zapisany = pokojRepo.save(nowy);
+		Pokoj zapisany = zapisz(nowy);
 		logg.info("-----> Dodany pokój {}", zapisany.getNumerPokoju());
 		return WynikZapisu.udany(zapisany);
 	}
@@ -83,6 +91,7 @@ public class PokojService {
 	 *         albo z błędami w danych
 	 * @throws org.springframework.dao.OptimisticLockingFailureException gdy ktoś zmienił albo usunął
 	 *         ten rekord, odkąd go wczytano
+	 * @throws ZajetyNumerException gdy ktoś zajął ten numer w trakcie zapisu
 	 */
 	public WynikZapisu<Pokoj> zmien(Pokoj pokoj) {
 		int mieszkancow = studentRepo.findByPokoj(pokoj).size();
@@ -96,7 +105,7 @@ public class PokojService {
 			return new WynikZapisu<>(pokoj, bledy);
 		}
 		logg.debug("---> zapis zmienionego pokoju {}", pokoj);
-		Pokoj zapisany = pokojRepo.saveAndFlush(pokoj);
+		Pokoj zapisany = zapisz(pokoj);
 		// strona sprawdza po zamknięciu transakcji, czy pokój jest pusty
 		Hibernate.initialize(zapisany.getZakwaterowani());
 		return WynikZapisu.udany(zapisany);
@@ -140,6 +149,42 @@ public class PokojService {
 		}
 		boolean zajety = pokojRepo.findByNumerPokoju(pokoj.getNumerPokoju()).stream()
 				.anyMatch(inny -> inny.getId() != pokoj.getId());
-		return zajety ? List.of("Pokój o numerze " + pokoj.getNumerPokoju() + " już jest") : List.of();
+		return zajety ? List.of(opisZajetegoNumeru(pokoj)) : List.of();
+	}
+
+	/**
+	 * Zapisuje pokój w bazie od razu. Złamanie innego ograniczenia niż unikalny numer to błąd
+	 * w programie, bo resztę danych sprawdził walidator, więc taki wyjątek wychodzi bez zmian.
+	 */
+	private Pokoj zapisz(Pokoj pokoj) {
+		try {
+			return pokojRepo.saveAndFlush(pokoj);
+		} catch (DataIntegrityViolationException blad) {
+			if (Pokoj.UNIKALNY_NUMER.equals(nazwaOgraniczenia(blad))) {
+				throw new ZajetyNumerException(opisZajetegoNumeru(pokoj), blad);
+			}
+			throw blad;
+		}
+	}
+
+	/**
+	 * Odczytuje nazwę złamanego ograniczenia z osobnego pola, które PostgreSQL dołącza do błędu.
+	 * <p>
+	 * Nazwa z {@code ConstraintViolationException} Hibernate się nie nadaje: Hibernate wycina ją
+	 * z angielskiej treści komunikatu, więc gdy serwer bazy odpowiada w innym języku, jest pusta.
+	 *
+	 * @param blad błąd zapisu zgłoszony przez Springa
+	 * @return nazwa ograniczenia albo {@code null}, gdy baza jej nie podała
+	 */
+	private static String nazwaOgraniczenia(DataIntegrityViolationException blad) {
+		if (blad.getMostSpecificCause() instanceof PSQLException bladBazy) {
+			ServerErrorMessage szczegoly = bladBazy.getServerErrorMessage();
+			return szczegoly == null ? null : szczegoly.getConstraint();
+		}
+		return null;
+	}
+
+	private static String opisZajetegoNumeru(Pokoj pokoj) {
+		return "Pokój o numerze " + pokoj.getNumerPokoju() + " już jest";
 	}
 }

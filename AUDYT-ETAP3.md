@@ -187,7 +187,10 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   (dotąd był tylko w `catalina.*.log`). Stos wywołań na stronie w trybie `Development` zostaje. Strona wygasłego
   widoku po polsku. B2a: strony i log. B2b, osobny commit: ten sam numer pokoju dodany równocześnie to błąd
   w danych, więc komunikat zamiast strony błędu.
-- **Status:** B2a: zrobione, po zmianie sprawdzone w testach i w Tomcacie (27.12.2026). B2b: otwarte
+- **Status:** zrobione, w dwóch częściach. B2a: zrobione, po zmianie sprawdzone w testach i w Tomcacie (27.12.2026, commit `28d50fc`).
+  B2b (`ZajetyNumerException`): zrobione, po zmianie sprawdzone w testach i w Tomcacie (27.12.2026). Nazwę
+  ograniczenia usługa czyta z osobnego pola błędu PostgreSQL, bo Hibernate wycina ją z angielskiej treści
+  komunikatu i przy serwerze odpowiadającym po polsku zwraca `null`.
 
 ### B3. `.gitignore` ignoruje sam siebie, więc w repozytorium go nie ma (propozycja: teraz)
 
