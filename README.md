@@ -120,7 +120,8 @@ version, not as part of the address (parallel deployment). When you copy a newer
 next to the old one, new sessions go to the newer version, while existing sessions finish
 on the old one.
 
-The application log goes to `logs/akademik.log` in the Tomcat directory.
+The application log goes to `logs/akademik.log` in the Tomcat directory. The error page shows
+an error number (`Numer błędu`); search the log for it to find the exception and its stack trace.
 
 ### 4. End-to-end tests in a browser
 

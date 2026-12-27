@@ -10,12 +10,12 @@
 	<h:body>
 		<ui:composition template = "template/template.xhtml">
 			<ui:define name="header">
-				<h2>Strona przeterminowana</h2>
+				<h2>Strona wygasła</h2>
 			</ui:define>
 			<ui:define name = "content">
-				<div class="marginwokolo">
-					<p><h:outputText class="czerwonyblad" value="Message: #{pfExceptionHandler.message}" /></p>
-					<p><h:outputText value="#{pfExceptionHandler.formattedTimestamp}" /></p>
+				<div class="marginwokolo" id="opisBledu">
+					<p class="czerwonyblad">Ta strona jest już nieaktualna, dlatego ostatnia operacja nie została wykonana.</p>
+					<p>Otwórz stronę ponownie z menu i spróbuj jeszcze raz.</p>
 				</div>
 			</ui:define>
 		</ui:composition>

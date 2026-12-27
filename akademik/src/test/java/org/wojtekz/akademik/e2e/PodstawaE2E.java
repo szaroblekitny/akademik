@@ -211,11 +211,21 @@ abstract class PodstawaE2E {
 	 * samych danych.
 	 */
 	protected void zaimportuj() {
+		wyslijPlik(PRZYKLAD);
+		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("wczytano pokoi 4, studentów 7");
+	}
+
+	/**
+	 * Wysyła plik pozycją „Import” w menu i potwierdza. Wyniku nie sprawdza, bo testy wysyłają
+	 * też złe pliki.
+	 *
+	 * @param plik plik z danymi
+	 */
+	protected void wyslijPlik(Path plik) {
 		otworz("akademik.xhtml");
 		FileChooser okno = strona.waitForFileChooser(() -> element("menu:import").click());
-		okno.setFiles(PRZYKLAD);
+		okno.setFiles(plik);
 		element("importForm:importTak").click();
-		assertThat(komunikaty(DYMEK_INFORMACJI)).containsText("wczytano pokoi 4, studentów 7");
 	}
 
 	/**

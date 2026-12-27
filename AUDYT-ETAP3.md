@@ -183,8 +183,11 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   not execute statement … insert into pokoj …” i nazwą ograniczenia.
 - **Propozycja:** na stronie stały tekst po polsku i znacznik czasu, a treść wyjątku tylko w logu
   (z identyfikatorem do odszukania). Nagłówek „Błędny błąd” zamienić na rzeczowy.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** (27.12.2026) nagłówek „Niespodziewany błąd”, stały tekst z numerem błędu, a pełny błąd pod tym samym numerem w `akademik.log`
+  (dotąd był tylko w `catalina.*.log`). Stos wywołań na stronie w trybie `Development` zostaje. Strona wygasłego
+  widoku po polsku. B2a: strony i log. B2b, osobny commit: ten sam numer pokoju dodany równocześnie to błąd
+  w danych, więc komunikat zamiast strony błędu.
+- **Status:** B2a: zrobione, po zmianie sprawdzone w testach i w Tomcacie (27.12.2026). B2b: otwarte
 
 ### B3. `.gitignore` ignoruje sam siebie, więc w repozytorium go nie ma (propozycja: teraz)
 
@@ -249,7 +252,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   oraz opis kolumny `plec` w encji. B6b (testy na `akademik_test`, z `validate`, PostgreSQL w Actions, bez
   HSQLDB): zrobione, testy lokalne i przebieg w GitHub Actions przechodzą (26.12.2026,
   commit `e511cef`). B6c (testy triggera i limitu czekania na blokadę,
-  `WersjeIBlokadyTest`): zrobione, testy przechodzą (26.12.2026).
+  `WersjeIBlokadyTest`): zrobione, testy przechodzą (26.12.2026, commit `4ac1e9b`).
 
 ### B7. Test XXE przechodzi także bez ochrony
 
@@ -401,6 +404,10 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   ID użytkownika z `SecurityContextHolder` w tych wpisach INFO; wpis o udanym logowaniu (ID).
 - **Wyłączenie konta albo zmiana hasła nie kończy trwającej sesji** (role i stan konta są czytane przy
   logowaniu). Do opisania w README albo do 3.7c (zarządzanie użytkownikami).
+- **Odrzucony wiersz w treści wyjątku (dopisane 27.12.2026):** PostgreSQL dołącza do błędu ograniczenia szczegóły
+  („Failing row contains (12, Jan, Kowalski, …)”), więc nazwisko może trafić do logu razem ze stosem. Dziś mało
+  prawdopodobne, bo złe dane wcześniej odrzuca walidator. Do sprawdzenia: ustawienie sterownika
+  `logServerErrorDetail=false`.
 - **Decyzja:**
 - **Status:** otwarty
 
