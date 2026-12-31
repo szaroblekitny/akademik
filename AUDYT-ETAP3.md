@@ -261,12 +261,16 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 
 - **Gdzie:** `core/PlikowanieTest` (test z encją `file:///c:/Windows/win.ini`).
 - **Problem:** test sprawdza tylko, że leci `NieprawidlowyPlikException`. Na Linuksie pliku nie ma, więc
-  parser bez ochrony też rzuci ten wyjątek (błąd odczytu); na Windows treść `win.ini` nie przejdzie
-  schematu. Usunięcie zabezpieczeń w `Plikowanie.wczytajDane` nie zmieni wyniku testu.
-- **Propozycja:** encja wskazuje plik tymczasowy (`@TempDir`) z treścią poprawną wobec schematu; test
-  sprawdza, że komunikat dotyczy DTD, a dane z pliku nie trafiły do wyniku.
-- **Decyzja:**
-- **Status:** otwarty
+  parser bez ochrony też rzuci ten wyjątek (błąd odczytu). Na Windows test zauważy brak obu zabezpieczeń
+  w `Plikowanie.wczytajDane` (treść `win.ini` przechodzi przez schemat), ale nie brak samego
+  `SUPPORT_DTD = false`: parser wstawia wtedy pusty tekst, a puste imię odrzuca schemat.
+- **Propozycja:** encja wskazuje plik tymczasowy (`@TempDir`) z treścią poprawną wobec schematu, a przed nią
+  stoi zwykły tekst; test sprawdza, że komunikat dotyczy encji i nie zawiera treści pliku. Drugi test:
+  encja zdefiniowana w osobnym pliku DTD, czego samo wyłączenie encji zewnętrznych nie blokuje.
+- **Decyzja:** według propozycji (31.12.2026). Kod aplikacji bez zmian, ochrona działa.
+- **Status:** zrobione, testy przechodzą (31.12.2026). Sprawdzone na kopii `Plikowanie`: bez
+  `SUPPORT_DTD = false` oba testy są czerwone. Braku samego `IS_SUPPORTING_EXTERNAL_ENTITIES = false`
+  nie wykrywają, bo przy wyłączonym DTD nic on nie zmienia; to ustawienie zostaje jako druga warstwa.
 
 ### B8. `mvn verify` i reguła pokrycia wymagają pełnego środowiska E2E
 
