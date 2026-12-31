@@ -368,6 +368,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   samo `zakwateruj()` daje 3 osoby w A, w tym kobietę z mężczyznami. Ekran woła `zakwaterujOdNowa()`
   (najpierw opróżnia), więc dotyczy to tylko API i testów.
 - **Propozycja:** zerować pokój studentom bez miejsca albo zostawić publiczną tylko `zakwaterujOdNowa`.
+- **Aktualność (31.12.2026):** aktualny, ale z ekranu nieosiągalny; zachowanie jest opisane w Javadoc `zakwateruj()`.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -378,6 +379,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   którego pokoju nie ma na liście pokoi, znika z raportu po cichu.
 - **Propozycja:** `@Transactional(readOnly = true, isolation = REPEATABLE_READ)`; student z nieznanym
   pokojem jako błąd albo na liście niezakwaterowanych.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -388,6 +390,9 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   znaków nie dopuszcza: plik raportu jest niepoprawny, a eksportu nie da się wczytać z powrotem
   (do potwierdzenia testem).
 - **Propozycja:** `@Pattern` odrzucający `\p{Cntrl}` w imieniu, nazwisku i numerze pokoju.
+- **Aktualność (31.12.2026):** aktualny, potwierdzony próbą: imię z U+0007 przechodzi walidację, eksport kończy się bez
+  błędu, a powstałego pliku nie da się wczytać; raport XML też jest niepoprawny. Sam `\p{Cntrl}` nie wystarczy,
+  bo nie obejmuje np. U+FFFE: reguła ma dopuszczać tylko znaki dozwolone w XML 1.0.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -399,6 +404,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   w liście w sesji i wywoła `onRowEdit`; zatrzymuje je dopiero `@PreAuthorize`, czyli strona błędu.
   Druga zapora działa, ale opis pierwszej jest za mocny.
 - **Propozycja:** `disabled="#{not uprawnienia.mozeZmieniac}"` na obu `p:ajax` i poprawiony opis.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -415,6 +421,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   dla `errors.xhtml` i `viewerror.xhtml` przekierowanie na stronę główną.
 - **Plik importu ponad 10 MB** daje gołe 403 (Tomcat nie rozbiera części, brak tokenu CSRF). Propozycja:
   sprawdzenie rozmiaru w skrypcie przed okienkiem, `accept=".xml"`; zob. też C10.
+- **Aktualność (31.12.2026):** aktualny w całości (sprawdzone w kodzie, nie w przeglądarce).
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -428,6 +435,9 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   pusta tabela → „No records found.”; po dodaniu „Nowy student Student [id=12, imie=Jan, …]”.
 - **Propozycja:** `converterMessage` albo własny pakiet komunikatów, `emptyMessage` po polsku, komunikaty
   dla ludzi („Dodano studenta Jan Kowalski”), `severity="warn"` przy kasowaniu.
+- **Aktualność (31.12.2026):** częściowo. Zrobione: tekst `viewerror.xhtml` (B2a) i `emptyMessage` w tabeli raportu.
+  Zostają: konwersja liczby, `emptyMessage` na dwóch stronach, `toString()` i samo ID w komunikatach,
+  `severity="info"` przy kasowaniu.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -438,6 +448,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   a wystawia usługę do EL).
 - **Propozycja:** `EksportBean` i `ImportBean` w zakresie żądania; w `ZakwaterujBean` bez `Serializable`
   i bez `getAkademik()`.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -454,6 +465,8 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   („Failing row contains (12, Jan, Kowalski, …)”), więc nazwisko może trafić do logu razem ze stosem. Dziś mało
   prawdopodobne, bo złe dane wcześniej odrzuca walidator. Do sprawdzenia: ustawienie sterownika
   `logServerErrorDetail=false`.
+- **Aktualność (31.12.2026):** aktualny. Wartość pola w komunikacie walidatora potwierdzona próbą. Błędy ograniczeń
+  z PostgreSQL też mają wartości w treści, a od B2a stos błędu trafia do `akademik.log`.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -464,8 +477,9 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   nic go nie spowalnia. Adres IP w logu był świadomie pominięty w 3.7a2.
 - **Propozycja:** licznik nieudanych prób na login z czasową blokadą (w nasłuchu zdarzeń
   i `UzytkownicyService`) albo ograniczenie po stronie Tomcata lub proxy. Do 3.7c.
-- **Decyzja:**
-- **Status:** otwarty
+- **Aktualność (31.12.2026):** aktualny.
+- **Decyzja:** nie poprawiamy (31.12.2026).
+- **Status:** zamknięty bez zmian
 
 ### C10. Duży upload rozbierany przed logowaniem
 
@@ -474,6 +488,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
 - **Problem:** `CsrfFilter` czyta parametry przed sprawdzeniem zalogowania, więc Tomcat odbiera i zapisuje
   na dysk całe żądanie multipart także od anonima (np. na `login.xhtml`). Plik `akademik.xml` ma kilobajty.
 - **Propozycja:** limity rzędu 1 MB i 2 MB, `file-size-threshold`.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -487,6 +502,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
 - **Rola `tomcat` jest właścicielem wszystkich tabel**, także `uzytkownik`, choć aplikacja tylko z niej
   czyta. Propozycja: osobny właściciel tabel, a `tomcat` z `SELECT` na `uzytkownik`. Raczej do 3.7c.
 - **Wstrzyknięcia SQL nie ma:** zmienne psql są cytowane przez `:'…'`.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -507,6 +523,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
 - Łańcuch zdarzeń nieudanych logowań (publikator → zdarzenie → `NieudaneLogowania`) nie jest sprawdzany:
   test woła metody wprost, a `LogowanieIT` logu nie czyta.
 - Luki: `PokojService.zmien` i `StudentService.zmien` z błędem walidacji; strona błędu w E2E.
+- **Aktualność (31.12.2026):** częściowo: strona błędu ma już test E2E (`StronyBledowIT`, B2a), reszta bez zmian.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -521,6 +538,11 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   `grants.sql`, `select_studenci.sql`, `*_ora.sql`, `create_user_oracle.sql`.
 - `pom.xml`: `jakarta.jms-api` (nieużywane, trafia do WAR-a), martwe wykluczenia `javassist`
   i `antlr4-runtime`, wpisy `clean` dla nieistniejących plików.
+- **Aktualność (31.12.2026):** aktualny. `jakarta.jms-api`: w Atomikosie odwołuje się do niego jedna klasa,
+  `JmsTransactionalResource` (kolejki komunikatów, u nas nieużywane); po usunięciu biblioteki uruchomić pełne
+  testy i sprawdzić start w Tomcacie. Wykluczenie
+  `antlr4-runtime` nie jest całkiem martwe: Hibernate dostaje dziś tę bibliotekę tylko przez Spring Data,
+  więc wykluczenie tym bardziej usunąć. `findByName` jest używane tylko w testach.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -533,6 +555,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   Servlet 6.0, a stos to 6.1.
 - Każda strona ma ten sam tytuł, poziomy nagłówków są różne na różnych stronach, pola edycji w wierszu
   nie mają etykiet dla czytnika ekranu, szablon ma DOCTYPE XHTML 1.0 Transitional.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -545,6 +568,8 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   a pierwszy rysunek strony JSF po starcie Tomcata trafia w pierwszy test.
 - Wydajność (przy setkach rekordów bez znaczenia): opróżnianie wiersz po wierszu zamiast jednego
   `UPDATE`, import bez `hibernate.jdbc.batch_size`.
+- **Aktualność (31.12.2026):** częściowo: maven-enforcer już jest (B8), ale sprawdza ustawienia E2E, a nie wersje Mavena
+  i JDK. Reszta bez zmian.
 - **Decyzja:**
 - **Status:** otwarty
 
