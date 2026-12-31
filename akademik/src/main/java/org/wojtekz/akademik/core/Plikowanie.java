@@ -31,7 +31,7 @@ import jakarta.xml.bind.Unmarshaller;
 
 /**
  * Zapis i odczyt pliku z danymi akademika (format {@code /xsd/akademik.xsd}) przez JAXB
- * (Jakarta XML Binding). Do kroku 2.1a robił to XStream.
+ * (Jakarta XML Binding).
  *
  * @author Wojtek Zaręba
  *

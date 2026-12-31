@@ -22,11 +22,8 @@ import org.wojtekz.akademik.plik.DaneZPliku;
 import org.wojtekz.akademik.plik.NieprawidlowyPlikException;
 
 /**
- * Testy zapisu i odczytu plików z danymi przez JAXB (krok 2.1a planu naprawczego).
+ * Testy zapisu i odczytu plików z danymi przez JAXB.
  * Format opisuje schemat {@code src/main/resources/xsd/akademik.xsd}.
- * <p>
- * Do części 1 kroku 2.1a nazywała się {@code PlikowanieJaxbTest}, a obok był stary
- * {@code PlikowanieTest} dla XStreama. W części 2 stary test zniknął razem z XStreamem.
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 class PlikowanieTest {
@@ -173,7 +170,7 @@ class PlikowanieTest {
 	}
 
 	/**
-	 * Krok 2.6: użytkownik wybrał zamiast pliku danych np. zdjęcie. Tu: początek
+	 * Użytkownik wybrał zamiast pliku danych np. zdjęcie. Tu: początek
 	 * pliku JPEG (bajty FF D8 FF E0, potem "JFIF"). Ma być czytelny wyjątek, a nie
 	 * błąd parsera z głębi biblioteki.
 	 */
@@ -188,7 +185,7 @@ class PlikowanieTest {
 	}
 
 	/**
-	 * Krok 2.6: plik w starym formacie XStream sprzed kroku 2.1a (korzeń {@code <list>},
+	 * Plik w starym formacie XStream (korzeń {@code <list>},
 	 * pełne nazwy klas, pole {@code id}). Taki plik mógł zostać z dawnych wersji
 	 * aplikacji; import ma go odrzucić z komunikatem, w którym widać zły korzeń.
 	 */

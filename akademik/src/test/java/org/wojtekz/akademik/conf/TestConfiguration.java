@@ -130,8 +130,8 @@ public class TestConfiguration {
 	}
 	
 	/**
-	 * Dane testowe: 3 pokoje i 6 studentów. Do punktu B5 audytu po Etapie 2 ten bean
-	 * był w {@link AkademikConfiguration}, czyli także w kontekście aplikacji w Tomcacie.
+	 * Dane testowe: 3 pokoje i 6 studentów. Bean jest tylko
+	 * w konfiguracji testów, więc nie trafia do aplikacji w Tomcacie.
 	 *
 	 * @return dane testowe, z repozytoriami wstrzykniętymi przez Springa
 	 */

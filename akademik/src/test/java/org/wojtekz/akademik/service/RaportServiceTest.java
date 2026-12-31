@@ -74,7 +74,7 @@ class RaportServiceTest {
 
 		Assertions.assertEquals(List.of("101", "102", "103", "104"),
 				raport.pokoje().stream().map(PokojRaportu::numer).toList());
-		// algorytm z kroku 3.2: obie kobiety w pokoju 102 (2 miejsca); mężczyźni w pozostałych,
+		// obie kobiety w pokoju 102 (2 miejsca); mężczyźni w pozostałych,
 		// najpierw najmniejsze (101, 103, potem 104 z jednym mieszkańcem)
 		PokojRaportu pokoj102 = raport.pokoje().get(1);
 		Assertions.assertEquals(List.of(new StudentRaportu("Janina", "Kaptur", Plec.KOBIETA),

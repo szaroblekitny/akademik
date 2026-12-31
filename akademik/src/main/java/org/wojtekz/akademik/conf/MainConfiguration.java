@@ -70,13 +70,12 @@ public class MainConfiguration {
 		// i dobiera org.hibernate.dialect.PostgreSQLDialect.
 		properties.putAll(TransakcjeConfiguration.wlasciwosciHibernateJta());
 		properties.setProperty("hibernate.generate_statistics", "false");
-		// Pokój studenta (EAGER) Hibernate dociąga osobnym zapytaniem "where id = any (?)",
-		// po tyle pokoi naraz, ile mówi ta liczba. Przy 2 jedno wejście na stronę główną
-		// dawało zapytanie na każde dwa pokoje (punkt C4 audytu po Etapie 2); przy 32
-		// akademik do 32 pokoi dociąga wszystkie jednym zapytaniem
+		// Pokój studenta i mieszkańców pokoju (oba LAZY) Hibernate doczytuje przy pierwszym
+		// użyciu. Dzięki tej liczbie robi to dla najwyżej 32 rekordów jednym zapytaniem,
+		// a nie osobnym dla każdego rekordu
 		properties.setProperty("hibernate.default_batch_fetch_size", "32");
-		// bez show_sql, format_sql i use_sql_comments (punkt B3 audytu po Etapie 2): show_sql
-		// pisał każde zapytanie prosto na System.out, z pominięciem Log4j; zapytania można
+		// bez show_sql, format_sql i use_sql_comments: show_sql pisze każde zapytanie
+		// prosto na System.out, z pominięciem Log4j; zapytania można
 		// włączyć w log4j2.xml loggerem org.hibernate.SQL
 		
 		return properties;
@@ -90,9 +89,7 @@ public class MainConfiguration {
 	 * nie ma zasobu {@code jdbc/akademik}, Spring zatrzymuje start aplikacji
 	 * z {@code UnsatisfiedDependencyException} (niespełniona zależność; w przyczynach
 	 * {@code BeanCreationException} beana {@code xaDataSource} i {@code NameNotFoundException}),
-	 * a przyczyna jest w logu Tomcata (punkt B4 audytu
-	 * po Etapie 2; wcześniejszy {@code catch (NamingException)} był martwym kodem, bo przez
-	 * proxy konfiguracji ten wyjątek nigdy do niego nie docierał).
+	 * a przyczyna jest w logu Tomcata.
 	 *
 	 * @param dataSource pula połączeń Atomikosa
 	 * @return LocalContainerEntityManagerFactoryBean z włączonym Hibernejtem

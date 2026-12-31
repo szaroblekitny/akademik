@@ -288,7 +288,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   maven-enforcer tuż przed startem Tomcata. GitHub Actions uruchamia `mvn verify` bez E2E, więc pilnuje też
   WAR-a i pokrycia. B8b, odłożone: testy E2E w GitHub Actions (Tomcat, przeglądarka, baza z użytkownikami;
   raportów Failsafe nie publikować, bo zawierają hasła testowe).
-- **Status:** zrobione, `mvn verify` z E2E i bez nich przechodzi (31.12.2026). Do sprawdzenia po pushu:
+- **Status:** zrobione, `mvn verify` z E2E i bez nich przechodzi (31.12.2026, commit `9d70c98`). Do sprawdzenia po pushu:
   przebieg w GitHub Actions. B8b (E2E w GitHub Actions): odłożone
 
 ### B9. Testy nie uruchamiają się automatycznie (dopisane 20.12.2026)
@@ -585,8 +585,10 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   (`PokojBeanTest`, `StudentBeanTest`, `KwaterowanieTest`, `AkademikTest`). Lista:
   `grep -rnE "audytu|krok [0-9]|Etap [0-9]|issue #"`.
 - **Propozycja:** zostawić samo „dlaczego”, historia jest w commitach i `PLAN.md`.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zgodnie z propozycją; komentarze mówią, jak jest i dlaczego.
+  `KwaterowanieTest`: dopisek „(padał)” w nazwach przypadków zmieniony na
+  „(prosty algorytm zawodzi)”.
+- **Status:** zrobione (31.12.2026), zmienione tylko komentarze i nazwy przypadków; testy jednostkowe przechodzą.
 
 ### D2. Nieprawdziwe zdania w komentarzach
 
@@ -595,8 +597,11 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
 - `raport.xsd`: „Krok 2.5 zamieni ten XML na HTML”; `akademik.xsd` i `raport.xsd`: „(propozycja)”.
 - `errors.xhtml`: „w Production nie zdradzamy … SQL” (zob. B2).
 - `Uprawnienia` i szablon: „nie wywoła nawet podrobionym żądaniem” (zob. C4).
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** poprawione. `errors.xhtml` jest zgodny z prawdą od B2a, a w szablonie zdanie
+  o podrobionym żądaniu jest prawdziwe (dotyczy okienek z `rendered`), więc zostaje; poprawiony jest opis
+  `Uprawnienia`. Poprawione też: opisy `Akademik` i `ZakwaterujBean` (aplikacja woła `zakwaterujOdNowa()`,
+  a nie `zakwateruj()`). Po C4 opis `Uprawnienia` trzeba będzie skrócić.
+- **Status:** zrobione (31.12.2026); testy jednostkowe przechodzą.
 
 ### D3. README
 

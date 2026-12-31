@@ -11,7 +11,9 @@ import org.springframework.stereotype.Component;
  * <p>
  * Strony ukrywają przed rolą PODGLAD wszystko, co zmienia dane. JSF nie przetwarza
  * komponentów z {@code rendered="false"}, więc ukrytego przycisku nie da się wywołać
- * nawet podrobionym żądaniem. Drugą zaporą jest {@code @PreAuthorize} na usługach.
+ * nawet podrobionym żądaniem. Inaczej jest z edycją w wierszu: jej zdarzenia należą do tabeli,
+ * którą widzą wszyscy, więc podrobione żądanie dojdzie do beana. Zapis zatrzymuje wtedy druga
+ * zapora, {@code @PreAuthorize} na usługach, która chroni wszystkie operacje zmieniające dane.
  * <p>
  * Bean jest jeden na aplikację, bo nie ma stanu: użytkownika czyta przy każdym wywołaniu
  * z {@link SecurityContextHolder}, który filtr Spring Security wypełnia dla każdego żądania.

@@ -190,7 +190,7 @@ class PokojBeanTest {
 		Assertions.assertEquals(4, pokojRepository.count());
 	}
 	
-	// --- punkt B2 audytu po Etapie 2: walidacja, pierwszy pokój, kasowanie ---
+	// --- walidacja, pierwszy pokój, kasowanie ---
 
 	/** Pokój dodany do pustej bazy dostaje ID z sekwencji, także na liście beana. */
 	@Test
@@ -296,9 +296,8 @@ class PokojBeanTest {
 	}
 
 	/**
-	 * Zajętego pokoju nie da się edytować (dopisane do punktu B2 15.11.2026): zmniejszenie
-	 * liczby miejsc mogłoby zostawić więcej mieszkańców niż miejsc. Dawniej edycja
-	 * po cichu wykwaterowywała wszystkich mieszkańców.
+	 * Zajętego pokoju nie da się edytować: zmniejszenie
+	 * liczby miejsc mogłoby zostawić więcej mieszkańców niż miejsc.
 	 */
 	@Test
 	void testEdycjiZajetegoPokoju() {
@@ -501,9 +500,8 @@ class PokojBeanTest {
 
 
 	/**
-	 * Audyt po Etapie 2, punkt A3: lista w sesji była wczytywana tylko raz, więc po imporcie
-	 * (tu udawanym przez zmianę bazy wprost) ekran pokazywał stare pokoje. Po {@code wczytaj()}
-	 * bean ma pokazywać to, co jest w bazie.
+	 * Import (tu udawany przez zmianę bazy wprost) wymienia pokoje w bazie poza beanem.
+	 * Po {@code wczytaj()} bean ma pokazywać to, co jest w bazie.
 	 */
 	@Test
 	void testWczytaniaAktualnychDanych() {

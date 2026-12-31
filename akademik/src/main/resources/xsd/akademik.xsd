@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Schemat plików z danymi akademika (krok 2.1a planu naprawczego, propozycja).
+  Schemat plików z danymi akademika.
 
   Jeden format dla importu i eksportu: importujemy dokładnie taki plik,
   jaki wyeksportowaliśmy. Plik ma korzeń <akademik> z dwiema sekcjami,
@@ -8,12 +8,12 @@
   pokojami, z samymi studentami albo z jednym i drugim.
 
   Zasady:
-  - brak identyfikatorów z bazy (issue #3): ID nadaje aplikacja;
+  - brak identyfikatorów z bazy: przy imporcie nadaje je sekwencja w bazie;
   - pokój identyfikuje jego numer, np. "101" albo "103A", i numer musi być
     unikalny w pliku;
   - plik zawiera dane podstawowe, bez przydziału studentów do pokoi.
     Kwaterunek jest wynikiem działania aplikacji, a nie daną wejściową;
-    jego wynik pokazuje raport (kroki 2.4 i 2.5).
+    jego wynik pokazuje raport.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
            xmlns="urn:wojtekz:akademik:dane:1"

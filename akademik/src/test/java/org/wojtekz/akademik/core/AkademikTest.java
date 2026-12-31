@@ -142,9 +142,6 @@ class AkademikTest {
 		usunDane();
 	}
 
-	// testPobierzPokoje i testPobierzStudentow przeniesione do DaneServiceTest
-	// (krok 2.1 planu naprawczego: import przeszedł z Akademik do DaneService)
-
 	/**
 	 * Test metody kwaterowania akademika. Używa danych z konstruktora,
 	 * a nie z klasy {@link org.wojtekz.akademik.util.DaneTestowe}.
@@ -153,7 +150,7 @@ class AkademikTest {
 	 * sprawdza spójność danych i czy kwaterowanie jest udane: nie powinno być.
 	 * Pokoje mają 2 i 3 miejsca, czyli 5 miejsc na 5 osób, ale kobieta jest jedna i nie ma
 	 * pokoju 1-osobowego, więc ktoś zostaje bez miejsca. Przy remisie (kobieta albo jeden
-	 * z czterech mężczyzn) bez miejsca zostaje osoba z liczniejszej grupy (krok 3.2).
+	 * z czterech mężczyzn) bez miejsca zostaje osoba z liczniejszej grupy.
 	 */
 	@Test
 	void testKwaterowania() {
@@ -261,7 +258,7 @@ class AkademikTest {
 	}
 
 	/**
-	 * Punkt B1 audytu po Etapie 2: opróżnienie i kwaterowanie to jedna transakcja.
+	 * Opróżnienie i kwaterowanie to jedna transakcja.
 	 * Gdy trzeci zapis studenta się nie uda, baza ma zostać w stanie sprzed wywołania:
 	 * każdy student w tym samym pokoju co przed nim.
 	 */

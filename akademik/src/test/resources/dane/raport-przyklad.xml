@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Przykładowy raport kwaterunku (krok 2.4, propozycja formatu raport.xsd).
+  Przykładowy raport kwaterunku w formacie raport.xsd.
   Tak wygląda raport po zaimportowaniu przyklad.xml i kwaterowaniu,
   ale z czterema dodatkowymi mężczyznami: 11 osób na 10 miejsc, więc dla ostatniego
   zabrakło miejsca i widać sekcję <niezakwaterowani>.

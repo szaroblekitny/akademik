@@ -233,7 +233,7 @@
     		<scope>provided</scope>
 		</dependency>
 
-		<!-- JAXB: odczyt i zapis plików z danymi (krok 2.1a, zastępuje XStream). -->
+		<!-- JAXB: odczyt i zapis plików z danymi (import i eksport). -->
 		<!-- Kod używa tylko API (adnotacje i interfejsy z jakarta.xml.bind), -->
 		<!-- a implementacja jest potrzebna dopiero przy uruchomieniu, stąd zakres runtime. -->
 		<dependency>
@@ -282,7 +282,7 @@
 
 		<dependency>
     		<groupId>org.apache.logging.log4j</groupId>
-    		<!-- most SLF4J 2.x -> Log4j 2; stary log4j-slf4j-impl był dla SLF4J 1.7 -->
+    		<!-- most SLF4J 2.x -> Log4j 2 (log4j-slf4j-impl jest dla SLF4J 1.7) -->
     		<artifactId>log4j-slf4j2-impl</artifactId>
     		<version>${log4j.version}</version>
 		</dependency>
@@ -654,7 +654,7 @@
    				<artifactId>maven-pmd-plugin</artifactId>
    				<version>3.28.0</version>
    				<configuration>
-   					<!-- bez odnośników do źródeł w HTML: wtyczka jxr usunięta (punkt C7 audytu po Etapie 2) -->
+   					<!-- bez odnośników do źródeł w HTML: projekt nie używa wtyczki jxr, która je tworzy -->
    					<linkXRef>false</linkXRef>
    				</configuration>
 			</plugin>
@@ -696,7 +696,7 @@
     						</limits>
   						</rule>
 					</rules>
-					<!-- reguły przerywają budowanie (punkt C7 audytu po Etapie 2); check działa w fazie
+					<!-- reguły przerywają budowanie; check działa w fazie
 					     verify, więc mvn test i mvn package go nie uruchamiają -->
 					<haltOnFailure>true</haltOnFailure>
       			</configuration>
@@ -721,7 +721,7 @@
             			</goals>
             			<configuration>
             				<!-- działają tylko w Tomcacie: testy używają TestConfiguration, a CDI nie
-            				     startuje (punkt C7 audytu po Etapie 2); w raporcie zostają, żeby było
+            				     startuje; w raporcie zostają, żeby było
             				     je widać, wyłączone są tylko z oceny reguł -->
             				<excludes>
             					<exclude>org/wojtekz/akademik/conf/MainConfiguration.class</exclude>

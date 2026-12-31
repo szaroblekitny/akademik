@@ -20,7 +20,7 @@ import org.wojtekz.akademik.repo.StudentRepository;
 /**
  * Logika kwaterunku: {@link #zakwateruj()} przydziela studentów z bazy do pokoi
  * (kobiety i mężczyzn osobno) i zwraca meldunek dla użytkownika. Aplikacja webowa
- * woła tylko tę metodę.
+ * woła {@link #zakwaterujOdNowa()}, która najpierw opróżnia akademik, oraz {@link #oproznij()}.
  *
  * <h2>Algorytm kwaterowania</h2>
  * Pytanie brzmi: które pokoje dać kobietom, żeby ich miejsc starczyło dla kobiet, a reszty

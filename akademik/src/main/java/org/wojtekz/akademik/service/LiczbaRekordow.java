@@ -8,9 +8,6 @@ package org.wojtekz.akademik.service;
  * {@code pokoje()} i {@code studenci()} (bez przedrostka "get") oraz {@code equals},
  * {@code hashCode} i {@code toString}. Dzięki {@code equals} test może porównać
  * cały wynik jednym {@code assertEquals}.
- * <p>
- * Do kroku 2.1a nazywał się {@code WynikImportu}. Nazwa się zmieniła, bo ten sam
- * wynik zwraca teraz także eksport.
  *
  * @param pokoje liczba pokoi
  * @param studenci liczba studentów

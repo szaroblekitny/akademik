@@ -22,10 +22,10 @@ import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
 
 /**
- * Kroki 3.1 i 3.2 planu: przypadki, w których miejsc wystarcza dla wszystkich, a algorytm
- * sprzed kroku 3.2 części studentów nie kwaterował. Brał pokoje w kolejności z bazy: najpierw
- * kwaterował kobiety, potem mężczyzn w kolejnych pokojach, więc wynik zależał od kolejności
- * pokoi. Przypadki z dopiskiem „(padał)” nie przechodziły przy starym algorytmie.
+ * Przypadki, w których miejsc wystarcza dla wszystkich, ale prostszy algorytm części studentów
+ * by nie zakwaterował. Najprostszy brałby pokoje w kolejności z bazy: najpierw dla kobiet,
+ * potem w kolejnych pokojach dla mężczyzn, więc wynik zależałby od kolejności pokoi. Przypadki,
+ * na których taki algorytm zawodzi, mają w opisie dopisek „(prosty algorytm zawodzi)”.
  * <p>
  * Każdy przypadek podaje pojemności pokoi w kolejności ID (sekwencja nadaje pokojom rosnące ID
  * w kolejności zapisu, a kwaterowanie wczytuje je według ID).
@@ -72,31 +72,30 @@ class KwaterowanieTest {
 	}
 
 	/**
-	 * Przypadki z kroków 3.1 i 3.2. Przy starym algorytmie te z dopiskiem „(padał)” w opisie
-	 * nie przechodziły (sprawdzone symulacją: przykład 2 padał w 730 z 6930 różnych kolejności
-	 * pokoi); pozostałe przechodziły i pilnują, żeby nowy algorytm nie zepsuł tego, co działało.
+	 * Trzy układy pokoi i studentów, dwa z nich w kilku kolejnościach pokoi. W przykładzie 2
+	 * najprostszy algorytm zawodzi w 730 z 6930 różnych kolejności pokoi (policzone symulacją).
 	 *
 	 * @return przypadki testu
 	 */
 	static Stream<Przypadek> przypadki() {
 		return Stream.of(
 				// przykład 1: kobieta zajmuje duży pokój, trzech mężczyzn zostaje bez miejsca
-				new Przypadek("przykład 1, duży pokój pierwszy (padał)", List.of(4, 1), 1, 4),
+				new Przypadek("przykład 1, duży pokój pierwszy (prosty algorytm zawodzi)", List.of(4, 1), 1, 4),
 				new Przypadek("przykład 1, mały pokój pierwszy", List.of(1, 4), 1, 4),
-				// przykład 2 (dane użytkownika, 24.11.2026): 20 miejsc na 19 osób
-				new Przypadek("przykład 2, kolejność z planu",
+				// przykład 2: 20 miejsc na 19 osób
+				new Przypadek("przykład 2, najpierw pokoje trzyosobowe",
 						List.of(3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1), 9, 10),
-				new Przypadek("przykład 2, jedynki pierwsze",
+				new Przypadek("przykład 2, najpierw pokoje jednoosobowe",
 						List.of(1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3), 9, 10),
 				// dziewiąta kobieta zajmuje sama pokój 3-osobowy, dla mężczyzn brakuje miejsca
-				new Przypadek("przykład 2, dwójki, potem trójka (padał)",
+				new Przypadek("przykład 2, pokoje dwuosobowe, potem trzyosobowy (prosty algorytm zawodzi)",
 						List.of(2, 2, 2, 2, 3, 2, 3, 1, 1, 1, 1), 9, 10),
-				new Przypadek("przykład 2, jedynki, dwójki, trójka (padał)",
+				new Przypadek("przykład 2, pokoje jednoosobowe, dwuosobowe, trzyosobowy (prosty algorytm zawodzi)",
 						List.of(1, 1, 1, 1, 2, 2, 3, 2, 2, 2, 3), 9, 10),
-				// krok 3.2: tu zawodzi też heurystyka „liczniejsza grupa i największe pokoje
+				// tu zawodzi też heurystyka „liczniejsza grupa i największe pokoje
 				// pierwsze” (5 + 4 dla jednej grupy, 3 + 3 = 6 miejsc na 7 osób);
 				// mieszczą się wszyscy przy podziale 4 + 3 i 5 + 3
-				new Przypadek("przykład 3, heurystyka zawodzi (padał)", List.of(5, 4, 3, 3), 7, 7));
+				new Przypadek("przykład 3, heurystyka też zawodzi (prosty algorytm zawodzi)", List.of(5, 4, 3, 3), 7, 7));
 	}
 
 	/**

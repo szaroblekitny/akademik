@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** Testy {@link PolskaKolejnosc} (punkt C3 audytu po Etapie 2). */
+/** Testy {@link PolskaKolejnosc}. */
 class PolskaKolejnoscTest {
 
 	/** „Ś” stoi po „S”, a nie za „Z”, jak przy porównaniu kodów znaków. */

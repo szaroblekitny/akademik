@@ -1,5 +1,5 @@
 /**
- * Klasy pomocnicze do testów (do punktu B5 audytu po Etapie 2 były w {@code src/main}).
+ * Klasy pomocnicze do testów.
  * 
  * <ul>
  * <li>Dane testowe</li>

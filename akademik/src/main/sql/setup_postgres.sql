@@ -1,4 +1,4 @@
--- Przygotowanie bazy PostgreSQL dla aplikacji Akademik (krok 1.6 planu naprawczego).
+-- Przygotowanie bazy PostgreSQL dla aplikacji Akademik.
 --
 -- Uruchamiać jako superużytkownik postgres, z katalogu akademik (tego z pom.xml), w PowerShellu:
 --   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -f src\main\sql\setup_postgres.sql

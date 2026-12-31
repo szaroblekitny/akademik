@@ -20,7 +20,7 @@ class PlecTest {
 		Assertions.assertEquals(Plec.MEZCZYZNA, Plec.fromCode("M"));
 	}
 
-	/** Dawne długie napisy nie są już kodami płci. */
+	/** Długie napisy nie są kodami płci. */
 	@Test
 	void testDawnychNapisow() {
 		Assertions.assertThrows(IllegalArgumentException.class, () -> Plec.fromCode("Kobieta"));

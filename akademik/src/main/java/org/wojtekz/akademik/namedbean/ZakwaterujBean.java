@@ -16,8 +16,8 @@ import org.wojtekz.akademik.core.WynikKwaterowania;
 
 /**
  * Bean do obsługi kwaterowania i opróżniania akademika.
- * Robi to metoda {@link org.wojtekz.akademik.core.Akademik#zakwateruj}
- * wywoływana w tym komponencie.
+ * Robią to metody {@link org.wojtekz.akademik.core.Akademik#zakwaterujOdNowa}
+ * i {@link org.wojtekz.akademik.core.Akademik#oproznij} wywoływane w tym komponencie.
  * <p>
  * Gdy w tym samym czasie ktoś inny zmienił pokój albo studenta, nic się nie zapisuje, a użytkownik
  * dostaje komunikat i odświeżoną stronę. Bean nie powtarza operacji sam, bo po cudzej zmianie
@@ -29,7 +29,7 @@ import org.wojtekz.akademik.core.WynikKwaterowania;
  *
  */
 @Component
-// Zakres żądania, a nie sesji (punkt C4 audytu po Etapie 2): bean nie ma stanu, który
+// Zakres żądania, a nie sesji: bean nie ma stanu, który
 // trzeba pamiętać między żądaniami
 @Scope("request")
 public class ZakwaterujBean implements Serializable {

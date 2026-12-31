@@ -11,7 +11,7 @@
 <h:body>
 	<ui:composition template = "template/template.xhtml">
 		<!-- przy każdym wejściu na stronę (GET, nie przy kliknięciach AJAX) lista wczytuje się
-		     z bazy na nowo, więc po imporcie czy kwaterowaniu nie jest nieaktualna (audyt A3) -->
+		     z bazy na nowo, więc po imporcie czy kwaterowaniu nie jest nieaktualna -->
 		<ui:define name="metadata">
 			<f:metadata>
 				<f:viewAction action="#{pokojBean.wczytaj}"/>
@@ -59,7 +59,7 @@
 
 	        		<!-- guzik edycji; kolumny z ołówkiem i koszem widzi tylko kierownik -->
 	        		<p:column class="kolumnaedycji" rendered="#{uprawnienia.mozeZmieniac}">
-	            		<!-- zajętego pokoju nie edytujemy (punkt B2 audytu); bean sprawdza to też sam, -->
+	            		<!-- zajętego pokoju nie edytujemy; bean sprawdza to też sam, -->
 	            		<!-- bo lista na ekranie mogła się zestarzeć; p:rowEditor nie ma atrybutu disabled, -->
 	            		<!-- więc zamiast niego stoi wyszarzona ikona z podpowiedzią -->
 	            		<p:rowEditor id="edycja" rendered="#{empty pokoj.zakwaterowani}" />
@@ -83,8 +83,8 @@
 
 				<!-- potwierdzenie kasowania i wywołanie metody pokojBean.deletePokoj -->
 	        	<p:confirmDialog id="pytanieUsuniecia" widgetVar="deletePokojDialog" rendered="#{uprawnienia.mozeZmieniac}" showEffect="fade" width="300" message="Usunąć ze spisu pokój #{pokojBean.wybranyPokoj.numerPokoju}?" severity="info">
-					<!-- update: komunikat i tabela po kasowaniu; wcześniej robił to bean przez -->
-					<!-- PrimeFaces.current(), czego nie dało się przetestować (punkt B2 audytu) -->
+					<!-- update: komunikat i tabela po kasowaniu; odświeża je strona, a nie bean przez -->
+					<!-- PrimeFaces.current(), bo tego nie da się sprawdzić w teście jednostkowym -->
 					<p:commandButton id="usunTak" value="Tak" icon="pi pi-check" actionListener="#{pokojBean.deletePokoj}" process="@this"
 						update=":komunikaty :bledy :form:pokojTab" oncomplete="PF('deletePokojDialog').hide()"/>
 					<p:commandButton id="usunNie" value="Nie" type="button" styleClass="ui-button-secondary" icon="pi pi-times" onclick="PF('deletePokojDialog').hide()"/>

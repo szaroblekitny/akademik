@@ -28,7 +28,7 @@ import org.wojtekz.akademik.repo.StudentRepository;
 import org.wojtekz.akademik.service.DaneService;
 
 /**
- * Test beana eksportu (krok 2.2 planu naprawczego). Bean działa na prawdziwej
+ * Test beana eksportu. Bean działa na prawdziwej
  * usłudze {@code DaneService} i testowej bazie, a pobrany plik czytamy
  * z powrotem przez {@link Plikowanie#wczytajDane}.
  * <p>
@@ -75,8 +75,8 @@ class EksportBeanTest {
 	}
 
 	/**
-	 * Dawny bean liczył plik raz, w konstruktorze, czyli raz na sesję. Teraz każde
-	 * kliknięcie ma dawać aktualny stan bazy.
+	 * Bean żyje przez całą sesję, ale plik tworzy przy każdym kliknięciu od nowa,
+	 * więc eksport ma zawsze dawać aktualny stan bazy.
 	 */
 	@Test
 	void testEksportuAktualnychDanych() throws IOException {
@@ -90,7 +90,7 @@ class EksportBeanTest {
 	}
 
 	/**
-	 * Krok 2.6: gruby błąd (tu udawana mockiem awaria bazy) ma wyjść z beana.
+	 * Gruby błąd (tu udawana mockiem awaria bazy) ma wyjść z beana.
 	 * Wtedy JSF przenosi użytkownika na stronę błędu {@code errors.xhtml}.
 	 */
 	@Test
