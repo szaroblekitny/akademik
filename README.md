@@ -11,7 +11,8 @@ Features: managing rooms and students, automatic room assignment, import and exp
 data as XML, and a room assignment report in XML or HTML.
 
 Technologies: Jakarta EE 11 (Faces 4.1/Mojarra, CDI/Weld), PrimeFaces 15, Spring 7.1
-with Spring Data JPA, Hibernate 7.4, JTA transactions (Atomikos, XA), PostgreSQL.
+with Spring Data JPA, Spring Security 7.2, Hibernate 7.4, JTA transactions (Atomikos, XA),
+PostgreSQL. Tests: JUnit 6, Mockito, Playwright.
 
 Requirements
 ------------
@@ -55,10 +56,32 @@ pages and create the export and XML report files, but cannot add, edit, delete,
 accommodate students, empty the dormitory or import data: those menu items, dialogs and
 the edit and delete columns are hidden, and the services refuse such calls as well.
 
-If your `akademik` database was created before logging in was added, create the users
-table once (as the `tomcat` role, which owns the other tables), then add users as above:
+#### Upgrading an existing database
 
-    psql -U postgres -d akademik -c "SET ROLE tomcat" -f src/main/sql/create_uzytkownik.sql
+A database created by the current setup script needs none of this. An older one needs the
+scripts added after it was created. Make a backup and stop Tomcat, then run the scripts in
+this order, one at a time, as the `tomcat` role, which owns the tables:
+
+    psql -U tomcat -d akademik -f src/main/sql/przejscie_na_sekwencje.sql
+
+| Order | Script | Needed if the database was created before | What it does |
+|---|---|---|---|
+| 1 | `przejscie_na_sekwencje.sql` | 2026-12-05 | sequences for room and student IDs |
+| 2 | `ograniczenia.sql` | 2026-12-06 | required fields, unique room numbers, length limits |
+| 3 | `kody_plci.sql` | 2026-12-09 | one-letter sex codes, `K` and `M` |
+| 4 | `limit_miejsc.sql` | 2026-12-10 | at most 20 places in a room |
+| 5 | `create_uzytkownik.sql` | 2026-12-20 | table of application users |
+| 6 | `wersje.sql` | 2026-12-23 | record version columns |
+| 7 | `trigger_wersji.sql` | 2026-12-26 | triggers that increase the versions |
+| 8 | `limit_czekania.sql` | 2026-12-26 | 5-second limit on waiting for a lock |
+| 9 | `id_bigint.sql` | 2026-12-26 | `bigint` identifiers, full foreign key check |
+
+If you do not know when the database was created, run all of them. A script that was already
+applied either changes nothing or stops with an "already exists" error, which you can ignore.
+Any other error means that the script needs attention: scripts 2 to 4 first list the rows that
+break the new rules, so correct those rows and run the script again.
+
+After script 5, add at least one user as described above. Then start Tomcat.
 
 ### 2. Tomcat data source
 
@@ -140,15 +163,11 @@ One-time setup:
 
        psql -U postgres -f src/main/sql/setup_e2e.sql
 
-   If you created `akademik_e2e` earlier, add the constraint used by the failed import test,
-   the record version columns with their triggers, the lock wait limit,
-   and `bigint` identifiers:
+   If you created `akademik_e2e` earlier, upgrade it like the `akademik` database (see
+   "Upgrading an existing database" in step 1), with `-d akademik_e2e`. If it was created
+   before 2026-12-23, also add the constraint used by the failed import test:
 
        psql -U tomcat -d akademik_e2e -f src/main/sql/ograniczenie_e2e.sql
-       psql -U tomcat -d akademik_e2e -f src/main/sql/wersje.sql
-       psql -U tomcat -d akademik_e2e -f src/main/sql/trigger_wersji.sql
-       psql -U tomcat -d akademik_e2e -f src/main/sql/limit_czekania.sql
-       psql -U tomcat -d akademik_e2e -f src/main/sql/id_bigint.sql
 
 2. Put the password of the `tomcat` role in your Maven settings, `~/.m2/settings.xml`
    (outside the repository). If the password contains `&`, `<` or `"`, write them as
@@ -180,11 +199,6 @@ One-time setup:
    `PODGLAD` role, using the same logins and passwords (run the script once per user):
 
        psql -U postgres -d akademik_e2e -f src/main/sql/dodaj_uzytkownika.sql
-
-   If `akademik_e2e` was created before logging in was added, first create the users
-   table there:
-
-       psql -U postgres -d akademik_e2e -c "SET ROLE tomcat" -f src/main/sql/create_uzytkownik.sql
 
    Failsafe passes these properties to the tests as system properties, so the test
    password also appears in the reports in `target/failsafe-reports`.

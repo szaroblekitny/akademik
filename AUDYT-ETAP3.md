@@ -588,7 +588,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
 - **Decyzja:** zgodnie z propozycją; komentarze mówią, jak jest i dlaczego.
   `KwaterowanieTest`: dopisek „(padał)” w nazwach przypadków zmieniony na
   „(prosty algorytm zawodzi)”.
-- **Status:** zrobione (31.12.2026), zmienione tylko komentarze i nazwy przypadków; testy jednostkowe przechodzą.
+- **Status:** zrobione (31.12.2026), zmienione tylko komentarze i nazwy przypadków; testy jednostkowe przechodzą (commit `fb2ccd9`).
 
 ### D2. Nieprawdziwe zdania w komentarzach
 
@@ -601,7 +601,7 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   o podrobionym żądaniu jest prawdziwe (dotyczy okienek z `rendered`), więc zostaje; poprawiony jest opis
   `Uprawnienia`. Poprawione też: opisy `Akademik` i `ZakwaterujBean` (aplikacja woła `zakwaterujOdNowa()`,
   a nie `zakwateruj()`). Po C4 opis `Uprawnienia` trzeba będzie skrócić.
-- **Status:** zrobione (31.12.2026); testy jednostkowe przechodzą.
+- **Status:** zrobione (31.12.2026); testy jednostkowe przechodzą (commit `fb2ccd9`).
 
 ### D3. README
 
@@ -610,8 +610,12 @@ bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
   kolejności, od której wersji).
 - Lista technologii bez Spring Security; JUnit to wersja 6 (Jupiter), a nie 5.
 - Zdanie, że Git ignoruje `target/tomcat-e2e-conf`, było prawdziwe tylko lokalnie; po B3 jest prawdziwe.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** poprawić. README ma rozdział „Upgrading an existing database”: dziewięć skryptów
+  w kolejności, z datą, od której baza ich nie potrzebuje. Dodane Spring Security i JUnit 6.
+  Zdanie o `target/tomcat-e2e-conf` jest prawdziwe, zostaje.
+- **Status:** zrobione (31.12.2026). Kolejność sprawdzona na tymczasowym serwerze: baza ze skryptów sprzed
+  5.12.2026 po przejściu wszystkich dziewięciu ma te same kolumny, ograniczenia, triggery i sekwencje
+  co nowa, a powtórne uruchomienie skryptów niczego nie zmienia.
 
 ### D4. `opis.html` nieaktualny
 
