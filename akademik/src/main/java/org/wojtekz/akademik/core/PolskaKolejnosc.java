@@ -5,9 +5,8 @@ import java.util.Comparator;
 import java.util.Locale;
 
 /**
- * Kolejność napisów według zasad języka polskiego, wspólna dla strony głównej
- * i raportu kwaterunku (punkt C3 audytu po Etapie 2; wcześniej każda z tych klas
- * budowała komparator sama).
+ * Kolejność napisów według zasad języka polskiego, wspólna dla stron studentów i pokoi
+ * oraz raportu kwaterunku.
  */
 public final class PolskaKolejnosc {
 

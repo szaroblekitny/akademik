@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.wojtekz</groupId>
 	<artifactId>akademik</artifactId>
-	<version>0.94-SNAPSHOT</version>
+	<version>0.95-SNAPSHOT</version>
 	<packaging>war</packaging>
 	
 	<name>Manager akademika</name>
@@ -46,6 +46,10 @@
 		<e2e.tomcat.home>${env.CATALINA_HOME}</e2e.tomcat.home>
 		<e2e.port>8180</e2e.port>
 		<e2e.port.zamykania>8105</e2e.port.zamykania>
+		<!-- true pomija testy E2E razem z Tomcatem dla nich: mvn verify "-De2e.pomin=true"; -->
+		<!-- testy jednostkowe, WAR i reguły pokrycia działają dalej -->
+		<e2e.pomin>false</e2e.pomin>
+		<e2e.jakPominac>Testy E2E można pominąć: -De2e.pomin=true</e2e.jakPominac>
 		<!-- akademik.e2e.haslo (hasło roli tomcat do bazy akademik_e2e) jest w ~/.m2/settings.xml, -->
 		<!-- tak samo akademik.e2e.uzytkownik i akademik.e2e.hasloUzytkownika (logowanie w testach E2E) -->
 		<!-- oraz akademik.e2e.uzytkownikPodglad i akademik.e2e.hasloPodglad (użytkownik z rolą PODGLAD) -->
@@ -55,6 +59,12 @@
 		<sonar.projectKey>Akademik</sonar.projectKey>
   		<sonar.java.pmd.reportPaths>${project.build.directory}/pmd.xml</sonar.java.pmd.reportPaths>
   		<sonar.host.url>http://localhost:9000</sonar.host.url>
+		<!-- Web:S7930 (powtórzone id) wyłączona dla .xhtml: Sonar czyta szablon JSF jak gotowy HTML, -->
+		<!-- a h:form dopisuje swoje id przed id elementów (nowyStudent:zapisz, nowyPokoj:zapisz). -->
+		<!-- Powtórzenie w jednym formularzu JSF sam zgłasza jako błąd. -->
+		<sonar.issue.ignore.multicriteria>idWJsf</sonar.issue.ignore.multicriteria>
+		<sonar.issue.ignore.multicriteria.idWJsf.ruleKey>Web:S7930</sonar.issue.ignore.multicriteria.idWJsf.ruleKey>
+		<sonar.issue.ignore.multicriteria.idWJsf.resourceKey>**/*.xhtml</sonar.issue.ignore.multicriteria.idWJsf.resourceKey>
 	</properties>
 
 	<!-- Zarządzanie wersjami zależności przechodnich. Nic tu nie dodaje zależności,
@@ -223,7 +233,7 @@
     		<scope>provided</scope>
 		</dependency>
 
-		<!-- JAXB: odczyt i zapis plików z danymi (krok 2.1a, zastępuje XStream). -->
+		<!-- JAXB: odczyt i zapis plików z danymi (import i eksport). -->
 		<!-- Kod używa tylko API (adnotacje i interfejsy z jakarta.xml.bind), -->
 		<!-- a implementacja jest potrzebna dopiero przy uruchomieniu, stąd zakres runtime. -->
 		<dependency>
@@ -272,7 +282,7 @@
 
 		<dependency>
     		<groupId>org.apache.logging.log4j</groupId>
-    		<!-- most SLF4J 2.x -> Log4j 2; stary log4j-slf4j-impl był dla SLF4J 1.7 -->
+    		<!-- most SLF4J 2.x -> Log4j 2 (log4j-slf4j-impl jest dla SLF4J 1.7) -->
     		<artifactId>log4j-slf4j2-impl</artifactId>
     		<version>${log4j.version}</version>
 		</dependency>
@@ -450,11 +460,62 @@
 			</plugin>
 
 			<!-- Testy E2E, kolejno w fazach mvn verify:
-			     pre-integration-test  - Maven wypełnia wzorzec server.xml, Cargo stawia Tomcata z WAR-em,
+			     pre-integration-test  - Enforcer sprawdza ustawienia, Maven wypełnia wzorzec server.xml,
+			                             Cargo stawia Tomcata z WAR-em,
 			     integration-test      - Failsafe uruchamia klasy *IT (Surefire ich nie bierze),
 			     post-integration-test - Cargo zatrzymuje Tomcata,
 			     verify                - Failsafe zgłasza porażki testów.
-			     Kolejność wtyczek w tej samej fazie wynika z kolejności w pom.xml. -->
+			     Kolejność wtyczek w tej samej fazie wynika z kolejności w pom.xml.
+			     Właściwość e2e.pomin=true wyłącza wszystkie cztery wtyczki. -->
+
+			<!-- Bez tego sprawdzenia brak wpisu w settings.xml wychodziłby dopiero w testach, jako
+			     nieudane logowanie. Maven zgłasza wszystkie braki naraz, bez wartości haseł. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-enforcer-plugin</artifactId>
+				<version>3.8.0</version>
+				<executions>
+					<execution>
+						<id>ustawienia-e2e</id>
+						<phase>pre-integration-test</phase>
+						<goals>
+							<goal>enforce</goal>
+						</goals>
+						<configuration>
+							<skip>${e2e.pomin}</skip>
+							<rules>
+								<requireProperty>
+									<property>akademik.e2e.haslo</property>
+									<message>Brak akademik.e2e.haslo w ~/.m2/settings.xml (opis w README). ${e2e.jakPominac}</message>
+								</requireProperty>
+								<requireProperty>
+									<property>akademik.e2e.uzytkownik</property>
+									<message>Brak akademik.e2e.uzytkownik w ~/.m2/settings.xml (opis w README). ${e2e.jakPominac}</message>
+								</requireProperty>
+								<requireProperty>
+									<property>akademik.e2e.hasloUzytkownika</property>
+									<message>Brak akademik.e2e.hasloUzytkownika w ~/.m2/settings.xml (opis w README). ${e2e.jakPominac}</message>
+								</requireProperty>
+								<requireProperty>
+									<property>akademik.e2e.uzytkownikPodglad</property>
+									<message>Brak akademik.e2e.uzytkownikPodglad w ~/.m2/settings.xml (opis w README). ${e2e.jakPominac}</message>
+								</requireProperty>
+								<requireProperty>
+									<property>akademik.e2e.hasloPodglad</property>
+									<message>Brak akademik.e2e.hasloPodglad w ~/.m2/settings.xml (opis w README). ${e2e.jakPominac}</message>
+								</requireProperty>
+								<requireFilesExist>
+									<files>
+										<file>${e2e.tomcat.home}/lib/catalina.jar</file>
+									</files>
+									<message>Zmienna środowiskowa CATALINA_HOME nie wskazuje katalogu Tomcata. ${e2e.jakPominac}</message>
+								</requireFilesExist>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-resources-plugin</artifactId>
@@ -467,6 +528,7 @@
 							<goal>copy-resources</goal>
 						</goals>
 						<configuration>
+							<skip>${e2e.pomin}</skip>
 							<outputDirectory>${project.build.directory}/tomcat-e2e-conf</outputDirectory>
 							<resources>
 								<resource>
@@ -484,6 +546,7 @@
 				<artifactId>cargo-maven3-plugin</artifactId>
 				<version>1.10.30</version>
 				<configuration>
+					<skip>${e2e.pomin}</skip>
 					<container>
 						<containerId>tomcat11x</containerId>
 						<type>installed</type>
@@ -550,6 +613,7 @@
 				<artifactId>maven-failsafe-plugin</artifactId>
 				<version>3.7.0</version>
 				<configuration>
+					<skipITs>${e2e.pomin}</skipITs>
 					<systemPropertyVariables>
 						<akademik.e2e.adres>http://localhost:${e2e.port}/akademik/</akademik.e2e.adres>
 						<akademik.e2e.uzytkownik>${akademik.e2e.uzytkownik}</akademik.e2e.uzytkownik>
@@ -590,7 +654,7 @@
    				<artifactId>maven-pmd-plugin</artifactId>
    				<version>3.28.0</version>
    				<configuration>
-   					<!-- bez odnośników do źródeł w HTML: wtyczka jxr usunięta (punkt C7 audytu po Etapie 2) -->
+   					<!-- bez odnośników do źródeł w HTML: projekt nie używa wtyczki jxr, która je tworzy -->
    					<linkXRef>false</linkXRef>
    				</configuration>
 			</plugin>
@@ -632,7 +696,7 @@
     						</limits>
   						</rule>
 					</rules>
-					<!-- reguły przerywają budowanie (punkt C7 audytu po Etapie 2); check działa w fazie
+					<!-- reguły przerywają budowanie; check działa w fazie
 					     verify, więc mvn test i mvn package go nie uruchamiają -->
 					<haltOnFailure>true</haltOnFailure>
       			</configuration>
@@ -657,7 +721,7 @@
             			</goals>
             			<configuration>
             				<!-- działają tylko w Tomcacie: testy używają TestConfiguration, a CDI nie
-            				     startuje (punkt C7 audytu po Etapie 2); w raporcie zostają, żeby było
+            				     startuje; w raporcie zostają, żeby było
             				     je widać, wyłączone są tylko z oceny reguł -->
             				<excludes>
             					<exclude>org/wojtekz/akademik/conf/MainConfiguration.class</exclude>

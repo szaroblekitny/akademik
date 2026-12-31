@@ -15,8 +15,7 @@ import com.microsoft.playwright.Response;
 
 /**
  * Testy E2E menu z lewej strony: jest na każdej stronie, wyróżnia bieżącą stronę i prowadzi
- * do pozostałych. Menu zastępuje przyciski nawigacji ze strony głównej i przycisk
- * „Do strony głównej” w stopce. Stroną główną jest strona studentów. Pozycje „Nowy student”
+ * do pozostałych, więc strony nie mają innych przycisków nawigacji. Stroną główną jest strona studentów. Pozycje „Nowy student”
  * i „Nowy pokój” nie prowadzą do strony, tylko otwierają okienko; kwaterowanie, opróżnienie,
  * import, eksport i raport XML działają prosto z menu. Pozycje są w trzech grupach:
  * „Akademik”, „Pliki” i „Konto”, a w ostatniej są login zalogowanego użytkownika i „Wyloguj”.
@@ -54,9 +53,9 @@ class MenuIT extends PodstawaE2E {
 	}
 
 	/**
-	 * Kwaterowanie, import i eksport są w menu, więc ich dawnych stron już nie ma.
+	 * Kwaterowanie, import i eksport działają z menu i nie mają własnych stron.
 	 *
-	 * @param plik dawna strona
+	 * @param plik strona, której ma nie być
 	 */
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = {"kwateruj.xhtml", "import.xhtml", "eksport.xhtml"})

@@ -142,9 +142,8 @@ class StudentBeanTest {
 	}
 
 	/**
-	 * Błąd zgłoszony 11.11.2026: formularz pozwalał dodać studenta bez wybranej płci,
-	 * a taki student psuje kwaterowanie, eksport i raporty. Ma nie trafić do bazy,
-	 * a ekran ma dostać komunikat błędu.
+	 * Student bez wybranej płci psułby kwaterowanie, eksport i raporty. Ma nie trafić
+	 * do bazy, a ekran ma dostać komunikat błędu.
 	 */
 	@Test
 	void testDodaniaStudentaBezPlci() {
@@ -161,7 +160,7 @@ class StudentBeanTest {
 	}
 
 	/**
-	 * Błąd zgłoszony 11.11.2026: dało się zapisać studenta bez imienia albo nazwiska.
+	 * Nie da się zapisać studenta bez imienia albo nazwiska.
 	 * Same spacje też się nie liczą: schemat pliku danych ({@code xs:token}) usuwa je
 	 * i wymaga co najmniej jednego znaku, więc taki student psułby potem eksport.
 	 */
@@ -226,7 +225,7 @@ class StudentBeanTest {
 
 	/**
 	 * Zakwaterowanego studenta nie da się edytować: zmiana danych nie trafia do bazy,
-	 * a student zostaje w swoim pokoju. Dawniej edycja po cichu go wymeldowywała.
+	 * a student zostaje w swoim pokoju.
 	 */
 	@Test
 	void testEdycjiZakwaterowanegoStudenta() {
@@ -483,7 +482,7 @@ class StudentBeanTest {
 
 
 	/**
-	 * Audyt po Etapie 2, punkt A3: to samo dla studentów. Lista w sesji ma się odświeżyć
+	 * Studenci mogą się zmienić w bazie poza beanem, np. przy imporcie. Lista ma się odświeżyć
 	 * po {@code wczytaj()}, a nie pokazywać studentów, których w bazie już nie ma.
 	 */
 	@Test

@@ -20,6 +20,7 @@ import org.wojtekz.akademik.entity.Pokoj;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.service.PokojService;
 import org.wojtekz.akademik.service.WynikZapisu;
+import org.wojtekz.akademik.service.ZajetyNumerException;
 
 /**
  * Obsługa strony pokoi w JSF.
@@ -148,6 +149,10 @@ public class PokojBean implements Serializable {
 		WynikZapisu<Pokoj> wynik;
 		try {
 			wynik = pokojService.zmien(event.getObject());
+		} catch (ZajetyNumerException zajety) {
+			komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", zajety.getMessage(), null);
+			odswiez();
+			return;
 		} catch (ConcurrencyFailureException konflikt) {
 			zglosKonflikt("Edycja", event.getObject().getId(), konflikt);
 			return;
@@ -179,15 +184,24 @@ public class PokojBean implements Serializable {
 	 * {@link PokojService#dodaj(String, Integer)}. Po zapisie lista wczytuje się na nowo,
 	 * więc nowy pokój stoi od razu na swoim miejscu według numeru.
 	 * <p>
-	 * Przy błędzie w danych żądanie jest oznaczone jako nieudane, więc okienko zostaje
-	 * otwarte i pokazuje komunikaty.
+	 * Przy błędzie w danych, a także gdy ktoś właśnie zajmuje ten sam numer, żądanie jest
+	 * oznaczone jako nieudane, więc okienko zostaje otwarte i pokazuje komunikaty.
 	 */
 	public void onAddNew() {
 		logg.debug("-----> dodanie nowego pokoju");
-		WynikZapisu<Pokoj> wynik = pokojService.dodaj(this.numerPokoju, this.liczbaMiejsc);
+		WynikZapisu<Pokoj> wynik;
+		try {
+			wynik = pokojService.dodaj(this.numerPokoju, this.liczbaMiejsc);
+		} catch (ZajetyNumerException zajety) {
+			zglosNieudaneDodanie(List.of(zajety.getMessage()));
+			return;
+		} catch (ConcurrencyFailureException konflikt) {
+			logg.info("-----> Tworzenie: konflikt z cudzą zmianą, {}", konflikt.getClass().getSimpleName());
+			zglosNieudaneDodanie(List.of(Messagesy.opisKonfliktu(konflikt)));
+			return;
+		}
 		if (!wynik.udany()) {
-			wynik.bledy().forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
-			komunikaty.oznaczNiepowodzenie();
+			zglosNieudaneDodanie(wynik.bledy());
 			return;
 		}
 		wczytaj();
@@ -195,6 +209,11 @@ public class PokojBean implements Serializable {
 		anulujNowy();
 	}
 
+	/** Pokazuje błędy i zostawia okienko nowego pokoju otwarte, z wpisanymi danymi. */
+	private void zglosNieudaneDodanie(List<String> bledy) {
+		bledy.forEach(blad -> komunikaty.addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", blad, null));
+		komunikaty.oznaczNiepowodzenie();
+	}
 
 	/**
 	 * Czyści pola okienka nowego pokoju, gdy użytkownik je zamyka bez zapisu.

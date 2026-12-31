@@ -183,8 +183,14 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   not execute statement … insert into pokoj …” i nazwą ograniczenia.
 - **Propozycja:** na stronie stały tekst po polsku i znacznik czasu, a treść wyjątku tylko w logu
   (z identyfikatorem do odszukania). Nagłówek „Błędny błąd” zamienić na rzeczowy.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** (27.12.2026) nagłówek „Niespodziewany błąd”, stały tekst z numerem błędu, a pełny błąd pod tym samym numerem w `akademik.log`
+  (dotąd był tylko w `catalina.*.log`). Stos wywołań na stronie w trybie `Development` zostaje. Strona wygasłego
+  widoku po polsku. B2a: strony i log. B2b, osobny commit: ten sam numer pokoju dodany równocześnie to błąd
+  w danych, więc komunikat zamiast strony błędu.
+- **Status:** zrobione, w dwóch częściach. B2a: zrobione, po zmianie sprawdzone w testach i w Tomcacie (27.12.2026, commit `28d50fc`).
+  B2b (`ZajetyNumerException`): zrobione, po zmianie sprawdzone w testach i w Tomcacie (27.12.2026,
+  commit `3ea37ab`). Nazwę ograniczenia usługa czyta z osobnego pola błędu PostgreSQL, bo Hibernate wycina ją z angielskiej treści
+  komunikatu i przy serwerze odpowiadającym po polsku zwraca `null`.
 
 ### B3. `.gitignore` ignoruje sam siebie, więc w repozytorium go nie ma (propozycja: teraz)
 
@@ -249,18 +255,22 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   oraz opis kolumny `plec` w encji. B6b (testy na `akademik_test`, z `validate`, PostgreSQL w Actions, bez
   HSQLDB): zrobione, testy lokalne i przebieg w GitHub Actions przechodzą (26.12.2026,
   commit `e511cef`). B6c (testy triggera i limitu czekania na blokadę,
-  `WersjeIBlokadyTest`): zrobione, testy przechodzą (26.12.2026).
+  `WersjeIBlokadyTest`): zrobione, testy przechodzą (26.12.2026, commit `4ac1e9b`).
 
 ### B7. Test XXE przechodzi także bez ochrony
 
 - **Gdzie:** `core/PlikowanieTest` (test z encją `file:///c:/Windows/win.ini`).
 - **Problem:** test sprawdza tylko, że leci `NieprawidlowyPlikException`. Na Linuksie pliku nie ma, więc
-  parser bez ochrony też rzuci ten wyjątek (błąd odczytu); na Windows treść `win.ini` nie przejdzie
-  schematu. Usunięcie zabezpieczeń w `Plikowanie.wczytajDane` nie zmieni wyniku testu.
-- **Propozycja:** encja wskazuje plik tymczasowy (`@TempDir`) z treścią poprawną wobec schematu; test
-  sprawdza, że komunikat dotyczy DTD, a dane z pliku nie trafiły do wyniku.
-- **Decyzja:**
-- **Status:** otwarty
+  parser bez ochrony też rzuci ten wyjątek (błąd odczytu). Na Windows test zauważy brak obu zabezpieczeń
+  w `Plikowanie.wczytajDane` (treść `win.ini` przechodzi przez schemat), ale nie brak samego
+  `SUPPORT_DTD = false`: parser wstawia wtedy pusty tekst, a puste imię odrzuca schemat.
+- **Propozycja:** encja wskazuje plik tymczasowy (`@TempDir`) z treścią poprawną wobec schematu, a przed nią
+  stoi zwykły tekst; test sprawdza, że komunikat dotyczy encji i nie zawiera treści pliku. Drugi test:
+  encja zdefiniowana w osobnym pliku DTD, czego samo wyłączenie encji zewnętrznych nie blokuje.
+- **Decyzja:** według propozycji (31.12.2026). Kod aplikacji bez zmian, ochrona działa.
+- **Status:** zrobione, testy przechodzą (31.12.2026, commit `e0e73a4`). Sprawdzone na kopii `Plikowanie`: bez
+  `SUPPORT_DTD = false` oba testy są czerwone. Braku samego `IS_SUPPORTING_EXTERNAL_ENTITIES = false`
+  nie wykrywają, bo przy wyłączonym DTD nic on nie zmienia; to ustawienie zostaje jako druga warstwa.
 
 ### B8. `mvn verify` i reguła pokrycia wymagają pełnego środowiska E2E
 
@@ -273,8 +283,13 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   właściwości przed startem (maven-enforcer `requireProperty`).
 - **Uwaga (B9):** GitHub Actions uruchamia na razie tylko `mvn test`; E2E w Actions (PostgreSQL jako
   kontener, sekrety, przeglądarki Playwrighta) można dołożyć razem z tym punktem.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** (31.12.2026) zamiast profilu właściwość `e2e.pomin`, domyślnie `false`: zwykłe `mvn verify`
+  nadal sprawdza wszystko, a `-De2e.pomin=true` pomija testy E2E z Tomcatem. Ustawienia sprawdza
+  maven-enforcer tuż przed startem Tomcata. GitHub Actions uruchamia `mvn verify` bez E2E, więc pilnuje też
+  WAR-a i pokrycia. B8b, odłożone: testy E2E w GitHub Actions (Tomcat, przeglądarka, baza z użytkownikami;
+  raportów Failsafe nie publikować, bo zawierają hasła testowe).
+- **Status:** zrobione, `mvn verify` z E2E i bez nich przechodzi (31.12.2026, commit `9d70c98`). Do sprawdzenia po pushu:
+  przebieg w GitHub Actions. B8b (E2E w GitHub Actions): odłożone
 
 ### B9. Testy nie uruchamiają się automatycznie (dopisane 20.12.2026)
 
@@ -309,6 +324,40 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   w bazie `limit_czekania.sql`, a edycja, kasowanie, kwaterowanie, opróżnianie i import pokazują
   przy cudzej blokadzie osobny komunikat, dobierany w jednym miejscu (`Messagesy.opisKonfliktu`).
 
+### B11. Raport Sonara: 10 zgłoszeń poważnych i 4 średnie (dopisane 27.12.2026)
+
+Analiza z 27.12.2026, commit `3ea37ab`, wersja 0.94. Wszystkie zgłoszenia dotyczą niezawodności, żadne
+bezpieczeństwa. Pokrycie testami 90%, powtórzony kod 0,7%.
+
+**a) Powtórzone `id` w szablonie (10 poważnych, reguła `Web:S7930`): fałszywy alarm**
+
+- **Gdzie:** `template.xhtml`: `nowyStudent`, `nowyPokoj`, `kwaterowanie`, `oproznienie`, `zapisz`, `anuluj`,
+  `tak`, `nie` i dwa razy `bledy`.
+- **Problem:** Sonar czyta plik `.xhtml` jak gotowy HTML, a to szablon JSF. Formularz (`h:form`) dopisuje swoje
+  `id` przed `id` elementów w środku, więc w przeglądarce są różne: `nowyStudent:zapisz` i `nowyPokoj:zapisz`,
+  `menu:kwaterowanie` i `kwaterowanie`. Tych pełnych nazw używają testy E2E (`IdentyfikatoryIT`). Prawdziwe
+  powtórzenie w jednym formularzu JSF sam zgłasza jako błąd.
+- **Propozycja:** kodu nie zmieniać; wyłączyć tę regułę dla plików `.xhtml` w `pom.xml`
+  (`sonar.issue.ignore.multicriteria`), z komentarzem dlaczego. Oznaczenie w samym Sonarze zostałoby tylko
+  w jego lokalnej bazie i nie objęłoby nowych okienek.
+
+**b) Wolne wyrażenia regularne w teście (3 średnie, reguła `java:S8786`): słuszne, ale niegroźne**
+
+- **Gdzie:** `LogowanieIT`, wiersze 43, 61 i 89: `.*/pokoj\.xhtml(\?.*)?$` i dwa razy to samo z `akademik`.
+- **Problem:** przy długim tekście, który nie pasuje, czas dopasowania rośnie z kwadratem długości. Tu to krótki
+  adres strony w teście, więc nic nie zwalnia, ale początkowe `.*` jest zbędne.
+- **Propozycja:** uprościć do `/pokoj\.xhtml(\?|$)`; sprawdza to samo.
+
+**c) `autofocus` na stronie logowania (1 średnie, reguła `Web:S9379`): świadomy wybór**
+
+- **Gdzie:** `login.xhtml`, wiersz 32, pole loginu.
+- **Problem:** kursor od razu w polu utrudnia pracę z czytnikiem ekranu: czytnik pomija to, co jest wyżej, także
+  komunikat „Zły login lub hasło”. Dla pozostałych to wygoda, bo na tej stronie robi się tylko jedno.
+- **Propozycja:** zostawić i zaakceptować zgłoszenie w Sonarze z tym uzasadnieniem.
+
+- **Decyzja:** według propozycji (27.12.2026).
+- **Status:** zrobione, testy przechodzą, a analiza wersji 0.95 nie ma otwartych zgłoszeń (27.12.2026, commit `ce5447a`)
+
 ## Niski priorytet
 
 ### C1. Publiczne `Akademik.zakwateruj()` zostawia studentów bez miejsca w starym pokoju
@@ -319,6 +368,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   samo `zakwateruj()` daje 3 osoby w A, w tym kobietę z mężczyznami. Ekran woła `zakwaterujOdNowa()`
   (najpierw opróżnia), więc dotyczy to tylko API i testów.
 - **Propozycja:** zerować pokój studentom bez miejsca albo zostawić publiczną tylko `zakwaterujOdNowa`.
+- **Aktualność (31.12.2026):** aktualny, ale z ekranu nieosiągalny; zachowanie jest opisane w Javadoc `zakwateruj()`.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -329,6 +379,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   którego pokoju nie ma na liście pokoi, znika z raportu po cichu.
 - **Propozycja:** `@Transactional(readOnly = true, isolation = REPEATABLE_READ)`; student z nieznanym
   pokojem jako błąd albo na liście niezakwaterowanych.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -339,6 +390,9 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   znaków nie dopuszcza: plik raportu jest niepoprawny, a eksportu nie da się wczytać z powrotem
   (do potwierdzenia testem).
 - **Propozycja:** `@Pattern` odrzucający `\p{Cntrl}` w imieniu, nazwisku i numerze pokoju.
+- **Aktualność (31.12.2026):** aktualny, potwierdzony próbą: imię z U+0007 przechodzi walidację, eksport kończy się bez
+  błędu, a powstałego pliku nie da się wczytać; raport XML też jest niepoprawny. Sam `\p{Cntrl}` nie wystarczy,
+  bo nie obejmuje np. U+FFFE: reguła ma dopuszczać tylko znaki dozwolone w XML 1.0.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -350,6 +404,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   w liście w sesji i wywoła `onRowEdit`; zatrzymuje je dopiero `@PreAuthorize`, czyli strona błędu.
   Druga zapora działa, ale opis pierwszej jest za mocny.
 - **Propozycja:** `disabled="#{not uprawnienia.mozeZmieniac}"` na obu `p:ajax` i poprawiony opis.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -366,6 +421,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   dla `errors.xhtml` i `viewerror.xhtml` przekierowanie na stronę główną.
 - **Plik importu ponad 10 MB** daje gołe 403 (Tomcat nie rozbiera części, brak tokenu CSRF). Propozycja:
   sprawdzenie rozmiaru w skrypcie przed okienkiem, `accept=".xml"`; zob. też C10.
+- **Aktualność (31.12.2026):** aktualny w całości (sprawdzone w kodzie, nie w przeglądarce).
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -379,6 +435,9 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   pusta tabela → „No records found.”; po dodaniu „Nowy student Student [id=12, imie=Jan, …]”.
 - **Propozycja:** `converterMessage` albo własny pakiet komunikatów, `emptyMessage` po polsku, komunikaty
   dla ludzi („Dodano studenta Jan Kowalski”), `severity="warn"` przy kasowaniu.
+- **Aktualność (31.12.2026):** częściowo. Zrobione: tekst `viewerror.xhtml` (B2a) i `emptyMessage` w tabeli raportu.
+  Zostają: konwersja liczby, `emptyMessage` na dwóch stronach, `toString()` i samo ID w komunikatach,
+  `severity="info"` przy kasowaniu.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -389,6 +448,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   a wystawia usługę do EL).
 - **Propozycja:** `EksportBean` i `ImportBean` w zakresie żądania; w `ZakwaterujBean` bez `Serializable`
   i bez `getAkademik()`.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -401,6 +461,12 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   ID użytkownika z `SecurityContextHolder` w tych wpisach INFO; wpis o udanym logowaniu (ID).
 - **Wyłączenie konta albo zmiana hasła nie kończy trwającej sesji** (role i stan konta są czytane przy
   logowaniu). Do opisania w README albo do 3.7c (zarządzanie użytkownikami).
+- **Odrzucony wiersz w treści wyjątku (dopisane 27.12.2026):** PostgreSQL dołącza do błędu ograniczenia szczegóły
+  („Failing row contains (12, Jan, Kowalski, …)”), więc nazwisko może trafić do logu razem ze stosem. Dziś mało
+  prawdopodobne, bo złe dane wcześniej odrzuca walidator. Do sprawdzenia: ustawienie sterownika
+  `logServerErrorDetail=false`.
+- **Aktualność (31.12.2026):** aktualny. Wartość pola w komunikacie walidatora potwierdzona próbą. Błędy ograniczeń
+  z PostgreSQL też mają wartości w treści, a od B2a stos błędu trafia do `akademik.log`.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -411,8 +477,9 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   nic go nie spowalnia. Adres IP w logu był świadomie pominięty w 3.7a2.
 - **Propozycja:** licznik nieudanych prób na login z czasową blokadą (w nasłuchu zdarzeń
   i `UzytkownicyService`) albo ograniczenie po stronie Tomcata lub proxy. Do 3.7c.
-- **Decyzja:**
-- **Status:** otwarty
+- **Aktualność (31.12.2026):** aktualny.
+- **Decyzja:** nie poprawiamy (31.12.2026).
+- **Status:** zamknięty bez zmian
 
 ### C10. Duży upload rozbierany przed logowaniem
 
@@ -421,6 +488,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Problem:** `CsrfFilter` czyta parametry przed sprawdzeniem zalogowania, więc Tomcat odbiera i zapisuje
   na dysk całe żądanie multipart także od anonima (np. na `login.xhtml`). Plik `akademik.xml` ma kilobajty.
 - **Propozycja:** limity rzędu 1 MB i 2 MB, `file-size-threshold`.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -434,6 +502,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - **Rola `tomcat` jest właścicielem wszystkich tabel**, także `uzytkownik`, choć aplikacja tylko z niej
   czyta. Propozycja: osobny właściciel tabel, a `tomcat` z `SELECT` na `uzytkownik`. Raczej do 3.7c.
 - **Wstrzyknięcia SQL nie ma:** zmienne psql są cytowane przez `:'…'`.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -454,6 +523,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - Łańcuch zdarzeń nieudanych logowań (publikator → zdarzenie → `NieudaneLogowania`) nie jest sprawdzany:
   test woła metody wprost, a `LogowanieIT` logu nie czyta.
 - Luki: `PokojService.zmien` i `StudentService.zmien` z błędem walidacji; strona błędu w E2E.
+- **Aktualność (31.12.2026):** częściowo: strona błędu ma już test E2E (`StronyBledowIT`, B2a), reszta bez zmian.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -468,6 +538,11 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   `grants.sql`, `select_studenci.sql`, `*_ora.sql`, `create_user_oracle.sql`.
 - `pom.xml`: `jakarta.jms-api` (nieużywane, trafia do WAR-a), martwe wykluczenia `javassist`
   i `antlr4-runtime`, wpisy `clean` dla nieistniejących plików.
+- **Aktualność (31.12.2026):** aktualny. `jakarta.jms-api`: w Atomikosie odwołuje się do niego jedna klasa,
+  `JmsTransactionalResource` (kolejki komunikatów, u nas nieużywane); po usunięciu biblioteki uruchomić pełne
+  testy i sprawdzić start w Tomcacie. Wykluczenie
+  `antlr4-runtime` nie jest całkiem martwe: Hibernate dostaje dziś tę bibliotekę tylko przez Spring Data,
+  więc wykluczenie tym bardziej usunąć. `findByName` jest używane tylko w testach.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -480,6 +555,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   Servlet 6.0, a stos to 6.1.
 - Każda strona ma ten sam tytuł, poziomy nagłówków są różne na różnych stronach, pola edycji w wierszu
   nie mają etykiet dla czytnika ekranu, szablon ma DOCTYPE XHTML 1.0 Transitional.
+- **Aktualność (31.12.2026):** aktualny.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -492,6 +568,8 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   a pierwszy rysunek strony JSF po starcie Tomcata trafia w pierwszy test.
 - Wydajność (przy setkach rekordów bez znaczenia): opróżnianie wiersz po wierszu zamiast jednego
   `UPDATE`, import bez `hibernate.jdbc.batch_size`.
+- **Aktualność (31.12.2026):** częściowo: maven-enforcer już jest (B8), ale sprawdza ustawienia E2E, a nie wersje Mavena
+  i JDK. Reszta bez zmian.
 - **Decyzja:**
 - **Status:** otwarty
 
@@ -507,8 +585,10 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   (`PokojBeanTest`, `StudentBeanTest`, `KwaterowanieTest`, `AkademikTest`). Lista:
   `grep -rnE "audytu|krok [0-9]|Etap [0-9]|issue #"`.
 - **Propozycja:** zostawić samo „dlaczego”, historia jest w commitach i `PLAN.md`.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** zgodnie z propozycją; komentarze mówią, jak jest i dlaczego.
+  `KwaterowanieTest`: dopisek „(padał)” w nazwach przypadków zmieniony na
+  „(prosty algorytm zawodzi)”.
+- **Status:** zrobione (31.12.2026), zmienione tylko komentarze i nazwy przypadków; testy jednostkowe przechodzą (commit `fb2ccd9`).
 
 ### D2. Nieprawdziwe zdania w komentarzach
 
@@ -517,8 +597,11 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
 - `raport.xsd`: „Krok 2.5 zamieni ten XML na HTML”; `akademik.xsd` i `raport.xsd`: „(propozycja)”.
 - `errors.xhtml`: „w Production nie zdradzamy … SQL” (zob. B2).
 - `Uprawnienia` i szablon: „nie wywoła nawet podrobionym żądaniem” (zob. C4).
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** poprawione. `errors.xhtml` jest zgodny z prawdą od B2a, a w szablonie zdanie
+  o podrobionym żądaniu jest prawdziwe (dotyczy okienek z `rendered`), więc zostaje; poprawiony jest opis
+  `Uprawnienia`. Poprawione też: opisy `Akademik` i `ZakwaterujBean` (aplikacja woła `zakwaterujOdNowa()`,
+  a nie `zakwateruj()`). Po C4 opis `Uprawnienia` trzeba będzie skrócić.
+- **Status:** zrobione (31.12.2026); testy jednostkowe przechodzą (commit `fb2ccd9`).
 
 ### D3. README
 
@@ -527,8 +610,12 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   kolejności, od której wersji).
 - Lista technologii bez Spring Security; JUnit to wersja 6 (Jupiter), a nie 5.
 - Zdanie, że Git ignoruje `target/tomcat-e2e-conf`, było prawdziwe tylko lokalnie; po B3 jest prawdziwe.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** poprawić. README ma rozdział „Upgrading an existing database”: dziewięć skryptów
+  w kolejności, z datą, od której baza ich nie potrzebuje. Dodane Spring Security i JUnit 6.
+  Zdanie o `target/tomcat-e2e-conf` jest prawdziwe, zostaje.
+- **Status:** zrobione (31.12.2026). Kolejność sprawdzona na tymczasowym serwerze: baza ze skryptów sprzed
+  5.12.2026 po przejściu wszystkich dziewięciu ma te same kolumny, ograniczenia, triggery i sekwencje
+  co nowa, a powtórne uruchomienie skryptów niczego nie zmienia.
 
 ### D4. `opis.html` nieaktualny
 

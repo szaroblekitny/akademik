@@ -1,15 +1,29 @@
 package org.wojtekz.akademik.service;
 
+import java.sql.SQLException;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import javax.sql.DataSource;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.wojtekz.akademik.conf.TestConfiguration;
 import org.wojtekz.akademik.entity.Plec;
 import org.wojtekz.akademik.entity.Pokoj;
@@ -34,6 +48,12 @@ class PokojServiceTest {
 
 	@Autowired
 	private StudentRepository studentRepo;
+
+	@Autowired
+	private DataSource dataSource;
+
+	@Autowired
+	private PlatformTransactionManager menedzerTransakcji;
 
 	@BeforeEach
 	@AfterEach
@@ -193,6 +213,97 @@ class PokojServiceTest {
 		Assertions.assertThrows(OptimisticLockingFailureException.class, () -> pokojService.usun(nieaktualny));
 
 		Assertions.assertEquals(1, pokojRepo.count());
+	}
+
+	/**
+	 * Dwie osoby naraz dodają pokój 105: sprawdzenie numeru jeszcze nie widzi cudzego pokoju,
+	 * więc drugi zapis odrzuca dopiero baza. To nadal błąd w danych, z tym samym komunikatem.
+	 */
+	@Test
+	void testDodaniaNumeruZajetegoWTrakcie() throws Exception {
+		gdyKtosDodajePokoj("105", () -> {
+			ZajetyNumerException zajety = Assertions.assertThrows(ZajetyNumerException.class,
+					() -> pokojService.dodaj("105", 3));
+			Assertions.assertEquals("Pokój o numerze 105 już jest", zajety.getMessage());
+		});
+
+		Assertions.assertEquals(1, pokojRepo.count());
+	}
+
+	/** Tak samo przy zmianie numeru: w bazie zostaje stary. */
+	@Test
+	void testZmianyNaNumerZajetyWTrakcie() throws Exception {
+		Pokoj pokoj = pokoj("102");
+		pokoj.setNumerPokoju("105");
+
+		gdyKtosDodajePokoj("105", () -> {
+			ZajetyNumerException zajety = Assertions.assertThrows(ZajetyNumerException.class,
+					() -> pokojService.zmien(pokoj));
+			Assertions.assertEquals("Pokój o numerze 105 już jest", zajety.getMessage());
+		});
+
+		Assertions.assertEquals("102", pokojRepo.findById(pokoj.getId()).orElseThrow().getNumerPokoju());
+	}
+
+	/** Złamanie innego ograniczenia bazy to błąd w programie, więc wyjątek wychodzi bez zmian. */
+	@Test
+	void testInnegoOgraniczenia() {
+		DataIntegrityViolationException inne = new DataIntegrityViolationException("inne ograniczenie",
+				new org.hibernate.exception.ConstraintViolationException("inne", new SQLException(), "pokoj_liczba_miejsc_check"));
+		PokojRepository repozytorium = Mockito.mock(PokojRepository.class);
+		Mockito.when(repozytorium.saveAndFlush(Mockito.any())).thenThrow(inne);
+		PokojService usluga = new PokojService(repozytorium, Mockito.mock(StudentRepository.class),
+				Mockito.mock(WalidatorEncji.class));
+		Pokoj pokoj = new Pokoj();
+		pokoj.setNumerPokoju("105");
+
+		Assertions.assertSame(inne,
+				Assertions.assertThrows(DataIntegrityViolationException.class, () -> usluga.zmien(pokoj)));
+	}
+
+	/**
+	 * Wykonuje pracę w chwili, gdy ktoś inny dodał pokój, ale jeszcze nie zatwierdził transakcji.
+	 * Zapis tego samego numeru czeka wtedy w bazie na wynik cudzej transakcji. Gdy test widzi,
+	 * że ktoś czeka, zatwierdza ją, więc kolejność zdarzeń jest zawsze ta sama.
+	 *
+	 * @param numer numer pokoju dodawanego przez drugą osobę
+	 * @param praca zapis, który ma trafić na zajęty numer
+	 */
+	private void gdyKtosDodajePokoj(String numer, Executable praca) throws Exception {
+		CountDownLatch dodany = new CountDownLatch(1);
+		TransactionTemplate transakcja = new TransactionTemplate(menedzerTransakcji);
+		try (ExecutorService drugaOsoba = Executors.newSingleThreadExecutor()) {
+			Future<?> cudzyZapis = drugaOsoba.submit(() -> transakcja.executeWithoutResult(stan -> {
+				pokoj(numer);
+				pokojRepo.flush();
+				dodany.countDown();
+				poczekajAzKtosCzeka();
+			}));
+			Assertions.assertTrue(dodany.await(10, TimeUnit.SECONDS), "----> druga osoba nie dodała pokoju");
+			try {
+				praca.execute();
+			} catch (Exception | Error blad) {
+				throw blad;
+			} catch (Throwable blad) {
+				throw new IllegalStateException(blad);
+			}
+			cudzyZapis.get();
+		}
+	}
+
+	/** Czeka, aż jakaś sesja bazy stanie na blokadzie; najwyżej 4 s, czyli krócej niż limit w bazie. */
+	private void poczekajAzKtosCzeka() {
+		JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+		long koniec = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);
+		while (System.nanoTime() < koniec
+				&& jdbc.queryForObject("SELECT count(*) FROM pg_locks WHERE NOT granted", Integer.class) == 0) {
+			try {
+				Thread.sleep(20);
+			} catch (InterruptedException przerwanie) {
+				Thread.currentThread().interrupt();
+				return;
+			}
+		}
 	}
 
 	/** Zmiana zrobiona przez kogoś innego: rekord wczytany z bazy, zmieniony i zapisany osobno. */

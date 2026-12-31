@@ -29,7 +29,7 @@ public class AkademikXml {
 
 	/**
 	 * Wersja formatu, którą zapisujemy w atrybucie {@code wersja}. Nazwa inna niż pole
-	 * {@code wersja}, żeby ich nie pomylić (reguła Sonara java:S1845, punkt C7 audytu po Etapie 2);
+	 * {@code wersja}, żeby ich nie pomylić (reguła Sonara java:S1845);
 	 * pole zostaje, bo od jego nazwy JAXB bierze nazwę atrybutu w pliku.
 	 */
 	public static final String WERSJA_FORMATU = "1";

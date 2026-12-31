@@ -34,7 +34,7 @@ import org.wojtekz.akademik.repo.StudentRepository;
 import org.wojtekz.akademik.service.DaneService;
 
 /**
- * Test beana importu (krok 2.3 planu naprawczego). Przesłany plik udaje mock
+ * Test beana importu. Przesłany plik udaje mock
  * {@link UploadedFile} z Mockito, a komunikaty JSF mock {@link Messagesy}, bo w teście
  * nie ma {@code FacesContext}. Usługa i baza są prawdziwe.
  */
@@ -126,7 +126,7 @@ class ImportBeanTest {
 	}
 
 	/**
-	 * Krok 2.6: przesłanego pliku nie da się odczytać (np. przerwane połączenie).
+	 * Przesłanego pliku nie da się odczytać (np. przerwane połączenie).
 	 * To gruby błąd, a nie błąd w danych, więc wychodzi z beana (JSF pokaże stronę
 	 * błędu). {@code IOException} jest kontrolowany, więc bean opakowuje go
 	 * w niekontrolowany {@link UncheckedIOException}. Stare dane zostają.

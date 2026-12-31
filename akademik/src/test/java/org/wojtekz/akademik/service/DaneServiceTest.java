@@ -109,8 +109,8 @@ class DaneServiceTest {
 	}
 
 	/**
-	 * Import zastępuje dane (decyzja z kroku 2.3): stary pokój i stary student znikają,
-	 * a ID nadawane są od nowa, od 1, w kolejności z pliku. Student mieszka w starym
+	 * Import zastępuje dane: stary pokój i stary student znikają,
+	 * a nowe rekordy dostają z sekwencji rosnące ID, w kolejności z pliku. Student mieszka w starym
 	 * pokoju, więc kasowanie musi iść w dobrej kolejności: najpierw studenci, potem pokoje.
 	 */
 	@Test
@@ -203,7 +203,7 @@ class DaneServiceTest {
 
 	/**
 	 * Pełne koło: eksport, wyczyszczenie bazy, import tego samego pliku.
-	 * Przydział do pokoju nie przechodzi przez plik (decyzja z kroku 2.1a).
+	 * Przydział do pokoju nie przechodzi przez plik.
 	 */
 	@Test
 	void testEksportuIPonownegoImportu() {
@@ -229,7 +229,7 @@ class DaneServiceTest {
 				"Plik nie przenosi przydziału do pokoju");
 	}
 
-	/** Pusta baza daje poprawny plik bez rekordów, a nie błąd jak dawniej w XStreamie. */
+	/** Pusta baza daje poprawny plik bez rekordów, a nie błąd. */
 	@Test
 	void testEksportuPustejBazy() {
 		ByteArrayOutputStream bajty = new ByteArrayOutputStream();
@@ -242,7 +242,7 @@ class DaneServiceTest {
 	}
 
 	/**
-	 * Krok 2.6: pełne koło na prawdziwym przykładzie (4 pokoje, 7 studentów).
+	 * Pełne koło na prawdziwym przykładzie (4 pokoje, 7 studentów).
 	 * Import, eksport i odczyt eksportu mają dać dokładnie te same dane co plik,
 	 * w tej samej kolejności, pole po polu.
 	 */

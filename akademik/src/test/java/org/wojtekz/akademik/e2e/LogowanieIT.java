@@ -40,7 +40,7 @@ class LogowanieIT extends PodstawaE2E {
 		element("password").fill(HASLO);
 		element("zaloguj").click();
 
-		assertThat(strona).hasURL(Pattern.compile(".*/pokoj\\.xhtml(\\?.*)?$"));
+		assertThat(strona).hasURL(Pattern.compile("/pokoj\\.xhtml(\\?|$)"));
 		assertThat(element("form:pokojTab")).isVisible();
 	}
 
@@ -58,7 +58,7 @@ class LogowanieIT extends PodstawaE2E {
 	void testZalogowania() {
 		zaloguj(UZYTKOWNIK, HASLO);
 
-		assertThat(strona).hasURL(Pattern.compile(".*/akademik\\.xhtml(\\?.*)?$"));
+		assertThat(strona).hasURL(Pattern.compile("/akademik\\.xhtml(\\?|$)"));
 		assertThat(element("menu:uzytkownik")).hasText(UZYTKOWNIK);
 	}
 
@@ -86,7 +86,7 @@ class LogowanieIT extends PodstawaE2E {
 	@Test
 	void testPostuBezTokenu() {
 		zaloguj(UZYTKOWNIK, HASLO);
-		assertThat(strona).hasURL(Pattern.compile(".*/akademik\\.xhtml(\\?.*)?$"));
+		assertThat(strona).hasURL(Pattern.compile("/akademik\\.xhtml(\\?|$)"));
 
 		APIResponse odpowiedz = strona.request().post(ADRES + "faces/pokoj.xhtml",
 				RequestOptions.create().setForm(FormData.create().set("form", "form")).setMaxRedirects(0));

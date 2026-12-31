@@ -32,6 +32,7 @@ import org.wojtekz.akademik.entity.Student;
 import org.wojtekz.akademik.repo.PokojRepository;
 import org.wojtekz.akademik.repo.StudentRepository;
 import org.wojtekz.akademik.service.PokojService;
+import org.wojtekz.akademik.service.ZajetyNumerException;
 
 /**
  * Test beana JSF dla pokoi. Generalnie chodzi o to, że Sonar
@@ -189,7 +190,7 @@ class PokojBeanTest {
 		Assertions.assertEquals(4, pokojRepository.count());
 	}
 	
-	// --- punkt B2 audytu po Etapie 2: walidacja, pierwszy pokój, kasowanie ---
+	// --- walidacja, pierwszy pokój, kasowanie ---
 
 	/** Pokój dodany do pustej bazy dostaje ID z sekwencji, także na liście beana. */
 	@Test
@@ -295,9 +296,8 @@ class PokojBeanTest {
 	}
 
 	/**
-	 * Zajętego pokoju nie da się edytować (dopisane do punktu B2 15.11.2026): zmniejszenie
-	 * liczby miejsc mogłoby zostawić więcej mieszkańców niż miejsc. Dawniej edycja
-	 * po cichu wykwaterowywała wszystkich mieszkańców.
+	 * Zajętego pokoju nie da się edytować: zmniejszenie
+	 * liczby miejsc mogłoby zostawić więcej mieszkańców niż miejsc.
 	 */
 	@Test
 	void testEdycjiZajetegoPokoju() {
@@ -380,6 +380,55 @@ class PokojBeanTest {
 	}
 
 	/**
+	 * Ktoś zajął numer w trakcie dodawania: zwykły komunikat, a okienko zostaje otwarte
+	 * z wpisanymi danymi, więc wystarczy zmienić numer.
+	 */
+	@Test
+	void testDodaniaNumeruZajetegoWTrakcie() {
+		PokojService zajeta = mock(PokojService.class);
+		when(zajeta.dodaj("105", 2)).thenThrow(new ZajetyNumerException("Pokój o numerze 105 już jest", null));
+		testowanyBean.setPokojService(zajeta);
+		testowanyBean.setNumerPokoju("105");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		Assertions.assertDoesNotThrow(() -> testowanyBean.onAddNew());
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie", "Pokój o numerze 105 już jest", null);
+		verify(komunikaty).oznaczNiepowodzenie();
+		Assertions.assertEquals("105", testowanyBean.getNumerPokoju());
+	}
+
+	/** Ktoś dodaje ten sam numer w długiej transakcji, np. w imporcie, i baza przerwała czekanie na nią. */
+	@Test
+	void testDodaniaPrzyCudzejBlokadzie() {
+		PokojService zablokowana = mock(PokojService.class);
+		when(zablokowana.dodaj("105", 2)).thenThrow(new CannotAcquireLockException("blokada testowa"));
+		testowanyBean.setPokojService(zablokowana);
+		testowanyBean.setNumerPokoju("105");
+		testowanyBean.setLiczbaMiejsc(2);
+
+		Assertions.assertDoesNotThrow(() -> testowanyBean.onAddNew());
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Tworzenie",
+				"Ktoś właśnie zmienia te dane. Spróbuj ponownie za chwilę.", null);
+		verify(komunikaty).oznaczNiepowodzenie();
+	}
+
+	/** Zajęty w trakcie edycji numer: komunikat i odświeżenie strony, jak przy innych błędach edycji. */
+	@Test
+	void testEdycjiNaNumerZajetyWTrakcie() {
+		PokojService zajeta = mock(PokojService.class);
+		when(zajeta.zmien(any())).thenThrow(new ZajetyNumerException("Pokój o numerze 105 już jest", null));
+		testowanyBean.setPokojService(zajeta);
+
+		Assertions.assertDoesNotThrow(
+				() -> testowanyBean.onRowEdit(new RowEditEvent<Pokoj>(component, behavior, new Pokoj())));
+
+		verify(komunikaty).addMessage(FacesMessage.SEVERITY_ERROR, "Edycja", "Pokój o numerze 105 już jest", null);
+		verify(nawigacja).odswiezStroneOdRazu();
+	}
+
+	/**
 	 * Dwie edycje tego samego wiersza bez odświeżenia strony: własna wcześniejsza zmiana
 	 * to nie konflikt. Pokój na liście ma też wczytanych mieszkańców, bo strona sprawdza
 	 * po zamknięciu transakcji, czy jest pusty.
@@ -451,9 +500,8 @@ class PokojBeanTest {
 
 
 	/**
-	 * Audyt po Etapie 2, punkt A3: lista w sesji była wczytywana tylko raz, więc po imporcie
-	 * (tu udawanym przez zmianę bazy wprost) ekran pokazywał stare pokoje. Po {@code wczytaj()}
-	 * bean ma pokazywać to, co jest w bazie.
+	 * Import (tu udawany przez zmianę bazy wprost) wymienia pokoje w bazie poza beanem.
+	 * Po {@code wczytaj()} bean ma pokazywać to, co jest w bazie.
 	 */
 	@Test
 	void testWczytaniaAktualnychDanych() {

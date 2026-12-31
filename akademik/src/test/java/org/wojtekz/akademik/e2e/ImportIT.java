@@ -11,8 +11,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.microsoft.playwright.FileChooser;
-
 /**
  * Testy E2E importu danych z pliku.
  */
@@ -79,18 +77,10 @@ class ImportIT extends PodstawaE2E {
 		Files.writeString(zepsuty, tresc);
 
 		wyslijPlik(zepsuty);
-		assertThat(strona.getByText("Błędny błąd")).isVisible();
+		assertThat(strona.getByText("Niespodziewany błąd")).isVisible();
 
 		otworz("akademik.xhtml");
 		List<String> plcie = strona.locator("[id='form:studentTab_data'] > tr > td:nth-child(4) .ui-cell-editor-output").allTextContents();
 		Assertions.assertEquals(7, plcie.size(), "Studenci po nieudanym imporcie: " + plcie);
-	}
-
-	/** Wysyła plik pozycją „Import” w menu i potwierdza; wynik sprawdza test. */
-	private void wyslijPlik(Path plik) {
-		otworz("akademik.xhtml");
-		FileChooser okno = strona.waitForFileChooser(() -> element("menu:import").click());
-		okno.setFiles(plik);
-		element("importForm:importTak").click();
 	}
 }

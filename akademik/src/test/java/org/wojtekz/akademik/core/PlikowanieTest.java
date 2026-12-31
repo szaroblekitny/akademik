@@ -5,10 +5,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.wojtekz.akademik.conf.TestConfiguration;
@@ -19,14 +22,14 @@ import org.wojtekz.akademik.plik.DaneZPliku;
 import org.wojtekz.akademik.plik.NieprawidlowyPlikException;
 
 /**
- * Testy zapisu i odczytu plików z danymi przez JAXB (krok 2.1a planu naprawczego).
+ * Testy zapisu i odczytu plików z danymi przez JAXB.
  * Format opisuje schemat {@code src/main/resources/xsd/akademik.xsd}.
- * <p>
- * Do części 1 kroku 2.1a nazywała się {@code PlikowanieJaxbTest}, a obok był stary
- * {@code PlikowanieTest} dla XStreama. W części 2 stary test zniknął razem z XStreamem.
  */
 @SpringJUnitConfig(classes = {TestConfiguration.class})
 class PlikowanieTest {
+
+	/** Treść pliku, którego import nie może odczytać; schemat przyjąłby ją jako imię. */
+	private static final String TRESC_PLIKU_SERWERA = "TajnaTresc";
 
 	@Autowired
 	private Plikowanie plikowanie;
@@ -140,26 +143,34 @@ class PlikowanieTest {
 
 	/**
 	 * Ochrona przed atakiem XXE (XML External Entity): plik deklaruje „encję zewnętrzną”,
-	 * która miałaby wczytać do danych zawartość pliku z dysku serwera. Taki plik ma być
-	 * odrzucony, zanim parser w ogóle spróbuje sięgnąć po ten plik.
+	 * która miałaby wczytać do danych zawartość pliku z dysku serwera.
+	 * <p>
+	 * Plik na dysku istnieje, a jego treść jest poprawnym imieniem, więc bez ochrony import by się
+	 * udał. Tekst „Ala” przed encją pilnuje przypadku, gdy parser zna encję, ale wstawia w jej
+	 * miejsce pusty tekst: samo puste imię odrzuciłby schemat i test nie zauważyłby braku ochrony.
 	 */
 	@Test
-	void testOdrzuceniaEncjiZewnetrznej() {
-		String xml = """
-				<?xml version="1.0" encoding="UTF-8"?>
-				<!DOCTYPE akademik [ <!ENTITY sekret SYSTEM "file:///c:/Windows/win.ini"> ]>
-				<akademik xmlns="urn:wojtekz:akademik:dane:1">
-				  <studenci>
-				    <student plec="KOBIETA"><imie>&sekret;</imie><nazwisko>X</nazwisko></student>
-				  </studenci>
-				</akademik>
-				""";
+	void testOdrzuceniaEncjiZewnetrznej(@TempDir Path katalog) throws IOException {
+		Path plikSerwera = Files.writeString(katalog.resolve("plik.txt"), TRESC_PLIKU_SERWERA);
 
-		Assertions.assertThrows(NieprawidlowyPlikException.class, () -> plikowanie.wczytajDane(strumien(xml)));
+		sprawdzOdrzucenieEncji("<!DOCTYPE akademik [ <!ENTITY sekret SYSTEM \"" + plikSerwera.toUri() + "\"> ]>");
 	}
 
 	/**
-	 * Krok 2.6: użytkownik wybrał zamiast pliku danych np. zdjęcie. Tu: początek
+	 * Encja może być też zdefiniowana w osobnym pliku DTD (Document Type Definition), do którego
+	 * dokument tylko się odwołuje. Parser ma po ten plik nie sięgać. Samo wyłączenie encji
+	 * zewnętrznych tego nie blokuje, robi to dopiero wyłączenie DTD.
+	 */
+	@Test
+	void testOdrzuceniaZewnetrznegoDtd(@TempDir Path katalog) throws IOException {
+		Path plikDtd = Files.writeString(katalog.resolve("encje.dtd"),
+				"<!ENTITY sekret \"" + TRESC_PLIKU_SERWERA + "\">");
+
+		sprawdzOdrzucenieEncji("<!DOCTYPE akademik SYSTEM \"" + plikDtd.toUri() + "\">");
+	}
+
+	/**
+	 * Użytkownik wybrał zamiast pliku danych np. zdjęcie. Tu: początek
 	 * pliku JPEG (bajty FF D8 FF E0, potem "JFIF"). Ma być czytelny wyjątek, a nie
 	 * błąd parsera z głębi biblioteki.
 	 */
@@ -174,7 +185,7 @@ class PlikowanieTest {
 	}
 
 	/**
-	 * Krok 2.6: plik w starym formacie XStream sprzed kroku 2.1a (korzeń {@code <list>},
+	 * Plik w starym formacie XStream (korzeń {@code <list>},
 	 * pełne nazwy klas, pole {@code id}). Taki plik mógł zostać z dawnych wersji
 	 * aplikacji; import ma go odrzucić z komunikatem, w którym widać zły korzeń.
 	 */
@@ -198,6 +209,32 @@ class PlikowanieTest {
 	}
 
 	// ----- pomocnicze -----
+
+	/**
+	 * Wczytuje dane studenta z encją {@code sekret} w imieniu i sprawdza, że plik jest odrzucony
+	 * z powodu tej encji, a treść pliku z serwera nie wycieka w komunikacie.
+	 *
+	 * @param doctype deklaracja {@code <!DOCTYPE ...>}, która definiuje encję
+	 */
+	private void sprawdzOdrzucenieEncji(String doctype) {
+		String xml = """
+				<?xml version="1.0" encoding="UTF-8"?>
+				%s
+				<akademik xmlns="urn:wojtekz:akademik:dane:1">
+				  <studenci>
+				    <student plec="KOBIETA"><imie>Ala &sekret;</imie><nazwisko>Nowak</nazwisko></student>
+				  </studenci>
+				</akademik>
+				""".formatted(doctype);
+
+		NieprawidlowyPlikException blad = Assertions.assertThrows(NieprawidlowyPlikException.class,
+				() -> plikowanie.wczytajDane(strumien(xml)));
+
+		Assertions.assertTrue(blad.getMessage().contains("\"sekret\""),
+				"Komunikat powinien wskazać encję, jest: " + blad.getMessage());
+		Assertions.assertFalse(blad.getMessage().contains(TRESC_PLIKU_SERWERA),
+				"Treść pliku z serwera w komunikacie: " + blad.getMessage());
+	}
 
 	private static InputStream strumien(String xml) {
 		return new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8));

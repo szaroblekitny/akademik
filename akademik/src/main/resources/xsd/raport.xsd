@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Schemat raportu kwaterunku (krok 2.4 planu naprawczego, propozycja).
+  Schemat raportu kwaterunku.
 
   Raport pokazuje stan akademika w chwili utworzenia: pokoje z mieszkańcami,
   studentów bez pokoju i podsumowanie. To jest wynik działania aplikacji,
   a nie dane do importu, więc ma własny format i własną przestrzeń nazw,
-  inną niż plik danych z akademik.xsd. Krok 2.5 zamieni ten XML na HTML
-  arkuszem XSLT.
+  inną niż plik danych z akademik.xsd.
 
   Zasady:
   - pokoje w kolejności numerów, studenci w pokoju w kolejności nazwisk i imion;
-  - pokój podaje też liczbę wolnych miejsc, żeby arkusz XSLT nie musiał jej liczyć;
+  - pokój podaje też liczbę wolnych miejsc, żeby odbiorca pliku nie musiał jej liczyć;
   - studenci bez pokoju są w osobnej sekcji <niezakwaterowani>, która pojawia
     się tylko wtedy, gdy ktoś został bez miejsca;
-  - <podsumowanie> zastępuje dawny tekstowy "meldunek": liczby, z których
-    wynika, czy kwaterunek się udał (zakwaterowani = studenci).
+  - <podsumowanie> to liczby, z których wynika, czy kwaterunek się udał (zakwaterowani = studenci).
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
            xmlns="urn:wojtekz:akademik:raport:1"

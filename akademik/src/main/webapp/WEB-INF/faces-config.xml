@@ -13,6 +13,7 @@
     </application>
     
     <factory>
-    	<exception-handler-factory>org.primefaces.application.exceptionhandler.PrimeExceptionHandlerFactory</exception-handler-factory>
+    	<!-- obsługa błędów z Primefaces rozszerzona o numer błędu i wpis w akademik.log -->
+    	<exception-handler-factory>org.wojtekz.akademik.conf.FabrykaObslugiBledow</exception-handler-factory>
 	</factory>
 </faces-config>

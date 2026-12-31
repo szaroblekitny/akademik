@@ -16,7 +16,7 @@
             <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
         </Console>
 
-        <!-- Plik logu aplikacji (issue #17). Ścieżka bezwzględna, bo względna liczyłaby się -->
+        <!-- Plik logu aplikacji. Ścieżka bezwzględna, bo względna liczyłaby się -->
         <!-- od katalogu roboczego procesu Tomcata, np. od jego katalogu bin. -->
         <!-- Codziennie o północy bieżący plik dostaje datę w nazwie i jest pakowany do .gz, -->
         <!-- a spakowane pliki starsze niż 30 dni są usuwane. -->

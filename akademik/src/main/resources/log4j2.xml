@@ -15,7 +15,7 @@
             <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
         </Console>
 
-        <!-- Plik logu aplikacji (issue #17). Ścieżka bezwzględna, bo względna liczyłaby się -->
+        <!-- Plik logu aplikacji. Ścieżka bezwzględna, bo względna liczyłaby się -->
         <!-- od katalogu roboczego procesu Tomcata, np. od jego katalogu bin. -->
         <!-- Codziennie o północy bieżący plik dostaje datę w nazwie i jest pakowany do .gz, -->
         <!-- a spakowane pliki starsze niż 30 dni są usuwane. -->
@@ -48,10 +48,10 @@
         
         <!-- Szczegóły do szukania błędów: odkomentować i wdrożyć ponownie. Poziom debug -->
         <!-- naszego kodu wypisuje m.in. dane studentów, czyli dane osobowe (RODO), -->
-        <!-- więc nie zostawiamy go włączonego na stałe (punkt B3 audytu po Etapie 2). -->
+        <!-- więc nie zostawiamy go włączonego na stałe. -->
         <!-- <Logger name="org.wojtekz.akademik" level="debug"/> -->
 
-        <!-- Zapytania SQL Hibernate'a przez Log4j (zamiast dawnego show_sql, które pisało -->
+        <!-- Zapytania SQL Hibernate'a przez Log4j (a nie przez show_sql, które pisze -->
         <!-- prosto na System.out); wartości parametrów są tu jako "?". -->
         <!-- <Logger name="org.hibernate.SQL" level="debug"/> -->
 

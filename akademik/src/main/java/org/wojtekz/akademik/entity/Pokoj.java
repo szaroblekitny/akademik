@@ -48,7 +48,7 @@ import jakarta.validation.constraints.Size;
  *
  */
 @Entity
-@Table(uniqueConstraints = @UniqueConstraint(name = "pokoj_numer_pokoju_key", columnNames = "numer_pokoju"))
+@Table(uniqueConstraints = @UniqueConstraint(name = Pokoj.UNIKALNY_NUMER, columnNames = "numer_pokoju"))
 public class Pokoj implements Serializable, Comparable<Pokoj> {
 	private static final long serialVersionUID = 3208928506624425725L;
 
@@ -56,6 +56,8 @@ public class Pokoj implements Serializable, Comparable<Pokoj> {
 	public static final int MAKS_DLUGOSC_NUMERU = 5;
 	/** Najwięcej miejsc w pokoju: tyle przyjmuje baza i schemat pliku danych. */
 	public static final int MAKS_LICZBA_MIEJSC = 20;
+	/** Ograniczenie w bazie, które pilnuje, żeby numery pokoi się nie powtarzały. */
+	public static final String UNIKALNY_NUMER = "pokoj_numer_pokoju_key";
 	/** Jeden komunikat dla obu granic liczby miejsc. */
 	private static final String KOMUNIKAT_LICZBY_MIEJSC = "Liczba miejsc musi wynosić od 1 do " + MAKS_LICZBA_MIEJSC;
 
