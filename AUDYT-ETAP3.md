@@ -268,7 +268,7 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   stoi zwykły tekst; test sprawdza, że komunikat dotyczy encji i nie zawiera treści pliku. Drugi test:
   encja zdefiniowana w osobnym pliku DTD, czego samo wyłączenie encji zewnętrznych nie blokuje.
 - **Decyzja:** według propozycji (31.12.2026). Kod aplikacji bez zmian, ochrona działa.
-- **Status:** zrobione, testy przechodzą (31.12.2026). Sprawdzone na kopii `Plikowanie`: bez
+- **Status:** zrobione, testy przechodzą (31.12.2026, commit `e0e73a4`). Sprawdzone na kopii `Plikowanie`: bez
   `SUPPORT_DTD = false` oba testy są czerwone. Braku samego `IS_SUPPORTING_EXTERNAL_ENTITIES = false`
   nie wykrywają, bo przy wyłączonym DTD nic on nie zmienia; to ustawienie zostaje jako druga warstwa.
 
@@ -283,8 +283,13 @@ Punkty, które proponuję zrobić przed zamknięciem Etapu 3, mają dopisek **(p
   właściwości przed startem (maven-enforcer `requireProperty`).
 - **Uwaga (B9):** GitHub Actions uruchamia na razie tylko `mvn test`; E2E w Actions (PostgreSQL jako
   kontener, sekrety, przeglądarki Playwrighta) można dołożyć razem z tym punktem.
-- **Decyzja:**
-- **Status:** otwarty
+- **Decyzja:** (31.12.2026) zamiast profilu właściwość `e2e.pomin`, domyślnie `false`: zwykłe `mvn verify`
+  nadal sprawdza wszystko, a `-De2e.pomin=true` pomija testy E2E z Tomcatem. Ustawienia sprawdza
+  maven-enforcer tuż przed startem Tomcata. GitHub Actions uruchamia `mvn verify` bez E2E, więc pilnuje też
+  WAR-a i pokrycia. B8b, odłożone: testy E2E w GitHub Actions (Tomcat, przeglądarka, baza z użytkownikami;
+  raportów Failsafe nie publikować, bo zawierają hasła testowe).
+- **Status:** zrobione, `mvn verify` z E2E i bez nich przechodzi (31.12.2026). Do sprawdzenia po pushu:
+  przebieg w GitHub Actions. B8b (E2E w GitHub Actions): odłożone
 
 ### B9. Testy nie uruchamiają się automatycznie (dopisane 20.12.2026)
 

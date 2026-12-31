@@ -110,8 +110,9 @@ The tests take the password of the `tomcat` role from the `akademik.e2e.haslo` p
 time, because both runs would use the same database. At startup Hibernate checks that the
 tables match the entities.
 
-GitHub Actions runs `mvn test` on every pull request and every push to `master`
-(`.github/workflows/testy.yml`), with a temporary PostgreSQL. The end-to-end tests described
+GitHub Actions runs the unit tests, builds the WAR and checks the code coverage on every
+pull request and every push to `master` (`.github/workflows/testy.yml`), with a temporary
+PostgreSQL. The end-to-end tests described
 below also need Tomcat and a browser, so they run only locally.
 
 Copy the WAR to Tomcat's `webapps` directory and start Tomcat. The application runs at
@@ -199,6 +200,15 @@ One-time setup:
 Then:
 
     mvn verify
+
+Before starting Tomcat, Maven checks that all five properties are set and that
+`CATALINA_HOME` points to Tomcat, and lists everything that is missing.
+
+To skip the end-to-end tests, together with their Tomcat, set `e2e.pomin` to `true` for
+that run. None of the setup above is needed then, except the `tomcat` password for the unit
+tests. The unit tests, the WAR and the code coverage check still run:
+
+    mvn verify "-De2e.pomin=true"
 
 The filled-in `server.xml` with the password is written to
 `target/tomcat-e2e-conf`, which Git ignores; `mvn clean` removes it.

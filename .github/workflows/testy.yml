@@ -1,4 +1,5 @@
 # Testy jednostkowe i integracyjne na PostgreSQL przy każdym pushu na master i każdym pull requeście.
+# Do tego budowa WAR-a i reguły pokrycia kodu testami.
 # Testy E2E wymagają też Tomcata i przeglądarki, więc uruchamia się je lokalnie.
 name: Testy
 on:
@@ -50,4 +51,4 @@ jobs:
           PGPASSWORD: ${{ env.HASLO_BAZY }}
         run: psql -h localhost -U tomcat -d akademik_test -f src/main/sql/setup_test.sql
       - name: Testy
-        run: mvn -B test "-Dakademik.e2e.haslo=$HASLO_BAZY"
+        run: mvn -B verify "-De2e.pomin=true" "-Dakademik.e2e.haslo=$HASLO_BAZY"
